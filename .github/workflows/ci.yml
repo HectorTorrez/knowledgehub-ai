@@ -13,7 +13,6 @@ permissions:
   contents: read
 
 env:
-  RAILWAY_ENVIRONMENT_ID: bc8b810c-8b81-47b8-876a-f0192a62edbe
   IMAGE_REGISTRY: ghcr.io/hectortorrez
 
 jobs:
@@ -210,34 +209,49 @@ jobs:
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
 
-  deploy-api:
-    name: Deploy api to Railway
-    needs: [verify, e2e, image-api]
+  deploy:
+    name: Deploy to hectorcloud
+    needs: [verify, e2e, web-e2e, image-api, image-web]
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.verify.result == 'success' &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') &&
+      (needs.image-api.result == 'success' || needs.image-web.result == 'success')
     runs-on: ubuntu-latest
     environment: production
-    concurrency:
-      group: railway-api
-      cancel-in-progress: true
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
 
-      - run: .github/scripts/railway-deploy-image.sh b5775291-ea1b-492c-98ae-ec26a4e84a68 "$IMAGE_REGISTRY/knowledgehub-api:${{ github.sha }}"
-        timeout-minutes: 16
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Promote tested images
         env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          API_RESULT: ${{ needs.image-api.result }}
+          WEB_RESULT: ${{ needs.image-web.result }}
+        run: |
+          for service in api web; do
+            if [[ "$service" == api && "$API_RESULT" != success ]] || [[ "$service" == web && "$WEB_RESULT" != success ]]; then
+              continue
+            fi
+            image="$IMAGE_REGISTRY/knowledgehub-$service"
+            docker buildx imagetools create --tag "$image:production" "$image:$GITHUB_SHA"
+          done
 
-  deploy-web:
-    name: Deploy web to Railway
-    needs: [verify, web-e2e, image-web]
-    runs-on: ubuntu-latest
-    environment: production
-    concurrency:
-      group: railway-knowledgehub-ai
-      cancel-in-progress: true
-    steps:
-      - uses: actions/checkout@v4
-
-      - run: .github/scripts/railway-deploy-image.sh 9d13cb79-aa1c-46b0-b15d-a0ec7247bc46 "$IMAGE_REGISTRY/knowledgehub-web:${{ github.sha }}"
-        timeout-minutes: 16
+      - name: Redeploy KnowledgeHub
         env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          DEPLOY_KEY: ${{ secrets.KNOWLEDGEHUB_DEPLOY_KEY }}
+          KNOWN_HOST: ${{ vars.KNOWLEDGEHUB_SSH_KNOWN_HOST }}
+          DEPLOY_HOST: ${{ vars.KNOWLEDGEHUB_SSH_HOST }}
+        run: |
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/deploy-key"
+          printf '%s\n' "$KNOWN_HOST" > "$RUNNER_TEMP/known-hosts"
+          ssh -i "$RUNNER_TEMP/deploy-key" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/known-hosts" "hector@$DEPLOY_HOST" deploy
