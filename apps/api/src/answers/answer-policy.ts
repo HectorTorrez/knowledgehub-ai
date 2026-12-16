@@ -1,4 +1,4 @@
-export const DEFAULT_ANSWER_MODEL = 'gpt-4.1-mini';
+export const DEFAULT_ANSWER_MODEL = 'gpt-6-luna';
 
 export const DEFAULT_ANSWER_TIMEOUT_MS = 30_000;
 

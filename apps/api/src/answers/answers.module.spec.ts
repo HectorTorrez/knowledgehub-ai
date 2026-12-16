@@ -30,6 +30,6 @@ describe('AnswersModule wiring', () => {
     }).compile();
 
     expect(moduleRef.get(ANSWER_PROVIDER)).toBeInstanceOf(OpenAiAnswerProvider);
-    expect(moduleRef.get(AnswerConfig).model).toBe('gpt-4.1-mini');
+    expect(moduleRef.get(AnswerConfig).model).toBe('gpt-6-luna');
   });
 });

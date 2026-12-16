@@ -87,7 +87,7 @@ describe('answers disabled (e2e)', () => {
 
     const disabledConfig = {
       enabled: false,
-      model: 'gpt-4.1-mini',
+      model: 'gpt-6-luna',
       maxSources: 8,
       contextMaxChars: 24_000,
       minSimilarity: 0.2,

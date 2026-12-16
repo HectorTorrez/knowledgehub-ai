@@ -86,7 +86,7 @@ function createConfig(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     enabled: true,
     queryRewriteEnabled: true,
-    model: 'gpt-4.1-mini',
+    model: 'gpt-6-luna',
     maxSources: 8,
     contextMaxChars: 100_000,
     minSimilarity: 0.2,
@@ -1196,7 +1196,7 @@ describe('AnswersService', () => {
       status: 'answered',
       organizationId: 'org-1',
       userId: USER_ID,
-      model: 'gpt-4.1-mini',
+      model: 'gpt-6-luna',
       sourceCount: 1,
       catalogCount: 0,
       citationCount: 1,

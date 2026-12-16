@@ -927,7 +927,7 @@ document with `factsStatus = PENDING` is processed by the in-process backfill
 | --- | --- | --- |
 | `FACTS_ENABLED` | `false` | Extracts facts during processing and mounts the aggregates endpoint. Requires `OPENAI_API_KEY`. |
 | `FACTS_BACKFILL_ENABLED` | `true` | Extracts facts for ready documents still `PENDING`. |
-| `FACTS_MODEL` | `gpt-4.1-mini` | Model used for extraction. |
+| `FACTS_MODEL` | `gpt-6-luna` | Model used for extraction. |
 | `FACTS_TIMEOUT_MS` | `60000` | Timeout for one page extraction. |
 | `FACTS_MAX_INPUT_CHARS` | `20000` | Largest page sent for extraction. |
 | `FACTS_MAX_OUTPUT_TOKENS` | `8000` | Completion cap (1–16,000). |
@@ -1121,7 +1121,7 @@ Answer settings live in `apps/api/.env`; see `apps/api/.env.example`.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `ANSWERS_ENABLED` | `false` | Mounts answer generation. Requires `OPENAI_API_KEY` when `true`. |
-| `ANSWER_MODEL` | `gpt-4.1-mini` | Completion model. |
+| `ANSWER_MODEL` | `gpt-6-luna` | Completion model. |
 | `RERANK_ENABLED` | `false` | Rerank answer retrieval results; adds latency and model cost. |
 | `RERANK_MODEL` | `ANSWER_MODEL` | Model used for reranking. |
 | `RERANK_CANDIDATES` | `30` | Candidates to rerank (1–50). |
@@ -1287,7 +1287,7 @@ Sentry is disabled by default. Set `SENTRY_DSN` to enable API error reporting, o
 
 ### OCR for scanned PDFs
 
-Scanned PDFs can use OCR when `OCR_ENABLED=true` and an OpenAI API key is configured. `OCR_MODEL` selects the vision model (default `gpt-4o-mini`), and `OCR_MAX_PAGES` limits the pages rendered per document (default 20). OCR is disabled by default.
+Scanned PDFs can use OCR when `OCR_ENABLED=true` and an OpenAI API key is configured. `OCR_MODEL` selects the vision model (default `gpt-6-luna`), and `OCR_MAX_PAGES` limits the pages rendered per document (default 20). OCR is disabled by default.
 
 ## Evaluation regression baseline
 
