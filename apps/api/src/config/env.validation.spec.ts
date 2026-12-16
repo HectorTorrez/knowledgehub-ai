@@ -53,7 +53,7 @@ describe('validateEnv', () => {
     expect(env.EMBEDDING_DIMENSIONS).toBe(1536);
     expect(env.EMBEDDING_BATCH_SIZE).toBe(64);
     expect(env.EMBEDDING_TIMEOUT_MS).toBe(30000);
-    expect(env.ANSWER_MODEL).toBe('gpt-4.1-mini');
+    expect(env.ANSWER_MODEL).toBe('gpt-6-luna');
     expect(env.ANSWER_TIMEOUT_MS).toBe(30000);
     expect(env.ANSWER_MAX_OUTPUT_TOKENS).toBe(500);
     expect(env.ANSWERS_ENABLED).toBe('false');

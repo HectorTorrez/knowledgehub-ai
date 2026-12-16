@@ -18,7 +18,7 @@ import {
 } from './openai-answer-provider.js';
 
 const API_KEY = 'test-key';
-const MODEL = 'gpt-4.1-mini';
+const MODEL = 'gpt-6-luna';
 const MAX_OUTPUT_TOKENS = 700;
 
 const PROMPT: AnswerPrompt = {

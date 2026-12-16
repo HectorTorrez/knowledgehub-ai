@@ -76,7 +76,7 @@ describe('answerQuestionSchema', () => {
       { documentIds: [randomUUID()] },
       { limit: 5 },
       { minSimilarity: 0 },
-      { model: 'gpt-4.1-mini' },
+      { model: 'gpt-6-luna' },
     ]) {
       expect(
         answerQuestionSchema.safeParse({

@@ -29,7 +29,7 @@ function completion(content: string, finishReason = 'stop') {
 function createExtractor(fetchImpl: FactFetch) {
   return new OpenAiFactExtractor({
     apiKey: 'test-key',
-    model: 'gpt-4.1-mini',
+    model: 'gpt-6-luna',
     timeoutMs: 1_000,
     maxOutputTokens: 4_000,
     baseUrl: 'https://example.test/v1',
@@ -83,7 +83,7 @@ describe('OpenAiFactExtractor', () => {
     };
 
     expect(url).toBe('https://example.test/v1/chat/completions');
-    expect(body.model).toBe('gpt-4.1-mini');
+    expect(body.model).toBe('gpt-6-luna');
     expect(body.max_completion_tokens).toBe(4_000);
     expect(body.response_format.type).toBe('json_schema');
     expect(body.response_format.json_schema.name).toBe('contract_facts');
