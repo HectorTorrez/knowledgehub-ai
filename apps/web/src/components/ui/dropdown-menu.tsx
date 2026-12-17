@@ -1,5 +1,5 @@
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
-import type * as React from 'react';
+import * as React from 'react';
 import { cn } from '~/lib/utils';
 
 function DropdownMenu(
@@ -22,8 +22,14 @@ function DropdownMenuTrigger(
 function DropdownMenuContent({
   className,
   sideOffset = 4,
+  onCloseAutoFocus,
+  onKeyDown,
+  onPointerDown,
+  onPointerDownOutside,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+  const closedByPointerRef = React.useRef(false);
+
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
@@ -33,6 +39,25 @@ function DropdownMenuContent({
           'z-50 min-w-[8rem] origin-[var(--radix-dropdown-menu-content-transform-origin)] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md kh-popover',
           className,
         )}
+        onPointerDown={(event) => {
+          closedByPointerRef.current = true;
+          onPointerDown?.(event);
+        }}
+        onPointerDownOutside={(event) => {
+          closedByPointerRef.current = true;
+          onPointerDownOutside?.(event);
+        }}
+        onKeyDown={(event) => {
+          closedByPointerRef.current = false;
+          onKeyDown?.(event);
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (!event.defaultPrevented && closedByPointerRef.current) {
+            event.preventDefault();
+          }
+          closedByPointerRef.current = false;
+        }}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>

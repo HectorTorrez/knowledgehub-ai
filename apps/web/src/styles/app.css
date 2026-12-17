@@ -359,11 +359,6 @@
   color: var(--brand-foreground);
 }
 
-.marketing :focus-visible {
-  outline: 1px solid var(--brand);
-  outline-offset: 2px;
-}
-
 .marketing-rules {
   background-image:
     linear-gradient(to right, var(--border) 1px, transparent 1px),
@@ -691,6 +686,11 @@
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']) {
     cursor: pointer;
+  }
+
+  .marketing :focus-visible {
+    outline: 1px solid var(--brand);
+    outline-offset: 2px;
   }
 }
 
