@@ -27,6 +27,7 @@ import {
 } from '~/components/ui/card';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import {
   Select,
   SelectContent,
@@ -43,13 +44,31 @@ import { organizationApiKeysQuery } from '~/lib/api/query-options';
 import { API_BASE_URL } from '~/lib/config';
 import { formatDateTime } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
+import {
+  MCP_CLIENTS,
+  buildMcpClientConfig,
+  type McpClient,
+} from '~/lib/mcp-client-config';
 
 interface OrganizationApiKeysProps {
   organizationId: string;
 }
 
 type ExpirationChoice = 'never' | '30' | '90' | '365';
-type CopyTarget = 'endpoint' | 'key';
+type CopyTarget = 'endpoint' | 'key' | 'config';
+
+const MCP_CLIENT_LABELS: Record<McpClient, string> = {
+  'claude-code': 'Claude Code',
+  cursor: 'Cursor',
+  vscode: 'VS Code',
+  'claude-desktop': 'Claude Desktop',
+};
+
+const COPY_TOAST_KEYS = {
+  endpoint: 'apiKeys.endpointCopied',
+  key: 'apiKeys.keyCopied',
+  config: 'apiKeys.configCopied',
+} as const;
 
 function resolveKeyStatus(
   key: OrganizationApiKeySummary,
@@ -142,10 +161,7 @@ export function OrganizationApiKeys({
       setCopiedTarget(target);
       toast({
         variant: 'success',
-        title:
-          target === 'endpoint'
-            ? t('apiKeys.endpointCopied')
-            : t('apiKeys.keyCopied'),
+        title: t(COPY_TOAST_KEYS[target]),
       });
       window.setTimeout(() => {
         setCopiedTarget((current) => (current === target ? null : current));
@@ -180,12 +196,6 @@ export function OrganizationApiKeys({
         <CardDescription>{t('apiKeys.description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <McpEndpointSection
-          mcpEndpoint={mcpEndpoint}
-          copied={copiedTarget === 'endpoint'}
-          onCopy={() => void handleCopy(mcpEndpoint, 'endpoint')}
-        />
-
         {createdKey ? (
           <CreatedApiKeyBanner
             createdKey={createdKey}
@@ -194,6 +204,13 @@ export function OrganizationApiKeys({
             onDismiss={() => setCreatedKey(null)}
           />
         ) : null}
+
+        <McpClientSetup
+          mcpEndpoint={mcpEndpoint}
+          apiKey={createdKey}
+          copiedTarget={copiedTarget}
+          onCopy={(value, target) => void handleCopy(value, target)}
+        />
 
         <CreateApiKeyForm
           name={name}
@@ -221,28 +238,91 @@ export function OrganizationApiKeys({
   );
 }
 
-function McpEndpointSection({
+function McpClientSetup({
   mcpEndpoint,
-  copied,
+  apiKey,
+  copiedTarget,
   onCopy,
 }: Readonly<{
   mcpEndpoint: string;
-  copied: boolean;
-  onCopy: () => void;
+  apiKey: string | null;
+  copiedTarget: CopyTarget | null;
+  onCopy: (value: string, target: CopyTarget) => void;
 }>) {
   const t = useT();
+  const [client, setClient] = useState<McpClient>('claude-code');
+  const config = buildMcpClientConfig(client, mcpEndpoint, apiKey);
+
   return (
-    <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
-      <Label htmlFor="mcp-endpoint-url">{t('apiKeys.endpointLabel')}</Label>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Input
-          id="mcp-endpoint-url"
-          readOnly
-          value={mcpEndpoint}
-          className="font-mono text-xs"
-        />
-        <Button type="button" variant="outline" onClick={onCopy}>
-          {copied ? (
+    <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
+      <div className="space-y-1">
+        <p className="text-sm font-medium">{t('apiKeys.setupTitle')}</p>
+        <p className="text-xs text-muted-foreground">
+          {apiKey ? t('apiKeys.setupWithKey') : t('apiKeys.setupWithoutKey')}
+        </p>
+      </div>
+
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        size="sm"
+        aria-label={t('apiKeys.clientLabel')}
+        value={client}
+        onValueChange={(value) => {
+          if (value) setClient(value as McpClient);
+        }}
+        className="flex-wrap"
+      >
+        {MCP_CLIENTS.map((item) => (
+          <ToggleGroupItem key={item} value={item} className="px-3">
+            {MCP_CLIENT_LABELS[item]}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">
+            {config.language === 'shell'
+              ? t('apiKeys.locationTerminal')
+              : t('apiKeys.locationFile', { file: config.location })}
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant={apiKey ? 'default' : 'outline'}
+            onClick={() => onCopy(config.snippet, 'config')}
+          >
+            {copiedTarget === 'config' ? (
+              <Check className="mr-2 size-4" />
+            ) : (
+              <Copy className="mr-2 size-4" />
+            )}
+            {t('apiKeys.copyConfig')}
+          </Button>
+        </div>
+        <pre className="max-h-72 overflow-auto rounded-md border bg-background p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all">
+          <code>{config.snippet}</code>
+        </pre>
+        {client === 'claude-desktop' ? (
+          <p className="text-xs text-muted-foreground">
+            {t('apiKeys.claudeDesktopNote')}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="flex flex-col gap-1 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-muted-foreground">
+          {t('apiKeys.otherClients')}{' '}
+          <code className="font-mono">{mcpEndpoint}</code>
+        </p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => onCopy(mcpEndpoint, 'endpoint')}
+        >
+          {copiedTarget === 'endpoint' ? (
             <Check className="mr-2 size-4" />
           ) : (
             <Copy className="mr-2 size-4" />
@@ -250,9 +330,6 @@ function McpEndpointSection({
           {t('apiKeys.copyEndpoint')}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        {t('apiKeys.endpointHint')}
-      </p>
     </div>
   );
 }

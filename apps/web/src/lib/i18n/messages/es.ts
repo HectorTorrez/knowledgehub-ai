@@ -804,12 +804,23 @@ export const es: Messages = {
     },
   },
   apiKeys: {
+    setupTitle: 'Conecta tu cliente MCP',
+    setupWithoutKey:
+      'Elige tu cliente y copia la configuración. Crea una clave API abajo y se completará automáticamente.',
+    setupWithKey:
+      'Esta configuración ya incluye tu nueva clave. Cópiala ahora: la clave no volverá a mostrarse.',
+    clientLabel: 'Cliente MCP',
+    locationTerminal: 'Ejecuta esto en tu terminal:',
+    locationFile: 'Pega esto en {file}:',
+    copyConfig: 'Copiar configuración',
+    configCopied: 'Configuración copiada',
+    claudeDesktopNote:
+      'Requiere Node.js. Abre el archivo desde Ajustes → Desarrollador → Editar configuración y reinicia Claude Desktop.',
+    otherClients:
+      'Otros clientes: envía Authorization: Bearer <tu-clave-api> a',
     title: 'MCP y claves API',
     description:
       'Conecta clientes MCP externos (como Claude Desktop o Cursor) a la base de conocimiento de esta organización.',
-    endpointLabel: 'Endpoint MCP (Streamable HTTP)',
-    endpointHint:
-      'Envía solicitudes a esta URL con el encabezado Authorization: Bearer <tu-clave-api>.',
     copyEndpoint: 'Copiar URL',
     endpointCopied: 'Endpoint MCP copiado',
     nameLabel: 'Nombre de la clave',

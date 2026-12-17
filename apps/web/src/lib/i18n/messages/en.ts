@@ -789,12 +789,22 @@ export const en = {
     },
   },
   apiKeys: {
+    setupTitle: 'Connect your MCP client',
+    setupWithoutKey:
+      'Pick your client and copy the configuration. Create an API key below and it is filled in for you.',
+    setupWithKey:
+      'This configuration already includes your new key. Copy it now — the key will not be shown again.',
+    clientLabel: 'MCP client',
+    locationTerminal: 'Run this in your terminal:',
+    locationFile: 'Paste this into {file}:',
+    copyConfig: 'Copy configuration',
+    configCopied: 'Configuration copied',
+    claudeDesktopNote:
+      'Requires Node.js. Find the file under Settings → Developer → Edit Config, then restart Claude Desktop.',
+    otherClients: 'Other clients: send Authorization: Bearer <your-api-key> to',
     title: 'MCP & API Keys',
     description:
       'Connect external MCP clients (such as Claude Desktop or Cursor) to this organization’s knowledge base.',
-    endpointLabel: 'MCP endpoint (Streamable HTTP)',
-    endpointHint:
-      'Send requests to this URL with header Authorization: Bearer <your-api-key>.',
     copyEndpoint: 'Copy URL',
     endpointCopied: 'MCP endpoint copied',
     nameLabel: 'Key name',
