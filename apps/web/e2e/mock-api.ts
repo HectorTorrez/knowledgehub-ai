@@ -432,13 +432,14 @@ export async function mockApi(page: Page, options: ApiOptions): Promise<void> {
               createdAt: CREATED_AT,
             },
           ],
+          nextCursor: null,
         }),
       );
       return;
     }
 
     if (path === '/organizations/org-1/invitations') {
-      await route.fulfill(json({ invitations: [] }));
+      await route.fulfill(json({ invitations: [], nextCursor: null }));
       return;
     }
 
@@ -448,7 +449,7 @@ export async function mockApi(page: Page, options: ApiOptions): Promise<void> {
           usage: {
             documents: { used: 1, limit: null },
             storageBytes: { used: 1024, limit: null },
-            members: { used: 1, limit: null },
+            members: { used: options.complete ? 2 : 1, limit: null },
             answers: {
               used: 2,
               limit: 100,

@@ -61,7 +61,7 @@ test('filters grouped search results and expands matches', async ({ page }) => {
   );
   expect(new URL(query).searchParams.get('documentIds')).toBe('doc-1');
   expect(new URL(query).searchParams.get('createdAfter')).toBe(todayIso);
-  await page.getByRole('button', { name: '+1 more matches' }).click();
+  await page.getByRole('button', { name: '+1 more match' }).click();
   await expect(page.getByText('More leave')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(documentFilter).toHaveText(/All ready documents/);

@@ -13,7 +13,7 @@ test('owner filters, loads more and exports activity', async ({ page }) => {
   await page.getByRole('option', { name: 'Document uploaded' }).click();
   await page.getByLabel('Actor', { exact: true }).click();
   await page
-    .getByRole('option', { name: 'Ada Lovelace (ada@example.test)' })
+    .getByRole('option', { name: 'Ada Lovelace ada@example.test' })
     .click();
   await expect(page.getByText('Handbook')).toHaveCount(1);
   await page.getByRole('button', { name: 'Load more' }).click();
