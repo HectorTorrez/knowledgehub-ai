@@ -57,6 +57,7 @@ export function DocumentsFiltersBar({
             onChange={(event) => onQueryDraftChange(event.target.value)}
             placeholder={t('documents.searchPlaceholder')}
             aria-label={t('documents.searchLabel')}
+            enterKeyHint="search"
             maxLength={200}
             className="pr-12 pl-9 sm:pr-9"
           />

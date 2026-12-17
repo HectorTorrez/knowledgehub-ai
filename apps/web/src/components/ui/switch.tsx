@@ -15,7 +15,7 @@ export function Switch({
       )}
       {...props}
     >
-      <SwitchPrimitive.Thumb className="block size-5 translate-x-0.5 rounded-full bg-background shadow transition-transform data-[state=checked]:translate-x-[22px]" />
+      <SwitchPrimitive.Thumb className="block size-5 translate-x-0.5 rounded-full bg-background shadow transition-transform duration-150 ease-[var(--ease-out)] data-[state=checked]:translate-x-[22px]" />
     </SwitchPrimitive.Root>
   );
 }

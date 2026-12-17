@@ -135,15 +135,19 @@ function errorNameOf(error: unknown): string {
   return error instanceof Error ? error.name : 'UnknownError';
 }
 
-const ANSWER_SELECT = {
+const ANSWER_SUMMARY_SELECT = {
   id: true,
   question: true,
   status: true,
+  conversationId: true,
+  createdAt: true,
+} as const;
+
+const ANSWER_SELECT = {
+  ...ANSWER_SUMMARY_SELECT,
   answer: true,
   citations: true,
   missing: true,
-  conversationId: true,
-  createdAt: true,
 } as const;
 
 interface AnswerProjection {
@@ -524,22 +528,39 @@ export class AnswersService {
       throw new BadRequestException('cursor is not valid');
     }
 
-    const rows = await this.prisma.answer.findMany({
-      where: {
-        organizationId,
-        ...(input.askedBy === 'me' ? { askedById: userId } : {}),
-        ...(input.conversationId
-          ? { conversationId: input.conversationId }
-          : {}),
-        AND: [
-          readableAnswerWhere(userId),
-          ...(cursor ? [listCursorFilter(cursor)] : []),
-        ],
-      },
-      select: ANSWER_SELECT,
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: input.limit + 1,
-    });
+    const includeDetails = Boolean(input.conversationId);
+    const where = {
+      organizationId,
+      ...(input.askedBy === 'me' ? { askedById: userId } : {}),
+      ...(input.conversationId
+        ? { conversationId: input.conversationId }
+        : {}),
+      AND: [
+        readableAnswerWhere(userId),
+        ...(cursor ? [listCursorFilter(cursor)] : []),
+      ],
+    };
+
+    const rows = includeDetails
+      ? await this.prisma.answer.findMany({
+          where,
+          select: {
+            ...ANSWER_SELECT,
+            feedback: {
+              where: { userId },
+              select: { value: true, comment: true },
+              take: 1,
+            },
+          },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: input.limit + 1,
+        })
+      : await this.prisma.answer.findMany({
+          where,
+          select: ANSWER_SUMMARY_SELECT,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: input.limit + 1,
+        });
 
     const hasMore = rows.length > input.limit;
     const page = hasMore ? rows.slice(0, input.limit) : rows;
@@ -549,7 +570,14 @@ export class AnswersService {
         : null;
 
     return {
-      answers: page.map(toAnswerSummary),
+      answers: page.map((row) =>
+        includeDetails
+          ? {
+              ...toAnswerSummary(row as AnswerProjection),
+              detail: toAnswerDetail(row as AnswerProjection),
+            }
+          : toAnswerSummary(row as AnswerProjection),
+      ),
       nextCursor,
     };
   }

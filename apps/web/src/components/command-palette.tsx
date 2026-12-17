@@ -125,7 +125,10 @@ export function CommandPalette({
           if (!value) setQuery('');
         }}
       >
-        <DialogContent className="h-dvh max-h-dvh max-w-none rounded-none p-0 sm:h-auto sm:max-h-[80dvh] sm:max-w-lg sm:rounded-lg">
+        <DialogContent
+          animated={false}
+          className="h-dvh max-h-dvh max-w-none rounded-none p-0 sm:h-auto sm:max-h-[80dvh] sm:max-w-lg sm:rounded-lg"
+        >
           <DialogTitle className="sr-only">
             {t('commandPalette.title')}
           </DialogTitle>

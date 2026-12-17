@@ -19,14 +19,13 @@ const context: OrganizationContext = {
 describe('InsightsService', () => {
   it('rejects non-owners before querying insights', async () => {
     const prisma = {
-      membership: { findUnique: vi.fn().mockResolvedValue({ role: 'MEMBER' }) },
-      answer: { count: vi.fn() },
+      answer: { groupBy: vi.fn() },
     };
     const service = new InsightsService(prisma as unknown as PrismaService);
-    await expect(service.get(context, 30)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
-    expect(prisma.answer.count).not.toHaveBeenCalled();
+    await expect(
+      service.get({ ...context, role: 'MEMBER' }, 30),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.answer.groupBy).not.toHaveBeenCalled();
   });
 
   it('scopes window and limits to the organization', async () => {
@@ -34,23 +33,22 @@ describe('InsightsService', () => {
     vi.setSystemTime(new Date('2026-02-01T00:00:00Z'));
     try {
       const prisma = {
-        membership: {
-          findUnique: vi.fn().mockResolvedValue({ role: 'OWNER' }),
-        },
         answer: {
-          count: vi.fn().mockResolvedValue(0),
+          groupBy: vi.fn().mockResolvedValue([]),
           findMany: vi.fn().mockResolvedValue([]),
         },
         answerFeedback: {
-          count: vi.fn().mockResolvedValue(0),
+          groupBy: vi.fn().mockResolvedValue([]),
           findMany: vi.fn().mockResolvedValue([]),
         },
       };
       const service = new InsightsService(prisma as unknown as PrismaService);
       await service.get(context, 7);
       const since = new Date('2026-01-25T00:00:00Z');
-      expect(prisma.answer.count).toHaveBeenCalledWith({
+      expect(prisma.answer.groupBy).toHaveBeenCalledWith({
+        by: ['status'],
         where: { organizationId: 'org', createdAt: { gte: since } },
+        _count: { _all: true },
       });
       const readable = {
         OR: [

@@ -105,7 +105,7 @@ export function CollectionsManager({
       <DialogTrigger asChild>
         <Button variant="outline">{t('collections.manage')}</Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('collections.manage')}</DialogTitle>
           <DialogDescription>

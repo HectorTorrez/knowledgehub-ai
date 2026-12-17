@@ -91,7 +91,7 @@ export function DocumentsList({
                 label={t('bulkDocuments.selectAll')}
                 onChange={onToggleAll}
               />
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {selectedRows.length > 0
                   ? t('bulkDocuments.selected', { count: selectedRows.length })
                   : t('bulkDocuments.selectAll')}

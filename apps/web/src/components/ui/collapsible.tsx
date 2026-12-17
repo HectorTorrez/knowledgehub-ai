@@ -1,5 +1,6 @@
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible';
 import type * as React from 'react';
+import { cn } from '~/lib/utils';
 
 function Collapsible(
   props: React.ComponentProps<typeof CollapsiblePrimitive.Root>,
@@ -18,12 +19,14 @@ function CollapsibleTrigger(
   );
 }
 
-function CollapsibleContent(
-  props: React.ComponentProps<typeof CollapsiblePrimitive.CollapsibleContent>,
-) {
+function CollapsibleContent({
+  className,
+  ...props
+}: React.ComponentProps<typeof CollapsiblePrimitive.CollapsibleContent>) {
   return (
     <CollapsiblePrimitive.CollapsibleContent
       data-slot="collapsible-content"
+      className={cn('kh-collapsible', className)}
       {...props}
     />
   );

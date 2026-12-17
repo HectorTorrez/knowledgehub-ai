@@ -1,13 +1,9 @@
 import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Check, FileText, Folder, RotateCw, Search } from 'lucide-react';
 import { FrameSection } from '~/components/landing/frame';
 import { SectionHeading } from '~/components/landing/section-heading';
-import {
-  useCountUp,
-  useInView,
-  usePrefersReducedMotion,
-} from '~/hooks/use-in-view';
+import { useInView } from '~/hooks/use-in-view';
 import { useT } from '~/lib/i18n/hooks';
 import { cn } from '~/lib/utils';
 
@@ -43,7 +39,7 @@ function FeatureCard({
   return (
     <article
       className={cn(
-        'group flex flex-col border-r border-b transition-colors duration-300 hover:bg-card',
+        'group flex flex-col border-r border-b transition-colors duration-150 hover:bg-card',
         className,
       )}
     >
@@ -109,7 +105,7 @@ function UploadVisual() {
             >
               {index < 2 && <Check className="size-3 shrink-0 text-brand" />}
               {index === 2 && (
-                <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-brand" />
+                <span className="size-1.5 shrink-0 rounded-full bg-brand" />
               )}
               {t(`landing.features.upload.steps.${step}`)}
             </span>
@@ -144,14 +140,10 @@ function SearchVisual() {
         </span>
         <span className="kh-caret -ml-1.5 h-4 w-px bg-foreground" />
       </div>
-      {results.map((result, index) => (
+      {results.map((result) => (
         <div
           key={result.file}
-          style={{ animationDelay: `${1000 + index * 140}ms` }}
-          className={cn(
-            'rounded-lg border bg-background px-3 py-2.5',
-            inView && 'kh-rise',
-          )}
+          className="rounded-lg border bg-background px-3 py-2.5"
         >
           <p className="text-[0.8rem] leading-snug">{result.text}</p>
           <p className="mt-1.5 flex items-center gap-1.5 text-[0.7rem] text-muted-foreground">
@@ -186,7 +178,7 @@ function CollectionsVisual() {
               onClick={() => setSelected(key)}
               aria-pressed={active}
               className={cn(
-                'flex w-full items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-all duration-200',
+                'flex w-full items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-[transform,border-color,background-color] duration-150',
                 active
                   ? 'translate-x-1 border-brand bg-brand/8'
                   : 'bg-background hover:border-brand/50',
@@ -225,11 +217,10 @@ function InsightsStatRow({
   delayMs: number;
   active: boolean;
 }>) {
-  const count = useCountUp(target, active);
   return (
     <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-2">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-geist-mono font-semibold tabular-nums">{count}</dd>
+      <dd className="font-geist-mono font-semibold tabular-nums">{target}</dd>
       <dd
         className="col-span-2 mt-1.5 block h-0.5 bg-border"
         aria-hidden="true"
@@ -299,7 +290,7 @@ function RolesVisual() {
             <button
               type="button"
               onClick={() => cycleRole(index)}
-              className="group/row flex w-full items-center gap-2.5 rounded-lg border bg-background px-3 py-2 text-left transition-[transform,border-color,background-color,color] duration-200 hover:translate-x-0.5 hover:border-brand/60"
+              className="group/row flex w-full items-center gap-2.5 rounded-lg border bg-background px-3 py-2 text-left transition-colors duration-150 hover:border-brand/60"
             >
               <span className="flex size-6 items-center justify-center border bg-muted font-geist-mono text-[0.62rem] font-semibold">
                 {initials}
@@ -320,46 +311,15 @@ function RolesVisual() {
 
 function AuditVisual() {
   const t = useT();
-  const reducedMotion = usePrefersReducedMotion();
-  const [ref, inView] = useInView<HTMLOListElement>();
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    if (!inView || reducedMotion) return;
-    const timer = window.setInterval(() => {
-      setTick((value) => value + 1);
-    }, 4200);
-    return () => window.clearInterval(timer);
-  }, [inView, reducedMotion]);
-
-  const ordered = AUDIT_EVENTS.map(
-    (_, offset) =>
-      AUDIT_EVENTS[
-        (offset - (tick % AUDIT_EVENTS.length) + AUDIT_EVENTS.length) %
-          AUDIT_EVENTS.length
-      ] ?? AUDIT_EVENTS[0],
-  );
 
   return (
-    <ol ref={ref} className="divide-y rounded-lg border bg-background text-sm">
-      {ordered.map((event, index) => (
+    <ol className="divide-y rounded-lg border bg-background text-sm">
+      {AUDIT_EVENTS.map((event) => (
         <li
-          key={`${event}-${index === 0 ? tick : 'rest'}`}
-          style={
-            tick === 0 ? { animationDelay: `${index * 160}ms` } : undefined
-          }
-          className={cn(
-            'flex items-center gap-3 px-3 py-2.5',
-            tick === 0 && inView && 'kh-rise',
-            tick > 0 && index === 0 && 'kh-audit-in',
-          )}
+          key={event}
+          className="flex items-center gap-3 px-3 py-2.5"
         >
-          <span
-            className={cn(
-              'size-1.5 shrink-0 rounded-full bg-brand',
-              index === 0 && 'animate-pulse',
-            )}
-          />
+          <span className="size-1.5 shrink-0 rounded-full bg-brand" />
           <span className="min-w-0 flex-1 truncate">
             {t(`security.audit.events.${event}`)}
           </span>

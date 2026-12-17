@@ -24,7 +24,7 @@ const LOGIN_PATH = '/auth/login';
 const REGISTER_PATH = '/auth/register';
 const LOGOUT_PATH = '/auth/logout';
 const INVITATION_SIGNUP_PATH = '/invitations/accept-new-account';
-const SESSION_STALE_TIME_MS = 60_000;
+const SESSION_STALE_TIME_MS = 5 * 60_000;
 const SERVER_ERROR_STATUS = 500;
 
 export type SessionState =

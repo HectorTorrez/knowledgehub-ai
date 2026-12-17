@@ -15,7 +15,9 @@ export function EmailVerificationBanner({
     <Alert variant="warning" className="mb-6">
       <MailWarning />
       <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <span>{t('emailBanner.message', { email: user.email })}</span>
+        <span className="min-w-0 break-words">
+          {t('emailBanner.message', { email: user.email })}
+        </span>
         <Button
           size="sm"
           variant="outline"

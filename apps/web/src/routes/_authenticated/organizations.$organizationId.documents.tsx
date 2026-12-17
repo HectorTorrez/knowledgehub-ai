@@ -102,26 +102,28 @@ function DocumentsPage() {
             }
           />
 
-          <DocumentsFiltersBar
-            queryDraft={state.queryDraft}
-            onQueryDraftChange={state.setQueryDraft}
-            onClearSearch={state.clearSearch}
-            collectionId={state.collectionId}
-            onCollectionIdChange={state.setCollectionId}
-            collections={collections}
-            statusFilter={state.statusFilter}
-            onStatusFilterChange={state.setStatusFilter}
-            order={state.order}
-            onOrderChange={state.setOrder}
-            hasFilters={state.hasFilters}
-            onResetFilters={state.resetFilters}
-          />
+          <div className="space-y-2">
+            <DocumentsFiltersBar
+              queryDraft={state.queryDraft}
+              onQueryDraftChange={state.setQueryDraft}
+              onClearSearch={state.clearSearch}
+              collectionId={state.collectionId}
+              onCollectionIdChange={state.setCollectionId}
+              collections={collections}
+              statusFilter={state.statusFilter}
+              onStatusFilterChange={state.setStatusFilter}
+              order={state.order}
+              onOrderChange={state.setOrder}
+              hasFilters={state.hasFilters}
+              onResetFilters={state.resetFilters}
+            />
 
-          <QueryRefreshIndicator
-            isFetching={state.documents.isFetching}
-            isPending={state.documents.isPending}
-            isPlaceholderData={state.documents.isPlaceholderData}
-          />
+            <QueryRefreshIndicator
+              isFetching={state.documents.isFetching}
+              isPending={state.documents.isPending}
+              isPlaceholderData={state.documents.isPlaceholderData}
+            />
+          </div>
 
           {state.collections.isError ? (
             <RouteError
@@ -131,9 +133,18 @@ function DocumentsPage() {
           ) : null}
 
           {state.documents.isPending ? (
-            <div className="space-y-3">
-              {Array.from({ length: 3 }).map((_, index) => (
-                <Skeleton key={index} className="h-16 w-full rounded-xl" />
+            <div className="divide-y rounded-xl border bg-card">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="flex items-center gap-4 px-4 py-4 sm:px-6"
+                >
+                  <Skeleton className="size-10 shrink-0 rounded-md" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Skeleton className="h-4 w-48 max-w-full" />
+                    <Skeleton className="h-3.5 w-64 max-w-full" />
+                  </div>
+                </div>
               ))}
             </div>
           ) : null}

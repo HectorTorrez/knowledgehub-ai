@@ -159,6 +159,11 @@ function OnboardingChecklistCard({
 }>) {
   const t = useT();
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const storageKey = `onboarding:${currentUserId}:${organizationId}`;
+  const dismissed =
+    !currentUserId ||
+    isOnboardingDismissed(storageKey) ||
+    dismissedKey === storageKey;
 
   const allDocuments = useQuery({
     queryKey: queryKeys.organizations.documents.onboarding(
@@ -166,6 +171,7 @@ function OnboardingChecklistCard({
       false,
     ),
     queryFn: () => documentsApi.list(organizationId, { limit: 1 }),
+    enabled: !dismissed,
   });
   const readyForOnboarding = useQuery({
     queryKey: queryKeys.organizations.documents.onboarding(
@@ -174,18 +180,19 @@ function OnboardingChecklistCard({
     ),
     queryFn: () =>
       documentsApi.list(organizationId, { limit: 1, status: 'READY' }),
+    enabled: !dismissed,
   });
   const conversations = useQuery({
     queryKey: queryKeys.organizations.conversations.onboarding(organizationId),
     queryFn: () => conversationsApi.list(organizationId, { limit: 1 }),
+    enabled: !dismissed,
   });
   const invitations = useQuery({
     queryKey: queryKeys.organizations.invitations.list(organizationId),
     queryFn: () => invitationsApi.list(organizationId),
-    enabled: canManageMembers,
+    enabled: !dismissed && canManageMembers,
   });
 
-  const storageKey = `onboarding:${currentUserId}:${organizationId}`;
   const checklistLoaded = [
     currentUserId,
     organizationLoaded,
@@ -196,11 +203,7 @@ function OnboardingChecklistCard({
     !canManageMembers || invitations.data,
   ].every(Boolean);
 
-  if (
-    !checklistLoaded ||
-    isOnboardingDismissed(storageKey) ||
-    dismissedKey === storageKey
-  ) {
+  if (dismissed || !checklistLoaded) {
     return null;
   }
 
@@ -355,7 +358,12 @@ function DailyUsageCard({
         <CardDescription>{t('overview.dailyUsageDescription')}</CardDescription>
       </CardHeader>
       <CardContent>
-        {usage.isPending ? <Skeleton className="h-12 w-full" /> : null}
+        {usage.isPending ? (
+          <div className="space-y-2">
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-2 w-full rounded-full" />
+          </div>
+        ) : null}
         {usage.isError ? (
           <RouteError
             title={t('orgSettings.usageLoadError')}
@@ -364,8 +372,8 @@ function DailyUsageCard({
         ) : null}
         {usage.data ? (
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-medium">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="font-medium tabular-nums">
                 {t('overview.answersOf', {
                   used: usage.data.usage.answers.used,
                   limit: usage.data.usage.answers.limit,
@@ -436,9 +444,11 @@ function RecentDocumentsCard({
       </CardHeader>
       <CardContent>
         {recentDocuments.isPending ? (
-          <div className="space-y-3">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <Skeleton key={index} className="h-10 w-full" />
+          <div className="divide-y">
+            {Array.from({ length: RECENT_DOCUMENTS_LIMIT }).map((_, index) => (
+              <div key={index} className="py-3 first:pt-0 last:pb-0">
+                <Skeleton className="h-10 w-full" />
+              </div>
             ))}
           </div>
         ) : null}
@@ -561,15 +571,17 @@ function StatTile({
   return (
     <Card>
       <CardContent className="flex items-center gap-3">
-        <div className="rounded-lg bg-brand/10 p-2 text-brand">
+        <div className="shrink-0 rounded-lg bg-brand/10 p-2 text-brand">
           <Icon className="size-5" />
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-muted-foreground">{label}</p>
           {pending ? (
             <Skeleton className="h-8 w-16" />
           ) : (
-            <p className="text-2xl font-semibold tracking-tight">{value}</p>
+            <p className="text-2xl font-semibold tracking-tight tabular-nums">
+              {value}
+            </p>
           )}
         </div>
       </CardContent>

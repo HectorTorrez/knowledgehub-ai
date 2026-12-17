@@ -77,12 +77,14 @@ function InsightsPage() {
       </div>
 
       {insights.isPending ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <Skeleton key={index} className="h-24 w-full" />
-          ))}
-          <Skeleton className="h-40 w-full sm:col-span-2 lg:col-span-5" />
-          <Skeleton className="h-40 w-full sm:col-span-2 lg:col-span-5" />
+        <div className="space-y-6">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <Skeleton key={index} className="h-24 w-full rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="h-64 w-full rounded-xl" />
+          <Skeleton className="h-64 w-full rounded-xl" />
         </div>
       ) : null}
       {insights.isError ? (
@@ -110,15 +112,13 @@ function InsightsPage() {
                   <p className="text-xs text-muted-foreground">
                     {t(`insights.totals.${key}`)}
                   </p>
-                  <p className="text-2xl font-semibold tracking-tight">
+                  <p className="text-2xl font-semibold tracking-tight tabular-nums">
                     {value}
                   </p>
                 </CardContent>
               </Card>
             ))}
           </div>
-
-          <KnowledgeGapTasks organizationId={organizationId} />
 
           <Card>
             <CardHeader>
@@ -145,7 +145,7 @@ function InsightsPage() {
                 <ul className="divide-y">
                   {insights.data.unansweredQuestions.map((item) => (
                     <li className="py-3" key={item.answerId}>
-                      <p>{item.question}</p>
+                      <p className="break-words">{item.question}</p>
                       <CreateKnowledgeGap
                         organizationId={organizationId}
                         answerId={item.answerId}
@@ -196,13 +196,13 @@ function InsightsPage() {
                       className="py-3"
                       key={`${item.answerId}-${item.createdAt}`}
                     >
-                      <p>{item.question}</p>
+                      <p className="break-words">{item.question}</p>
                       <CreateKnowledgeGap
                         organizationId={organizationId}
                         answerId={item.answerId}
                       />
                       {item.comment ? (
-                        <p className="text-sm">{item.comment}</p>
+                        <p className="text-sm break-words">{item.comment}</p>
                       ) : null}
                       <p className="text-xs text-muted-foreground">
                         {formatDateTime(item.createdAt, locale)}
@@ -214,6 +214,9 @@ function InsightsPage() {
             </CardContent>
           </Card>
         </>
+      ) : null}
+      {!insights.isError ? (
+        <KnowledgeGapTasks organizationId={organizationId} />
       ) : null}
     </div>
   );

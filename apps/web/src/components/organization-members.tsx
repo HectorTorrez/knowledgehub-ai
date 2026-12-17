@@ -346,7 +346,7 @@ function MemberRow({
           {initials(member.firstName, member.lastName)}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">
+          <p className="truncate text-sm font-medium" title={name}>
             {member.firstName} {member.lastName}
             {member.userId === currentUserId ? (
               <span className="ml-1 text-xs font-normal text-muted-foreground">
@@ -354,7 +354,10 @@ function MemberRow({
               </span>
             ) : null}
           </p>
-          <p className="truncate text-xs text-muted-foreground">
+          <p
+            className="truncate text-xs text-muted-foreground"
+            title={member.email}
+          >
             {member.email}
           </p>
         </div>

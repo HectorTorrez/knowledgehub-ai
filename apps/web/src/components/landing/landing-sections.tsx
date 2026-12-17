@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ArrowRight,
   Building2,
@@ -20,7 +20,7 @@ import { SectionHeading } from '~/components/landing/section-heading';
 import { RequestCheckpoints } from '~/components/security/request-checkpoints';
 import { Button } from '~/components/ui/button';
 import { CONTACT_EMAIL_HREF } from '~/lib/contact';
-import { useInView, usePrefersReducedMotion } from '~/hooks/use-in-view';
+import { useInView } from '~/hooks/use-in-view';
 import { useT } from '~/lib/i18n/hooks';
 import { cn } from '~/lib/utils';
 
@@ -64,11 +64,7 @@ export function LandingHowItWorks() {
           {howItWorksSteps.map(({ key, icon: Icon }, index) => (
             <li
               key={key}
-              style={{ animationDelay: `${index * 150}ms` }}
-              className={cn(
-                'relative flex flex-col border-r border-b px-5 pt-8 pb-10 sm:px-8 md:border-b-0 lg:px-10 lg:pt-10 lg:pb-14',
-                inView && 'kh-rise',
-              )}
+              className="relative flex flex-col border-r border-b px-5 pt-8 pb-10 sm:px-8 md:border-b-0 lg:px-10 lg:pt-10 lg:pb-14"
             >
               <div className="flex items-start justify-between">
                 <span className="text-6xl leading-none font-semibold tracking-[-0.04em] text-brand lg:text-7xl">
@@ -106,17 +102,7 @@ function AnimatedCheckpoints() {
 
 export function LandingSecurity() {
   const t = useT();
-  const reducedMotion = usePrefersReducedMotion();
-  const [listRef, inView] = useInView<HTMLUListElement>(0.25);
   const [activePoint, setActivePoint] = useState(0);
-
-  useEffect(() => {
-    if (!inView || reducedMotion) return;
-    const timer = window.setInterval(() => {
-      setActivePoint((value) => (value + 1) % securityPoints.length);
-    }, 1600);
-    return () => window.clearInterval(timer);
-  }, [inView, reducedMotion]);
 
   return (
     <FrameSection
@@ -131,15 +117,15 @@ export function LandingSecurity() {
             title={t('landing.isolation.title')}
             description={t('landing.isolation.text')}
           />
-          <ul ref={listRef} className="mt-10 border-t">
+          <ul className="mt-10 border-t">
             {securityPoints.map((point, index) => {
-              const active = inView && activePoint === index;
+              const active = activePoint === index;
               return (
                 <li
                   key={point}
                   onMouseEnter={() => setActivePoint(index)}
                   className={cn(
-                    'flex items-start gap-3 border-b px-2 py-3.5 text-[0.95rem] transition-colors duration-300',
+                    'flex items-start gap-3 border-b px-2 py-3.5 text-[0.95rem] transition-colors duration-150',
                     active && 'bg-white/[0.04]',
                   )}
                 >
@@ -148,8 +134,8 @@ export function LandingSecurity() {
                   </span>
                   <ShieldCheck
                     className={cn(
-                      'mt-0.5 size-4 shrink-0 transition-transform duration-300',
-                      active ? 'scale-110 text-brand' : 'text-muted-foreground',
+                      'mt-0.5 size-4 shrink-0 transition-colors duration-150',
+                      active ? 'text-brand' : 'text-muted-foreground',
                     )}
                   />
                   <span>{t(`landing.isolation.points.${point}`)}</span>
@@ -346,7 +332,6 @@ export function LandingCta() {
 
 export function LandingFooter() {
   const t = useT();
-  const [wordmarkRef, wordmarkInView] = useInView<SVGSVGElement>(0.2);
   const linkClass =
     'text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline';
   return (
@@ -410,11 +395,11 @@ export function LandingFooter() {
             {t('landing.footer.copyright', { year: new Date().getFullYear() })}
           </p>
           <svg
-            ref={wordmarkRef}
-            data-in-view={wordmarkInView}
             aria-hidden="true"
+            width={1000}
+            height={150}
             viewBox="0 0 1000 150"
-            className="kh-wordmark mt-6 block w-full fill-foreground/[0.07] select-none"
+            className="mt-6 block h-auto w-full fill-foreground/[0.07] select-none"
           >
             <text
               x="0"

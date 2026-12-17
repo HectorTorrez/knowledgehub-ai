@@ -121,7 +121,7 @@ export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
         aria-label={t('toast.region')}
         aria-live="polite"
         aria-atomic="false"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 p-4 sm:bottom-0 sm:items-end"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-[60] flex flex-col items-center gap-2 p-4 sm:bottom-0 sm:items-end"
       >
         {toasts.map((record) => (
           <ToastItem key={record.id} record={record} onDismiss={dismiss} />
@@ -138,22 +138,39 @@ function ToastItem({
   const t = useT();
   const config = VARIANT_STYLES[record.variant];
   const Icon = config.icon;
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (record.duration === 0) {
+    if (record.duration === 0 || paused) {
       return;
     }
 
-    const timer = window.setTimeout(
-      () => onDismiss(record.id),
-      record.duration ?? AUTO_DISMISS_MS[record.variant],
-    );
+    let timer = 0;
+    const duration = record.duration ?? AUTO_DISMISS_MS[record.variant];
 
-    return () => window.clearTimeout(timer);
-  }, [record.duration, record.id, record.variant, onDismiss]);
+    function start() {
+      window.clearTimeout(timer);
+      if (!document.hidden) {
+        timer = window.setTimeout(() => onDismiss(record.id), duration);
+      }
+    }
+
+    start();
+    document.addEventListener('visibilitychange', start);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', start);
+    };
+  }, [paused, record.duration, record.id, record.variant, onDismiss]);
 
   return (
-    <li className="toast-enter pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border bg-popover p-4 text-popover-foreground shadow-lg">
+    <li
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      className="toast-enter pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border bg-popover p-4 text-popover-foreground shadow-lg"
+    >
       <Icon className={cn('mt-0.5 size-4 shrink-0', config.iconClassName)} />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="text-sm font-medium">{record.title}</p>

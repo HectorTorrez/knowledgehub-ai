@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Menu } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Brand } from '~/components/brand';
 import { LanguageSwitcher } from '~/components/language-switcher';
 import { primaryAction } from '~/components/landing/frame';
@@ -33,7 +33,7 @@ const sectionLinks = [
 ] as const;
 
 function useLandingScrollState() {
-  const [progress, setProgress] = useState(0);
+  const progressRef = useRef<HTMLDivElement>(null);
   const [activeSection, setActiveSection] = useState<string>('');
 
   useEffect(() => {
@@ -45,7 +45,10 @@ function useLandingScrollState() {
         1,
         document.documentElement.scrollHeight - window.innerHeight,
       );
-      setProgress(Math.min(1, Math.max(0, window.scrollY / maxScroll)));
+      const nextProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      if (progressRef.current) {
+        progressRef.current.style.transform = `scaleX(${nextProgress})`;
+      }
 
       let current = '';
       for (const { id } of sectionLinks) {
@@ -73,12 +76,12 @@ function useLandingScrollState() {
     };
   }, []);
 
-  return { progress, activeSection };
+  return { progressRef, activeSection };
 }
 
 export function LandingHeader() {
   const t = useT();
-  const { progress, activeSection } = useLandingScrollState();
+  const { progressRef, activeSection } = useLandingScrollState();
   return (
     <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur-md">
       <nav
@@ -111,7 +114,7 @@ export function LandingHeader() {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'absolute inset-x-0 -bottom-px h-0.5 origin-left bg-brand transition-transform duration-300',
+                    'absolute inset-x-0 -bottom-px h-0.5 origin-left bg-brand transition-transform duration-200 ease-[var(--ease-out)]',
                     active ? 'scale-x-100' : 'scale-x-0',
                   )}
                 />
@@ -135,9 +138,10 @@ export function LandingHeader() {
         </div>
       </nav>
       <div
+        ref={progressRef}
         aria-hidden="true"
-        className="pointer-events-none absolute right-0 -bottom-px left-0 h-0.5 origin-left bg-brand transition-transform duration-75"
-        style={{ transform: `scaleX(${progress})` }}
+        className="pointer-events-none absolute right-0 -bottom-px left-0 h-0.5 origin-left bg-brand"
+        style={{ transform: 'scaleX(0)' }}
       />
     </header>
   );

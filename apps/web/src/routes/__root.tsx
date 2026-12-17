@@ -40,9 +40,20 @@ export const Route = createRootRouteWithContext<{
         { charSet: 'utf-8' },
         {
           name: 'viewport',
-          content: 'width=device-width, initial-scale=1, viewport-fit=cover',
+          content:
+            'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content',
         },
-        { name: 'theme-color', content: '#171717' },
+        {
+          name: 'theme-color',
+          media: '(prefers-color-scheme: light)',
+          content: '#ffffff',
+        },
+        {
+          name: 'theme-color',
+          media: '(prefers-color-scheme: dark)',
+          content: '#171717',
+        },
+        { name: 'color-scheme', content: 'light dark' },
         { name: 'application-name', content: SITE_NAME },
         { name: 'apple-mobile-web-app-title', content: SITE_NAME },
         { name: 'robots', content: 'index, follow' },

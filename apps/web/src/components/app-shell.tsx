@@ -280,7 +280,10 @@ function OrganizationSwitcher({
                 tooltip={activeName ?? t('nav.organizations')}
               >
                 <Building2 />
-                <span className="flex-1 truncate font-semibold">
+                <span
+                  className="flex-1 truncate font-semibold"
+                  title={activeName ?? 'KnowledgeHub AI'}
+                >
                   {activeName ?? 'KnowledgeHub AI'}
                 </span>
                 <ChevronsUpDown />
@@ -293,7 +296,9 @@ function OrganizationSwitcher({
                   key={org.id}
                   onSelect={() => onSelectOrganization(org.id)}
                 >
-                  {org.name}
+                  <span className="truncate" title={org.name}>
+                    {org.name}
+                  </span>
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
@@ -410,10 +415,16 @@ function UserMenu({
                 {initial}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">
+                <span
+                  className="block truncate font-medium"
+                  title={displayName}
+                >
                   {displayName}
                 </span>
-                <span className="block truncate text-xs text-muted-foreground">
+                <span
+                  className="block truncate text-xs text-muted-foreground"
+                  title={user.email}
+                >
                   {user.email}
                 </span>
               </span>
@@ -421,7 +432,9 @@ function UserMenu({
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="start" className="w-60">
-            <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
+            <DropdownMenuLabel className="truncate" title={user.email}>
+              {user.email}
+            </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <Link to="/settings" onClick={onCloseMobile}>
@@ -476,12 +489,15 @@ function ShellHeader({
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur sm:px-6">
       <SidebarTrigger />
-      <span className="text-sm text-muted-foreground">
+      <span
+        className="min-w-0 truncate text-sm text-muted-foreground"
+        title={activeName ?? 'KnowledgeHub AI'}
+      >
         {activeName ?? 'KnowledgeHub AI'}
       </span>
       {currentSection ? (
         <>
-          <span className="text-muted-foreground">/</span>
+          <span className="shrink-0 text-muted-foreground">/</span>
           <span className="truncate text-sm font-medium">
             {t(currentSection.labelKey)}
           </span>

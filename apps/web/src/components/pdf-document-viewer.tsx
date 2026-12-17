@@ -260,7 +260,7 @@ export function PdfDocumentViewer({
         tabIndex={0}
         role="region"
         aria-label={t('viewer.preview')}
-        className="focus-visible:ring-2 focus-visible:ring-ring max-h-[75vh] overflow-auto bg-muted/40 p-4"
+        className="focus-visible:ring-2 focus-visible:ring-ring max-h-[75dvh] overflow-auto overscroll-contain bg-muted/40 p-4"
       >
         {pdf ? null : (
           <Skeleton className="mx-auto aspect-[1/1.3] w-full max-w-2xl" />

@@ -15,25 +15,29 @@ export function QueryRefreshIndicator({
 }>) {
   const t = useT();
 
-  if (isPending || (!isFetching && !isPlaceholderData)) {
-    return null;
-  }
+  const visible = !isPending && (isFetching || isPlaceholderData);
 
   return (
     <span
       role="status"
       aria-live="polite"
+      aria-hidden={!visible}
       className={cn(
-        'inline-flex items-center gap-1.5 text-xs text-muted-foreground',
+        'inline-flex h-5 items-center gap-1.5 text-xs text-muted-foreground',
+        !visible && 'pointer-events-none invisible select-none',
         className,
       )}
     >
-      <Spinner className="size-3" />
-      <span>
-        {isPlaceholderData
-          ? t('states.showingPrevious')
-          : t('states.refreshing')}
-      </span>
+      {visible ? (
+        <>
+          <Spinner className="size-3" />
+          <span>
+            {isPlaceholderData
+              ? t('states.showingPrevious')
+              : t('states.refreshing')}
+          </span>
+        </>
+      ) : null}
     </span>
   );
 }

@@ -182,11 +182,13 @@ function OrganizationsPage() {
               >
                 <Card className="h-full transition-colors group-hover:border-foreground/20 group-hover:bg-accent/40">
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <span className="flex size-8 items-center justify-center rounded-md bg-muted text-foreground">
+                    <CardTitle className="flex min-w-0 items-center gap-2">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                         <Building2 className="size-4" />
                       </span>
-                      <span className="truncate">{organization.name}</span>
+                      <span className="truncate" title={organization.name}>
+                        {organization.name}
+                      </span>
                     </CardTitle>
                     <CardDescription>
                       {t('orgs.createdOn', {
@@ -202,7 +204,7 @@ function OrganizationsPage() {
                     >
                       {formatRole(organization.role, t)}
                     </Badge>
-                    <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                    <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                   </CardContent>
                 </Card>
               </Link>

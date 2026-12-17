@@ -585,6 +585,7 @@ export interface AnswerSummary {
   status: AnswerResponse['status'];
   conversationId: string | null;
   createdAt: string;
+  detail?: AnswerDetail;
 }
 
 export type AnswerFeedbackValue = 'UP' | 'DOWN';

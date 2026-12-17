@@ -85,7 +85,7 @@ export function AnswerActions({
         }
       >
         {copied === 'answer' ? (
-          <Check className="size-4 text-success" />
+          <Check className="kh-confirm-icon size-4 text-success" />
         ) : (
           <Copy className="size-4" />
         )}
@@ -104,7 +104,7 @@ export function AnswerActions({
           }
         >
           {copied === 'link' ? (
-            <Check className="size-4 text-success" />
+            <Check className="kh-confirm-icon size-4 text-success" />
           ) : (
             <Link2 className="size-4" />
           )}

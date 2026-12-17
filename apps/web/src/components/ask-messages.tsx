@@ -398,6 +398,8 @@ function PersistedTurn({
   const detail = useQuery({
     queryKey: queryKeys.organizations.answers.detail(organizationId, answer.id),
     queryFn: () => answersApi.detail(organizationId, answer.id),
+    initialData: answer.detail ? { answer: answer.detail } : undefined,
+    enabled: !answer.detail,
   });
   useQueryErrorToast(detail.error, () => void detail.refetch());
 

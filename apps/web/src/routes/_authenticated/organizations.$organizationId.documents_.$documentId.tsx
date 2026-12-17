@@ -108,13 +108,14 @@ function DocumentDetailPage() {
   }, [document.data, trackDocument]);
   useQueryErrorToast(document.error, () => void document.refetch());
 
-  const versions = useQuery(
-    documentVersionsQuery(
+  const versions = useQuery({
+    ...documentVersionsQuery(
       organizationId,
       documentId,
       document.data?.document.generation,
     ),
-  );
+    enabled: document.data !== undefined,
+  });
   useQueryErrorToast(versions.error, () => void versions.refetch());
 
   const selectedVersion = versions.data?.versions.find(

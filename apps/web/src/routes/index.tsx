@@ -34,7 +34,7 @@ function LandingPage() {
   useRedirectSignedInVisitor(hash === 'pricing' ? null : '/organizations');
 
   return (
-    <div className="marketing min-h-screen">
+    <div className="marketing min-h-svh">
       <LandingHeader />
       <main>
         <LandingHero />

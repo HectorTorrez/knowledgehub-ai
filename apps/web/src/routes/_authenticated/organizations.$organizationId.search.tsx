@@ -214,22 +214,24 @@ function SearchPage() {
         onSubmit={handleSubmit}
       />
 
-      <SearchPageFilters
-        documents={ready.documents}
-        collections={collections.data ?? []}
-        filters={filters}
-        showClearFilters={showClearFilters}
-        onFiltersChange={handleFiltersChange}
-        onClearFilters={handleClearFilters}
-      />
-
-      {submitted !== null ? (
-        <QueryRefreshIndicator
-          isFetching={results.isFetching}
-          isPending={results.isPending}
-          isPlaceholderData={results.isPlaceholderData}
+      <div className="space-y-2">
+        <SearchPageFilters
+          documents={ready.documents}
+          collections={collections.data ?? []}
+          filters={filters}
+          showClearFilters={showClearFilters}
+          onFiltersChange={handleFiltersChange}
+          onClearFilters={handleClearFilters}
         />
-      ) : null}
+
+        {submitted !== null ? (
+          <QueryRefreshIndicator
+            isFetching={results.isFetching}
+            isPending={results.isPending}
+            isPlaceholderData={results.isPlaceholderData}
+          />
+        ) : null}
+      </div>
 
       <SearchPageResults
         organizationId={organizationId}

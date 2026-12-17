@@ -28,7 +28,7 @@ export const Route = createFileRoute('/security')({
 
 function SecurityPage() {
   return (
-    <div className="marketing min-h-screen">
+    <div className="marketing min-h-svh">
       <LandingHeader />
       <main>
         <SecurityHero />

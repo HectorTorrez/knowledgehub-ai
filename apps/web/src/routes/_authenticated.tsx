@@ -6,6 +6,12 @@ import { sessionQuery } from '~/lib/auth/session';
 export const Route = createFileRoute('/_authenticated')({
   ssr: false,
   beforeLoad: async ({ context, location }) => {
+    const cached = context.queryClient.getQueryData(sessionQuery.queryKey);
+    if (cached?.status === 'authenticated') {
+      void context.queryClient.prefetchQuery(sessionQuery);
+      return { user: cached.user };
+    }
+
     const state = await context.queryClient.fetchQuery(sessionQuery);
 
     if (state.status !== 'authenticated') {

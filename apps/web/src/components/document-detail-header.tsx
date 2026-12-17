@@ -140,6 +140,12 @@ export function DocumentDetailHeader({
               {t('documentDetail.downloadOriginal')}
             </a>
           </Button>
+        ) : entry.status !== 'PENDING' &&
+          entry.failureKind !== 'VERIFICATION' ? (
+          <Button variant="outline" disabled>
+            <Download />
+            {t('documentDetail.downloadOriginal')}
+          </Button>
         ) : null}
         {canWrite || canDelete ? (
           <DropdownMenu>

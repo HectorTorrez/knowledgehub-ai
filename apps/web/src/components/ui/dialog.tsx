@@ -28,13 +28,17 @@ function DialogClose(
 
 function DialogOverlay({
   className,
+  animated = true,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+}: React.ComponentProps<typeof DialogPrimitive.Overlay> & {
+  animated?: boolean;
+}) {
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        'fixed inset-0 z-50 bg-black/50 transition-opacity',
+        'fixed inset-0 z-50 bg-black/50',
+        animated && 'kh-overlay',
         className,
       )}
       {...props}
@@ -45,16 +49,20 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  animated = true,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  animated?: boolean;
+}) {
   const t = useT();
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay animated={animated} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-lg border bg-background p-4 shadow-lg duration-200 sm:max-w-lg sm:p-6',
+          'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-lg border bg-background p-4 shadow-lg sm:max-w-lg sm:p-6',
+          animated && 'kh-dialog',
           className,
         )}
         {...props}

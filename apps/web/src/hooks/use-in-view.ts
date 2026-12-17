@@ -42,32 +42,3 @@ export function useInView<T extends Element>(threshold = 0.3) {
 
   return [ref, inView] as const;
 }
-
-export function useCountUp(target: number, active: boolean, durationMs = 750) {
-  const reducedMotion = usePrefersReducedMotion();
-  const [value, setValue] = useState(0);
-
-  useEffect(() => {
-    if (!active) return;
-    if (reducedMotion || typeof requestAnimationFrame === 'undefined') {
-      setValue(target);
-      return;
-    }
-    const start = performance.now();
-    let frameId = 0;
-
-    function tick(now: number) {
-      const progress = Math.min(1, (now - start) / durationMs);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(Math.round(eased * target));
-      if (progress < 1) {
-        frameId = requestAnimationFrame(tick);
-      }
-    }
-
-    frameId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frameId);
-  }, [active, durationMs, reducedMotion, target]);
-
-  return active ? value : 0;
-}

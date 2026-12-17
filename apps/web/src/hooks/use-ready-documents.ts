@@ -9,7 +9,10 @@ export function useReadyDocuments(organizationId: string) {
   const query = useQuery({
     queryKey: queryKeys.organizations.documents.ready(organizationId),
     queryFn: () =>
-      documentsApi.list(organizationId, { limit: READY_DOCUMENTS_LIMIT }),
+      documentsApi.list(organizationId, {
+        limit: READY_DOCUMENTS_LIMIT,
+        status: 'READY',
+      }),
   });
 
   return {
