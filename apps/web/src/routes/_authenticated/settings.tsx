@@ -3,6 +3,7 @@ import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
 import { KeyRound, Laptop, UserRound } from 'lucide-react';
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { PageHeader } from '~/components/page-header';
+import { PersonalApiKeys } from '~/components/personal-api-keys';
 import { RouteError } from '~/components/route-states';
 import {
   AlertDialog,
@@ -89,6 +90,7 @@ function AccountSettingsPage() {
       <ProfileSettingsCard user={user} />
       <PasswordSettingsCard />
       <ActiveSessionsCard />
+      <PersonalApiKeys />
       <ExportDataCard />
       <DeleteAccountCard />
     </div>

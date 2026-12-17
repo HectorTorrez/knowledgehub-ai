@@ -1,7 +1,10 @@
 import type {
   CreateOrganizationApiKeyRequest,
   CreateOrganizationApiKeyResponse,
+  CreateUserApiKeyRequest,
+  CreateUserApiKeyResponse,
   OrganizationApiKeyListResponse,
+  UserApiKeyListResponse,
 } from '@knowledgehub/shared-types';
 import { apiFetch } from './client';
 
@@ -25,6 +28,27 @@ export const apiKeysApi = {
   },
   revoke(organizationId: string, apiKeyId: string): Promise<void> {
     return apiFetch(`${path(organizationId)}/${apiKeyId}`, {
+      method: 'DELETE',
+      authRecovery: true,
+    });
+  },
+};
+
+const USER_API_KEYS_PATH = '/auth/api-keys';
+
+export const userApiKeysApi = {
+  list(): Promise<UserApiKeyListResponse> {
+    return apiFetch(USER_API_KEYS_PATH, { authRecovery: true });
+  },
+  create(input: CreateUserApiKeyRequest): Promise<CreateUserApiKeyResponse> {
+    return apiFetch(USER_API_KEYS_PATH, {
+      method: 'POST',
+      body: input,
+      authRecovery: true,
+    });
+  },
+  revoke(apiKeyId: string): Promise<void> {
+    return apiFetch(`${USER_API_KEYS_PATH}/${apiKeyId}`, {
       method: 'DELETE',
       authRecovery: true,
     });

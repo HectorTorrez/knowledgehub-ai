@@ -12,6 +12,7 @@ import {
   type ApiKeyAuthenticatedRequest,
 } from './api-key.guard.js';
 import type { ApiKeysService } from './api-keys.service.js';
+import type { UserApiKeysService } from './user-api-keys.service.js';
 
 function createContext(
   request: Partial<ApiKeyAuthenticatedRequest>,
@@ -40,6 +41,7 @@ describe('ApiKeyGuard', () => {
     const audit = { record: vi.fn() };
     const guard = new ApiKeyGuard(
       apiKeys as unknown as ApiKeysService,
+      { authenticate: vi.fn() } as unknown as UserApiKeysService,
       audit as unknown as SecurityAuditService,
       createRateLimitStore(),
     );
@@ -62,6 +64,7 @@ describe('ApiKeyGuard', () => {
     const audit = { record: vi.fn() };
     const guard = new ApiKeyGuard(
       apiKeys as unknown as ApiKeysService,
+      { authenticate: vi.fn() } as unknown as UserApiKeysService,
       audit as unknown as SecurityAuditService,
       createRateLimitStore(),
     );
@@ -88,6 +91,7 @@ describe('ApiKeyGuard', () => {
     const setHeader = vi.fn();
     const guard = new ApiKeyGuard(
       apiKeys as unknown as ApiKeysService,
+      { authenticate: vi.fn() } as unknown as UserApiKeysService,
       audit as unknown as SecurityAuditService,
       createRateLimitStore(121),
     );
@@ -120,6 +124,7 @@ describe('ApiKeyGuard', () => {
 
   it('attaches apiKeyContext and organizationContext on valid API key', async () => {
     const authContext = {
+      kind: 'organization' as const,
       apiKeyId: 'key-1',
       organizationId: 'org-1',
       createdById: 'user-1',
@@ -129,6 +134,7 @@ describe('ApiKeyGuard', () => {
     const audit = { record: vi.fn() };
     const guard = new ApiKeyGuard(
       apiKeys as unknown as ApiKeysService,
+      { authenticate: vi.fn() } as unknown as UserApiKeysService,
       audit as unknown as SecurityAuditService,
       createRateLimitStore(),
     );
@@ -142,5 +148,35 @@ describe('ApiKeyGuard', () => {
     await expect(guard.canActivate(createContext(request))).resolves.toBe(true);
     expect(request.apiKeyContext).toEqual(authContext);
     expect(request.organizationContext).toEqual({ organizationId: 'org-1' });
+  });
+
+  it('routes personal keys to the user key service without binding an organization', async () => {
+    const authContext = {
+      kind: 'user' as const,
+      apiKeyId: 'key-2',
+      userId: 'user-1',
+      keyPrefix: 'kh_user_abcdefgh',
+    };
+    const apiKeys = { authenticate: vi.fn() };
+    const userApiKeys = {
+      authenticate: vi.fn().mockResolvedValue(authContext),
+    };
+    const guard = new ApiKeyGuard(
+      apiKeys as unknown as ApiKeysService,
+      userApiKeys as unknown as UserApiKeysService,
+      { record: vi.fn() } as unknown as SecurityAuditService,
+      createRateLimitStore(),
+    );
+
+    const request: Partial<ApiKeyAuthenticatedRequest> = {
+      headers: { authorization: 'Bearer kh_user_valid_token_1234567890123456' },
+      path: '/mcp',
+      ip: '127.0.0.1',
+    };
+
+    await expect(guard.canActivate(createContext(request))).resolves.toBe(true);
+    expect(apiKeys.authenticate).not.toHaveBeenCalled();
+    expect(request.apiKeyContext).toEqual(authContext);
+    expect(request.organizationContext).toBeUndefined();
   });
 });

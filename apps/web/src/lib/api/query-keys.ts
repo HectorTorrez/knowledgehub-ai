@@ -30,6 +30,7 @@ export const queryKeys = {
   account: {
     all: ['account'] as const,
     sessions: () => ['account', 'sessions'] as const,
+    apiKeys: () => ['account', 'api-keys'] as const,
   },
   invitationPreview: (token: string) =>
     ['invitations', 'preview', token] as const,

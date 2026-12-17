@@ -14,7 +14,10 @@ import {
   RATE_LIMIT_STORE,
   type RateLimitStore,
 } from '../rate-limit/rate-limit.store.js';
-import { ApiKeysService, type ApiKeyAuthContext } from './api-keys.service.js';
+import type { ApiKeyAuthContext } from './api-key-auth-context.js';
+import { USER_API_KEY_PREFIX } from './api-key.crypto.js';
+import { ApiKeysService } from './api-keys.service.js';
+import { UserApiKeysService } from './user-api-keys.service.js';
 
 const API_KEY_AUTH_IP_LIMIT = 120;
 const API_KEY_AUTH_IP_WINDOW_MS = 60_000;
@@ -39,6 +42,7 @@ export function requireApiKeyContext(
 export class ApiKeyGuard implements CanActivate {
   constructor(
     private readonly apiKeys: ApiKeysService,
+    private readonly userApiKeys: UserApiKeysService,
     private readonly audit: SecurityAuditService,
     @Inject(RATE_LIMIT_STORE) private readonly rateLimitStore: RateLimitStore,
   ) {}
@@ -88,7 +92,7 @@ export class ApiKeyGuard implements CanActivate {
       throw new UnauthorizedException('Missing Bearer API key');
     }
 
-    const authContext = await this.apiKeys.authenticate(token);
+    const authContext = await this.authenticate(token);
     if (!authContext) {
       this.audit.record('api_key.auth_failed', {
         reason: 'invalid_or_revoked',
@@ -99,10 +103,18 @@ export class ApiKeyGuard implements CanActivate {
     }
 
     request.apiKeyContext = authContext;
-    request.organizationContext = {
-      organizationId: authContext.organizationId,
-    };
+    if (authContext.kind === 'organization') {
+      request.organizationContext = {
+        organizationId: authContext.organizationId,
+      };
+    }
 
     return true;
+  }
+
+  private authenticate(token: string): Promise<ApiKeyAuthContext | null> {
+    return token.startsWith(USER_API_KEY_PREFIX)
+      ? this.userApiKeys.authenticate(token)
+      : this.apiKeys.authenticate(token);
   }
 }

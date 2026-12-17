@@ -7,6 +7,8 @@ import { RateLimitModule } from '../rate-limit/rate-limit.module.js';
 import { ApiKeyGuard } from './api-key.guard.js';
 import { ApiKeysController } from './api-keys.controller.js';
 import { ApiKeysService } from './api-keys.service.js';
+import { UserApiKeysController } from './user-api-keys.controller.js';
+import { UserApiKeysService } from './user-api-keys.service.js';
 
 @Module({
   imports: [
@@ -16,8 +18,8 @@ import { ApiKeysService } from './api-keys.service.js';
     ActivityModule,
     RateLimitModule,
   ],
-  controllers: [ApiKeysController],
-  providers: [ApiKeysService, ApiKeyGuard],
-  exports: [ApiKeysService, ApiKeyGuard],
+  controllers: [ApiKeysController, UserApiKeysController],
+  providers: [ApiKeysService, UserApiKeysService, ApiKeyGuard],
+  exports: [ApiKeysService, UserApiKeysService, ApiKeyGuard],
 })
 export class ApiKeysModule {}

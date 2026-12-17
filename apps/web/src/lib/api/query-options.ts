@@ -1,6 +1,5 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { accountApi } from './account';
-import { apiKeysApi } from './api-keys';
 import { collectionsApi } from './collections';
 import { documentsApi } from './documents';
 import { getInsights } from './insights';
@@ -36,12 +35,6 @@ export const organizationCollectionsQuery = (organizationId: string) =>
   queryOptions({
     queryKey: queryKeys.organizations.collections(organizationId),
     queryFn: () => collectionsApi.list(organizationId),
-  });
-
-export const organizationApiKeysQuery = (organizationId: string) =>
-  queryOptions({
-    queryKey: queryKeys.organizations.apiKeys(organizationId),
-    queryFn: () => apiKeysApi.list(organizationId),
   });
 
 export const organizationKnowledgeGapsQuery = (organizationId: string) =>

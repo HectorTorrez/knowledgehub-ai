@@ -789,6 +789,13 @@ export const en = {
     },
   },
   apiKeys: {
+    personalTitle: 'Personal MCP',
+    personalDescription:
+      'One key for every organization you belong to. It reads only what you can already see, and loses access to an organization as soon as you leave it.',
+    personalEmpty:
+      'No personal keys yet. Create one to connect an MCP client to all your organizations.',
+    personalRevokeDescription:
+      'Clients using “{name}” will immediately lose access to all your organizations.',
     setupTitle: 'Connect your MCP client',
     setupWithoutKey:
       'Pick your client and copy the configuration. Create an API key below and it is filled in for you.',

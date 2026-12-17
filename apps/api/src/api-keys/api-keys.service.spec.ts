@@ -175,6 +175,7 @@ describe('ApiKeysService', () => {
     });
     const active = await service.authenticate(validKey);
     expect(active).toEqual({
+      kind: 'organization',
       apiKeyId: KEY_ID,
       organizationId: ORG_A,
       createdById: USER_A,

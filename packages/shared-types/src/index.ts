@@ -914,3 +914,25 @@ export interface CreateOrganizationApiKeyResponse {
   apiKey: OrganizationApiKeySummary;
   plaintextKey: string;
 }
+
+/** A personal MCP key; it reaches every organization its owner belongs to. */
+export interface UserApiKeySummary {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface UserApiKeyListResponse {
+  apiKeys: UserApiKeySummary[];
+}
+
+export type CreateUserApiKeyRequest = CreateOrganizationApiKeyRequest;
+
+export interface CreateUserApiKeyResponse {
+  apiKey: UserApiKeySummary;
+  plaintextKey: string;
+}

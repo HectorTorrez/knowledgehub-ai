@@ -804,6 +804,13 @@ export const es: Messages = {
     },
   },
   apiKeys: {
+    personalTitle: 'MCP personal',
+    personalDescription:
+      'Una sola clave para todas las organizaciones a las que perteneces. Solo lee lo que ya puedes ver y pierde el acceso a una organización en cuanto sales de ella.',
+    personalEmpty:
+      'Aún no hay claves personales. Crea una para conectar un cliente MCP a todas tus organizaciones.',
+    personalRevokeDescription:
+      'Los clientes que usan “{name}” perderán de inmediato el acceso a todas tus organizaciones.',
     setupTitle: 'Conecta tu cliente MCP',
     setupWithoutKey:
       'Elige tu cliente y copia la configuración. Crea una clave API abajo y se completará automáticamente.',

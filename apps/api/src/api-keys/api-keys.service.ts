@@ -8,6 +8,7 @@ import type {
   OrganizationApiKeyListResponse,
   OrganizationApiKeySummary,
 } from '@knowledgehub/shared-types';
+import type { OrganizationApiKeyAuthContext } from './api-key-auth-context.js';
 import { ActivityService } from '../activity/activity.service.js';
 import { SecurityAuditService } from '../audit/security-audit.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -24,13 +25,6 @@ import type { CreateApiKeyInput } from './dto/create-api-key.schema.js';
 const MAX_ACTIVE_API_KEYS_PER_ORG = 25;
 const LAST_USED_UPDATE_INTERVAL_MS = 60_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-export interface ApiKeyAuthContext {
-  apiKeyId: string;
-  organizationId: string;
-  createdById: string | null;
-  keyPrefix: string;
-}
 
 type ApiKeyRow = Prisma.OrganizationApiKeyGetPayload<{
   select: {
@@ -223,7 +217,9 @@ export class ApiKeysService {
     }
   }
 
-  async authenticate(plaintextKey: string): Promise<ApiKeyAuthContext | null> {
+  async authenticate(
+    plaintextKey: string,
+  ): Promise<OrganizationApiKeyAuthContext | null> {
     if (!isApiKeyFormat(plaintextKey)) {
       return null;
     }
@@ -265,6 +261,7 @@ export class ApiKeysService {
     }
 
     return {
+      kind: 'organization',
       apiKeyId: row.id,
       organizationId: row.organizationId,
       createdById: row.createdById,

@@ -29,6 +29,7 @@ import {
   type RateLimitStore,
 } from '../rate-limit/rate-limit.store.js';
 import { SearchService } from '../search/search.service.js';
+import { McpOrganizationAccessFactory } from './mcp-organization-access.js';
 import { createKnowledgeHubMcpServer } from './mcp.server.js';
 
 @Controller('mcp')
@@ -41,6 +42,7 @@ export class McpController {
     private readonly rateLimitConfig: RateLimitConfig,
     @Inject(RATE_LIMIT_STORE) private readonly rateLimitStore: RateLimitStore,
     private readonly audit: SecurityAuditService,
+    private readonly organizationAccess: McpOrganizationAccessFactory,
   ) {}
 
   @Post()
@@ -63,14 +65,18 @@ export class McpController {
       return;
     }
 
-    const authContext = requireApiKeyContext(request);
-    const server = createKnowledgeHubMcpServer(authContext, {
+    const access = this.organizationAccess.forContext(
+      requireApiKeyContext(request),
+      (organizationId) =>
+        this.enforceTenantRateLimit('search', organizationId, request.ip),
+    );
+    const server = createKnowledgeHubMcpServer(access, {
       collections: this.collections,
       documents: this.documents,
       search: this.search,
       answers: this.answers,
       enforceAnswerRateLimit: (organizationId) =>
-        this.enforceAnswerTenantRateLimit(organizationId, request.ip),
+        this.enforceTenantRateLimit('answerTenant', organizationId, request.ip),
     });
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
@@ -86,24 +92,27 @@ export class McpController {
     await transport.handleRequest(request, response, request.body);
   }
 
-  private async enforceAnswerTenantRateLimit(
+  private async enforceTenantRateLimit(
+    budgetName: 'search' | 'answerTenant',
     organizationId: string,
     ip: string | undefined,
   ): Promise<void> {
-    const budget = this.rateLimitConfig.budget('answerTenant');
+    const budget = this.rateLimitConfig.budget(budgetName);
     const { count } = await this.rateLimitStore.hit(
-      `answerTenant:tenant:${organizationId}`,
+      `${budgetName}:tenant:${organizationId}`,
       budget.windowMs,
     );
     if (count > budget.limit) {
       this.audit.record('rate_limit.exceeded', {
-        budget: 'answerTenant',
+        budget: budgetName,
         scope: budget.scope,
         ip,
         organizationId,
       });
       throw new HttpException(
-        'Too many answer requests for this organization. Please try again shortly.',
+        budgetName === 'answerTenant'
+          ? 'Too many answer requests for this organization. Please try again shortly.'
+          : 'Too many requests for this organization. Please try again shortly.',
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }

@@ -47,6 +47,7 @@ model User {
   activities              OrganizationActivity[]
   conversations           Conversation[]
   createdApiKeys          OrganizationApiKey[]
+  apiKeys                 UserApiKey[]
 }
 
 /// A one-time email verification link, stored as the SHA-256 hash of its token.
@@ -763,4 +764,25 @@ model OrganizationApiKey {
   createdAt DateTime @default(now())
 
   @@index([organizationId, createdAt])
+}
+
+/// A personal MCP key. It acts as its owner and reaches only the organizations
+/// the owner belongs to at the time of each request.
+model UserApiKey {
+  id String @id @default(uuid()) @db.Uuid
+
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  name      String
+  keyPrefix String
+  keyHash   String @unique
+
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  revokedAt  DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

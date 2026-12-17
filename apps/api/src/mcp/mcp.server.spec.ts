@@ -14,6 +14,9 @@ import { RateLimitConfig } from '../rate-limit/rate-limit.config.js';
 import { RateLimitGuard } from '../rate-limit/rate-limit.guard.js';
 import { RATE_LIMIT_STORE } from '../rate-limit/rate-limit.store.js';
 import { SearchService } from '../search/search.service.js';
+import type { PrismaService } from '../prisma/prisma.service.js';
+import { UserApiKeysService } from '../api-keys/user-api-keys.service.js';
+import { McpOrganizationAccessFactory } from './mcp-organization-access.js';
 import { McpController } from './mcp.controller.js';
 import {
   createKnowledgeHubMcpServer,
@@ -23,6 +26,86 @@ import {
 const ORG_ID = '11111111-1111-4111-8111-111111111111';
 const USER_ID = '22222222-2222-4222-8222-222222222222';
 const DOC_ID = '33333333-3333-4333-8333-333333333333';
+const OTHER_ORG_ID = '44444444-4444-4444-8444-444444444444';
+
+type MembershipRow = {
+  organizationId: string;
+  role: 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';
+  name: string;
+};
+
+function createPrisma(memberships: MembershipRow[] = []) {
+  return {
+    organization: {
+      findUnique: vi.fn().mockResolvedValue({ id: ORG_ID, name: 'Acme' }),
+    },
+    membership: {
+      findMany: vi.fn(({ take }: { take?: number }) =>
+        Promise.resolve(
+          memberships.slice(0, take ?? memberships.length).map((m) => ({
+            organizationId: m.organizationId,
+            role: m.role,
+            organization: { id: m.organizationId, name: m.name },
+          })),
+        ),
+      ),
+      findUnique: vi.fn(
+        ({
+          where,
+        }: {
+          where: { userId_organizationId: { organizationId: string } };
+        }) => {
+          const match = memberships.find(
+            (m) =>
+              m.organizationId === where.userId_organizationId.organizationId,
+          );
+          return Promise.resolve(match ? { role: match.role } : null);
+        },
+      ),
+    },
+  };
+}
+
+function organizationKeyAccess() {
+  return new McpOrganizationAccessFactory(
+    createPrisma() as unknown as PrismaService,
+  ).forContext(
+    {
+      kind: 'organization',
+      apiKeyId: 'key-1',
+      organizationId: ORG_ID,
+      createdById: USER_ID,
+      keyPrefix: 'kh_live_12345678',
+    },
+    vi.fn(),
+  );
+}
+
+function userKeyAccess(
+  memberships: MembershipRow[],
+  rateLimitTenant = vi.fn().mockResolvedValue(undefined),
+) {
+  return new McpOrganizationAccessFactory(
+    createPrisma(memberships) as unknown as PrismaService,
+  ).forContext(
+    {
+      kind: 'user',
+      apiKeyId: 'key-2',
+      userId: USER_ID,
+      keyPrefix: 'kh_user_12345678',
+    },
+    rateLimitTenant,
+  );
+}
+
+async function connect(server: ReturnType<typeof createKnowledgeHubMcpServer>) {
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'test-client', version: '1.0.0' });
+  await server.connect(serverTransport);
+  await client.connect(clientTransport);
+  return client;
+}
 
 function createDeps(): {
   deps: McpToolDependencies;
@@ -67,17 +150,9 @@ function createDeps(): {
 }
 
 describe('KnowledgeHub MCP server', () => {
-  it('exposes the 4 read-only tools without accepting client organizationId and scopes every call to the authenticated tenant', async () => {
+  it('exposes the 5 read-only tools without accepting client organizationId and scopes every call to the authenticated tenant', async () => {
     const { deps, collections, documents, search, answers } = createDeps();
-    const server = createKnowledgeHubMcpServer(
-      {
-        apiKeyId: 'key-1',
-        organizationId: ORG_ID,
-        createdById: USER_ID,
-        keyPrefix: 'kh_live_12345678',
-      },
-      deps,
-    );
+    const server = createKnowledgeHubMcpServer(organizationKeyAccess(), deps);
 
     const [clientTransport, serverTransport] =
       InMemoryTransport.createLinkedPair();
@@ -93,6 +168,7 @@ describe('KnowledgeHub MCP server', () => {
         'ask_knowledge',
         'list_collections',
         'list_documents',
+        'list_organizations',
         'search_knowledge',
       ]);
 
@@ -160,15 +236,7 @@ describe('KnowledgeHub MCP server', () => {
       ),
     );
 
-    const server = createKnowledgeHubMcpServer(
-      {
-        apiKeyId: 'key-1',
-        organizationId: ORG_ID,
-        createdById: null,
-        keyPrefix: 'kh_live_12345678',
-      },
-      deps,
-    );
+    const server = createKnowledgeHubMcpServer(organizationKeyAccess(), deps);
 
     const [clientTransport, serverTransport] =
       InMemoryTransport.createLinkedPair();
@@ -208,6 +276,16 @@ describe('McpController (Streamable HTTP)', () => {
           useValue: {
             authenticate: vi.fn().mockResolvedValue(authenticateResult),
           },
+        },
+        {
+          provide: UserApiKeysService,
+          useValue: { authenticate: vi.fn().mockResolvedValue(null) },
+        },
+        {
+          provide: McpOrganizationAccessFactory,
+          useValue: new McpOrganizationAccessFactory(
+            createPrisma() as unknown as PrismaService,
+          ),
         },
         { provide: SecurityAuditService, useValue: { record: vi.fn() } },
         { provide: CollectionsService, useValue: collections },
@@ -259,6 +337,7 @@ describe('McpController (Streamable HTTP)', () => {
 
   it('handles JSON-RPC tools/list over Streamable HTTP for a valid API key', async () => {
     const { app } = await createApp({
+      kind: 'organization',
       apiKeyId: 'key-1',
       organizationId: ORG_ID,
       createdById: USER_ID,
@@ -280,6 +359,7 @@ describe('McpController (Streamable HTTP)', () => {
         'ask_knowledge',
         'list_collections',
         'list_documents',
+        'list_organizations',
         'search_knowledge',
       ]);
     } finally {
@@ -289,6 +369,7 @@ describe('McpController (Streamable HTTP)', () => {
 
   it('rejects JSON-RPC batch arrays on POST /mcp with 400', async () => {
     const { app } = await createApp({
+      kind: 'organization',
       apiKeyId: 'key-1',
       organizationId: ORG_ID,
       createdById: USER_ID,
@@ -324,6 +405,130 @@ describe('McpController (Streamable HTTP)', () => {
         .expect('Allow', 'POST');
     } finally {
       await app.close();
+    }
+  });
+});
+
+describe('KnowledgeHub MCP server with a personal key', () => {
+  const twoOrganizations: MembershipRow[] = [
+    { organizationId: ORG_ID, role: 'VIEWER', name: 'Acme' },
+    { organizationId: OTHER_ORG_ID, role: 'ADMIN', name: 'Globex' },
+  ];
+
+  it('exposes organizationId on every tenant tool and lists memberships', async () => {
+    const { deps } = createDeps();
+    const client = await connect(
+      createKnowledgeHubMcpServer(userKeyAccess(twoOrganizations), deps),
+    );
+    try {
+      const listed = await client.listTools();
+      for (const tool of listed.tools) {
+        const properties =
+          (tool.inputSchema as { properties?: Record<string, unknown> })
+            .properties ?? {};
+        if (tool.name === 'list_organizations') {
+          expect(properties).not.toHaveProperty('organizationId');
+        } else {
+          expect(properties).toHaveProperty('organizationId');
+        }
+      }
+
+      const result = await client.callTool({
+        name: 'list_organizations',
+        arguments: {},
+      });
+      expect(result.structuredContent).toEqual({
+        organizations: [
+          { id: ORG_ID, name: 'Acme', role: 'VIEWER' },
+          { id: OTHER_ORG_ID, name: 'Globex', role: 'ADMIN' },
+        ],
+      });
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('queries the requested organization and rate limits that tenant', async () => {
+    const { deps, search } = createDeps();
+    const rateLimitTenant = vi.fn().mockResolvedValue(undefined);
+    const client = await connect(
+      createKnowledgeHubMcpServer(
+        userKeyAccess(twoOrganizations, rateLimitTenant),
+        deps,
+      ),
+    );
+    try {
+      const result = await client.callTool({
+        name: 'search_knowledge',
+        arguments: { query: 'policy', organizationId: OTHER_ORG_ID },
+      });
+      expect(result.isError).not.toBe(true);
+      expect(search.search).toHaveBeenCalledWith(OTHER_ORG_ID, {
+        q: 'policy',
+        limit: 8,
+      });
+      expect(rateLimitTenant).toHaveBeenCalledWith(OTHER_ORG_ID);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('refuses organizations the key owner does not belong to', async () => {
+    const { deps, documents } = createDeps();
+    const client = await connect(
+      createKnowledgeHubMcpServer(
+        userKeyAccess([
+          { organizationId: ORG_ID, role: 'OWNER', name: 'Acme' },
+        ]),
+        deps,
+      ),
+    );
+    try {
+      const result = await client.callTool({
+        name: 'list_documents',
+        arguments: { organizationId: OTHER_ORG_ID },
+      });
+      expect(result.isError).toBe(true);
+      expect(result.content).toEqual([
+        { type: 'text', text: 'You are not a member of this organization' },
+      ]);
+      expect(documents.list).not.toHaveBeenCalled();
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('defaults to the only organization and requires a choice when there are several', async () => {
+    const single = createDeps();
+    const singleClient = await connect(
+      createKnowledgeHubMcpServer(
+        userKeyAccess([
+          { organizationId: ORG_ID, role: 'MEMBER', name: 'Acme' },
+        ]),
+        single.deps,
+      ),
+    );
+    try {
+      await singleClient.callTool({ name: 'list_collections', arguments: {} });
+      expect(single.collections.list).toHaveBeenCalledWith(ORG_ID);
+    } finally {
+      await singleClient.close();
+    }
+
+    const multi = createDeps();
+    const multiClient = await connect(
+      createKnowledgeHubMcpServer(userKeyAccess(twoOrganizations), multi.deps),
+    );
+    try {
+      const result = await multiClient.callTool({
+        name: 'ask_knowledge',
+        arguments: { question: 'Hello?' },
+      });
+      expect(result.isError).toBe(true);
+      expect(JSON.stringify(result.content)).toContain('list_organizations');
+      expect(multi.answers.answer).not.toHaveBeenCalled();
+    } finally {
+      await multiClient.close();
     }
   });
 });
