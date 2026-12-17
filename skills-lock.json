@@ -50,7 +50,7 @@
       "sourceType": "github"
     },
     "break-ui": {
-      "commit": "2f93ed7588b98677c9c7906ff60f9691dc4dd50a",
+      "commit": "ea0f5d899893ac08b4ca2e6d7742366844f86882",
       "computedHash": "90992bd71726c52f6c5e06291c8784c13e52f048519b82666fe1350b6b233767",
       "skillPath": "skills/break-ui/SKILL.md",
       "source": "emilkowalski/skills",

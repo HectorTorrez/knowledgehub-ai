@@ -312,7 +312,7 @@ function DocumentDetailPage() {
         onOpenDelete={() => setDeleteOpen(true)}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <DocumentDetailViewerPane
           organizationId={organizationId}
           documentId={documentId}
@@ -376,7 +376,7 @@ function DocumentDetailSkeleton() {
           <Skeleton className="h-4 w-56" />
         </div>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Skeleton className="h-[32rem] w-full rounded-xl" />
         <Skeleton className="h-80 w-full rounded-xl" />
       </div>

@@ -41,6 +41,10 @@ export const queryKeys = {
       ['organizations', organizationId, 'detail'] as const,
     members: (organizationId: string) =>
       ['organizations', organizationId, 'members'] as const,
+    memberPages: (organizationId: string) =>
+      ['organizations', organizationId, 'members', 'pages'] as const,
+    memberSearch: (organizationId: string, q: string) =>
+      ['organizations', organizationId, 'members', 'search', q] as const,
     usage: (organizationId: string) =>
       ['organizations', organizationId, 'usage'] as const,
     insights: (organizationId: string, days: number) =>
@@ -70,6 +74,22 @@ export const queryKeys = {
     invitations: {
       list: (organizationId: string) =>
         ['organizations', organizationId, 'invitations', 'list'] as const,
+      pages: (organizationId: string) =>
+        [
+          'organizations',
+          organizationId,
+          'invitations',
+          'list',
+          'pages',
+        ] as const,
+      first: (organizationId: string) =>
+        [
+          'organizations',
+          organizationId,
+          'invitations',
+          'list',
+          'first',
+        ] as const,
     },
     collections: (organizationId: string) =>
       ['organizations', organizationId, 'collections'] as const,

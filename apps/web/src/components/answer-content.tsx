@@ -14,6 +14,15 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '~/components/ui/collapsible';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '~/components/ui/table';
+import { splitAnswerBlocks } from '~/lib/answer-blocks';
 import { sourceId } from '~/lib/answer-source';
 import { cn } from '~/lib/utils';
 
@@ -33,38 +42,90 @@ export function AnswerBody({
   const citationsByMarker = new Map(
     citations.map((item) => [item.marker, item]),
   );
-  const parts: Array<{ key: string; part: string; marker: number | null }> = [];
-  let offset = 0;
-  for (const part of text.split(/(\[\d+\])/g)) {
-    const match = /^\[(\d+)\]$/.exec(part);
-    const marker = match ? Number(match[1]) : null;
-    parts.push({
-      key: marker === null ? `text-${offset}` : `cite-${marker}-${offset}`,
-      part,
-      marker,
-    });
-    offset += part.length;
-  }
+  const inline = (value: string) => (
+    <CitedText
+      text={value}
+      citationsByMarker={citationsByMarker}
+      sourceIdPrefix={sourceIdPrefix}
+      onCitationSelect={onCitationSelect}
+    />
+  );
 
   return (
-    <p className="text-base leading-relaxed break-words whitespace-pre-wrap sm:text-sm">
-      {parts.map(({ key, part, marker }) => {
-        if (marker !== null) {
-          return (
-            <CitationMarker
-              key={key}
-              marker={marker}
-              citation={citationsByMarker.get(marker)}
-              sourceIdPrefix={sourceIdPrefix}
-              onSelect={onCitationSelect}
-            />
-          );
-        }
-
-        return <span key={key}>{part}</span>;
-      })}
-    </p>
+    <div className="space-y-3 text-base leading-relaxed sm:text-sm">
+      {splitAnswerBlocks(text).map((block, index) =>
+        block.kind === 'text' ? (
+          <p key={index} className="wrap-anywhere whitespace-pre-wrap">
+            {inline(block.text)}
+          </p>
+        ) : (
+          <Table key={index} className="text-sm">
+            <TableHeader>
+              <TableRow>
+                {block.header.map((cell, column) => (
+                  <TableHead
+                    key={column}
+                    className="min-w-32 whitespace-normal"
+                  >
+                    {inline(cell)}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {block.rows.map((row, rowIndex) => (
+                <TableRow key={rowIndex}>
+                  {row.map((cell, column) => (
+                    <TableCell
+                      key={column}
+                      className="min-w-32 align-top whitespace-normal wrap-break-word"
+                    >
+                      {inline(cell)}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ),
+      )}
+    </div>
   );
+}
+
+function CitedText({
+  text,
+  citationsByMarker,
+  sourceIdPrefix,
+  onCitationSelect,
+}: Readonly<{
+  text: string;
+  citationsByMarker: Map<number, AnswerCitation>;
+  sourceIdPrefix?: string;
+  onCitationSelect?: (marker: number) => void;
+}>) {
+  let offset = 0;
+
+  return text.split(/(\[\d+\])/g).map((part) => {
+    const match = /^\[(\d+)\]$/.exec(part);
+    const marker = match ? Number(match[1]) : null;
+    const key = marker === null ? `text-${offset}` : `cite-${marker}-${offset}`;
+    offset += part.length;
+
+    if (marker === null) {
+      return <span key={key}>{part}</span>;
+    }
+
+    return (
+      <CitationMarker
+        key={key}
+        marker={marker}
+        citation={citationsByMarker.get(marker)}
+        sourceIdPrefix={sourceIdPrefix}
+        onSelect={onCitationSelect}
+      />
+    );
+  });
 }
 
 export function CitationMarker({

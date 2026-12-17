@@ -190,6 +190,7 @@ model Membership {
 
   @@unique([userId, organizationId])
   @@index([organizationId])
+  @@index([organizationId, createdAt, id])
   @@index([userId])
 }
 
@@ -664,6 +665,7 @@ model OrganizationInvitation {
   createdAt DateTime @default(now())
 
   @@index([organizationId])
+  @@index([organizationId, createdAt, id])
 }
 
 enum OrganizationActivityAction {

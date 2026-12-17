@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -17,6 +18,10 @@ import type {
 } from '@knowledgehub/shared-types';
 import { SessionGuard } from '../auth/session.guard.js';
 import { ZodValidationPipe } from '../auth/zod-validation.pipe.js';
+import {
+  listPageSchema,
+  type ListPageInput,
+} from '../common/list-page.schema.js';
 import {
   requireOrganizationContext,
   type OrganizationRequest,
@@ -35,9 +40,10 @@ export class ApiKeysController {
 
   @Get()
   list(
+    @Query(new ZodValidationPipe(listPageSchema)) query: ListPageInput,
     @Req() request: OrganizationRequest,
   ): Promise<OrganizationApiKeyListResponse> {
-    return this.apiKeys.list(requireOrganizationContext(request));
+    return this.apiKeys.list(requireOrganizationContext(request), query);
   }
 
   @Post()

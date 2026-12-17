@@ -2,6 +2,7 @@ import type {
   AddMemberRequest,
   AddMemberResponse,
   CreateOrganizationRequest,
+  ListMembersQuery,
   MemberListResponse,
   OrganizationDetailResponse,
   OrganizationListResponse,
@@ -11,6 +12,7 @@ import type {
   UpdateOrganizationRequest,
 } from '@knowledgehub/shared-types';
 import { apiFetch, type RequestOptions } from './client';
+import { listPageQuery } from './list-page';
 
 const ORGANIZATIONS_PATH = '/organizations';
 
@@ -70,10 +72,14 @@ export const organizationsApi = {
     );
   },
 
-  members(organizationId: string): Promise<MemberListResponse> {
+  members(
+    organizationId: string,
+    query: ListMembersQuery = {},
+    options: RequestOptions = {},
+  ): Promise<MemberListResponse> {
     return apiFetch<MemberListResponse>(
-      `${ORGANIZATIONS_PATH}/${organizationId}/members`,
-      { authRecovery: true },
+      `${ORGANIZATIONS_PATH}/${organizationId}/members${listPageQuery(query)}`,
+      { authRecovery: true, signal: options.signal },
     );
   },
 

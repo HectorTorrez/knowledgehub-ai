@@ -32,7 +32,10 @@ export class KnowledgeGapsService {
       },
       orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
       take: 100,
-      include: { answer: { select: { question: true } } },
+      include: {
+        answer: { select: { question: true } },
+        assignee: { select: { id: true, firstName: true, lastName: true } },
+      },
     });
     return {
       tasks: rows.map((row) => ({
@@ -41,6 +44,7 @@ export class KnowledgeGapsService {
         question: row.answer.question,
         status: row.status,
         assigneeId: row.assigneeId,
+        assignee: row.assignee,
         documentId: row.documentId,
         updatedAt: row.updatedAt.toISOString(),
       })),

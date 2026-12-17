@@ -1,5 +1,5 @@
 import type { DocumentSummary } from '@knowledgehub/shared-types';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { FolderPlus, Trash2, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '~/components/ui/button';
@@ -18,14 +18,13 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
+import { MemberPicker } from '~/components/member-picker';
 import { Spinner } from '~/components/ui/spinner';
 import { useToast } from '~/components/ui/toast';
 import { collectionsApi } from '~/lib/api/collections';
 import { documentsApi } from '~/lib/api/documents';
-import { organizationsApi } from '~/lib/api/organizations';
 import { queryKeys } from '~/lib/api/query-keys';
 import { runBulk } from '~/lib/bulk';
 import { useT } from '~/lib/i18n/hooks';
@@ -46,10 +45,6 @@ export function DocumentBulkActions({
   const { toast } = useToast();
   const [working, setWorking] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const members = useQuery({
-    queryKey: queryKeys.organizations.members(organizationId),
-    queryFn: () => organizationsApi.members(organizationId),
-  });
 
   async function apply(
     action: (document: DocumentSummary) => Promise<unknown>,
@@ -162,12 +157,16 @@ export function DocumentBulkActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+      <MemberPicker
+        organizationId={organizationId}
+        value={null}
+        onChange={(member) => assignOwner(member?.userId ?? null)}
+        noneLabel={t('documentReview.unassigned')}
+        trigger={
           <Button
             variant="ghost"
             size="sm"
-            disabled={working || members.isPending || members.isError}
+            disabled={working}
             aria-label={t('bulkDocuments.assignOwner')}
           >
             <UserRound />
@@ -175,26 +174,8 @@ export function DocumentBulkActions({
               {t('bulkDocuments.assignOwner')}
             </span>
           </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="center"
-          side="top"
-          className="max-h-72 overflow-y-auto"
-        >
-          <DropdownMenuItem onSelect={() => assignOwner(null)}>
-            {t('documentReview.unassigned')}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          {(members.data?.members ?? []).map((member) => (
-            <DropdownMenuItem
-              key={member.userId}
-              onSelect={() => assignOwner(member.userId)}
-            >
-              {member.firstName} {member.lastName}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        }
+      />
 
       <Button
         variant="ghost"

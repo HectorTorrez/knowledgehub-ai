@@ -10,6 +10,8 @@ export const es: Messages = {
     mainNavigation: 'Navegación principal',
     showPassword: 'Mostrar contraseña',
     hidePassword: 'Ocultar contraseña',
+    showMore_one: 'Mostrar más · queda {remaining}',
+    showMore_other: 'Mostrar más · quedan {remaining}',
     tryAgain: 'Intentar de nuevo',
     saving: 'Guardando…',
     changing: 'Cambiando…',
@@ -1032,7 +1034,8 @@ export const es: Messages = {
     dailyUsage: 'Uso diario de respuestas',
     dailyUsageDescription:
       'Las respuestas se restablecen a medianoche UTC. El límite es compartido por todos los miembros de esta organización.',
-    answersOf: '{used} de {limit} respuestas',
+    answersOf_one: '{used} de {limit} respuesta',
+    answersOf_other: '{used} de {limit} respuestas',
     resetsOn: 'Se restablece el {date}',
     recentDocuments: 'Documentos recientes',
     recentDocumentsDescription:
@@ -1321,6 +1324,12 @@ export const es: Messages = {
     zoomIn: 'Acercar',
     fitWidth: 'Ajustar al ancho',
   },
+  memberPicker: {
+    search: 'Buscar miembros…',
+    noMatches: 'Ningún miembro coincide',
+    refine:
+      'Se muestran los primeros 20. Sigue escribiendo para acotar la lista.',
+  },
   multiSelect: {
     documents: 'Documentos',
     allReady: 'Todos los documentos listos',
@@ -1446,7 +1455,8 @@ export const es: Messages = {
     match: '{percent}% de coincidencia',
     page: 'Página {page}',
     showFewer: 'Mostrar menos coincidencias',
-    moreMatches: '+{count} coincidencias más',
+    moreMatches_one: '+{count} coincidencia más',
+    moreMatches_other: '+{count} coincidencias más',
     askAboutDocument: 'Preguntar sobre este documento',
   },
   ask: {

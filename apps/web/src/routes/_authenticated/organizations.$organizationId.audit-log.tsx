@@ -8,6 +8,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { History } from 'lucide-react';
 import { EmptyState } from '~/components/empty-state';
+import { MemberPicker, type MemberOption } from '~/components/member-picker';
 import { QueryRefreshIndicator } from '~/components/query-refresh-indicator';
 import { RouteError } from '~/components/route-states';
 import { useQueryErrorToast } from '~/hooks/use-error-toast';
@@ -60,7 +61,8 @@ function AuditLogPage() {
   const locale = useLocale();
   const { organizationId } = Route.useParams();
   const [action, setAction] = useState('');
-  const [actorId, setActorId] = useState('');
+  const [actor, setActor] = useState<MemberOption | null>(null);
+  const actorId = actor?.userId ?? '';
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const organization = useQuery({
@@ -70,11 +72,6 @@ function AuditLogPage() {
   const allowed =
     organization.data?.organization.capabilities.includes('members.manage') ??
     false;
-  const members = useQuery({
-    queryKey: queryKeys.organizations.members(organizationId),
-    queryFn: () => organizationsApi.members(organizationId),
-    enabled: allowed,
-  });
   const activity = useInfiniteQuery({
     queryKey: queryKeys.organizations.activity.auditLog(organizationId, {
       action,
@@ -96,7 +93,6 @@ function AuditLogPage() {
     enabled: allowed,
   });
   useQueryErrorToast(organization.error, () => void organization.refetch());
-  useQueryErrorToast(members.error, () => void members.refetch());
   useQueryErrorToast(activity.error, () => void activity.refetch());
   const rows = activity.data?.pages.flatMap((page) => page.activities) ?? [];
   function download() {
@@ -154,22 +150,14 @@ function AuditLogPage() {
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="audit-actor">{t('auditLog.actor')}</Label>
-          <Select
-            value={actorId || 'all'}
-            onValueChange={(value) => setActorId(value === 'all' ? '' : value)}
-          >
-            <SelectTrigger id="audit-actor" className="w-full sm:w-64">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('auditLog.allActors')}</SelectItem>
-              {members.data?.members.map((member) => (
-                <SelectItem key={member.userId} value={member.userId}>
-                  {member.firstName} {member.lastName} ({member.email})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <MemberPicker
+            id="audit-actor"
+            organizationId={organizationId}
+            value={actor}
+            onChange={setActor}
+            noneLabel={t('auditLog.allActors')}
+            className="sm:w-64"
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="audit-from">{t('auditLog.fromDate')}</Label>
@@ -214,7 +202,7 @@ function AuditLogPage() {
             <Button
               onClick={() => {
                 setAction('');
-                setActorId('');
+                setActor(null);
                 setFrom('');
                 setTo('');
               }}

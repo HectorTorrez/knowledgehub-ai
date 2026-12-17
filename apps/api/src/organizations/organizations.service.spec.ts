@@ -6,6 +6,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
+import { decodeListCursor } from '../common/list-cursor.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { ActivityService } from '../activity/activity.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
@@ -55,6 +56,7 @@ function membershipRow(
 }
 
 interface MemberRow {
+  id: string;
   role: 'OWNER' | 'MEMBER';
   createdAt: Date;
   user: {
@@ -71,6 +73,7 @@ function memberRow(
   createdAt = new Date('2026-01-01T00:00:00.000Z'),
 ): MemberRow {
   return {
+    id: `membership-${userId}`,
     role,
     createdAt,
     user: {
@@ -102,6 +105,7 @@ const defaultTargetUser: LookupUser = {
 const ACTOR_USER_ID = 'owner-1';
 
 interface TargetMembershipRow {
+  id: string;
   role: 'OWNER' | 'MEMBER';
   createdAt: Date;
   user: TargetUser;
@@ -113,6 +117,7 @@ function targetMembershipRow(
   createdAt = new Date('2026-01-01T00:00:00.000Z'),
 ): TargetMembershipRow {
   return {
+    id: `membership-${userId}`,
     role,
     createdAt,
     user: {
@@ -322,6 +327,8 @@ function createHarness(options: HarnessOptions = {}) {
   return { service, prisma, tx, organizations, memberships, calls, activity };
 }
 
+const FIRST_PAGE = { limit: 25 };
+
 describe('OrganizationsService.create', () => {
   it('returns the created organization with the caller OWNER role and ISO timestamps', async () => {
     const { service } = createHarness();
@@ -525,19 +532,71 @@ describe('OrganizationsService.listMembers', () => {
   it('scopes the query to the authorized organization', async () => {
     const { service, prisma } = createHarness({ memberRows: [] });
 
-    await service.listMembers('org-1');
+    await service.listMembers('org-1', FIRST_PAGE);
 
     expect(prisma.membership.findMany).toHaveBeenCalledWith({
       where: { organizationId: 'org-1' },
       select: {
+        id: true,
         role: true,
         createdAt: true,
         user: {
           select: { id: true, email: true, firstName: true, lastName: true },
         },
       },
-      orderBy: [{ createdAt: 'asc' }, { userId: 'asc' }],
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: FIRST_PAGE.limit + 1,
     });
+  });
+
+  it('returns a cursor only when another page exists', async () => {
+    const rows = ['a', 'b', 'c'].map((id, index) =>
+      memberRow(id, 'MEMBER', new Date(`2026-01-0${index + 1}T00:00:00.000Z`)),
+    );
+    const { service } = createHarness({ memberRows: rows });
+
+    const page = await service.listMembers('org-1', { limit: 2 });
+
+    expect(page.members.map((member) => member.userId)).toEqual(['a', 'b']);
+    expect(decodeListCursor(page.nextCursor!)).toEqual({
+      id: 'membership-b',
+      createdAt: new Date('2026-01-02T00:00:00.000Z'),
+    });
+
+    const last = await service.listMembers('org-1', { limit: 3 });
+    expect(last.nextCursor).toBeNull();
+  });
+
+  it('continues after the cursor and matches every search term within the organization', async () => {
+    const { service, prisma } = createHarness({ memberRows: [] });
+    const cursor = {
+      id: 'membership-b',
+      createdAt: new Date('2026-01-02T00:00:00.000Z'),
+    };
+
+    await service.listMembers('org-1', { limit: 25, cursor, q: 'ana ruiz' });
+
+    const term = (value: string) => ({
+      user: {
+        OR: [
+          { email: { contains: value, mode: 'insensitive' } },
+          { firstName: { contains: value, mode: 'insensitive' } },
+          { lastName: { contains: value, mode: 'insensitive' } },
+        ],
+      },
+    });
+    expect(prisma.membership.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          organizationId: 'org-1',
+          AND: [term('ana'), term('ruiz')],
+          OR: [
+            { createdAt: { gt: cursor.createdAt } },
+            { createdAt: cursor.createdAt, id: { gt: cursor.id } },
+          ],
+        },
+      }),
+    );
   });
 
   it('maps each membership to the public member shape with the membership createdAt', async () => {
@@ -548,7 +607,7 @@ describe('OrganizationsService.listMembers', () => {
       ],
     });
 
-    const result = await service.listMembers('org-1');
+    const result = await service.listMembers('org-1', FIRST_PAGE);
 
     expect(result.members).toEqual([
       {
@@ -578,7 +637,7 @@ describe('OrganizationsService.listMembers', () => {
       ],
     });
 
-    const result = await service.listMembers('org-1');
+    const result = await service.listMembers('org-1', FIRST_PAGE);
 
     expect(result.members.map((member) => member.userId)).toEqual([
       'b-user',
@@ -591,7 +650,7 @@ describe('OrganizationsService.listMembers', () => {
       memberRows: [memberRow('user-1', 'OWNER')],
     });
 
-    const result = await service.listMembers('org-1');
+    const result = await service.listMembers('org-1', FIRST_PAGE);
 
     const serialized = JSON.stringify(result);
     expect(serialized).not.toContain('passwordHash');

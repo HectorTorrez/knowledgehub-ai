@@ -716,7 +716,7 @@ function FollowUpSuggestions({
           onClick={() => onSelect(question)}
         >
           <CornerDownRight className="size-3.5 shrink-0 text-muted-foreground" />
-          <span>{question}</span>
+          <span className="min-w-0 wrap-anywhere">{question}</span>
         </Button>
       ))}
     </nav>

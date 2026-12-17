@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -17,6 +18,10 @@ import type {
 } from '@knowledgehub/shared-types';
 import { SessionGuard } from '../auth/session.guard.js';
 import { ZodValidationPipe } from '../auth/zod-validation.pipe.js';
+import {
+  listPageSchema,
+  type ListPageInput,
+} from '../common/list-page.schema.js';
 import { RateLimit, RateLimitGuard } from '../rate-limit/rate-limit.guard.js';
 import {
   createInvitationSchema,
@@ -52,8 +57,11 @@ export class InvitationsController {
   }
 
   @Get()
-  list(@Req() request: OrganizationRequest): Promise<InvitationListResponse> {
-    return this.invitations.list(requireOrganizationContext(request));
+  list(
+    @Query(new ZodValidationPipe(listPageSchema)) query: ListPageInput,
+    @Req() request: OrganizationRequest,
+  ): Promise<InvitationListResponse> {
+    return this.invitations.list(requireOrganizationContext(request), query);
   }
 
   @Delete(':invitationId')

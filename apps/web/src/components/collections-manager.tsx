@@ -23,6 +23,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from './ui/dialog';
+import { ShowMoreButton } from '~/components/show-more-button';
+import { useShowMore } from '~/hooks/use-show-more';
 
 const colors = [
   '#ef4444',
@@ -68,6 +70,7 @@ export function CollectionsManager({
   const [name, setName] = useState('');
   const [color, setColor] = useState(colors[0]);
   const [editing, setEditing] = useState<string | null>(null);
+  const page = useShowMore(collections);
   const mutation = useMutation({
     mutationFn: async (action: () => Promise<unknown>) => action(),
     onError: reportError,
@@ -160,7 +163,7 @@ export function CollectionsManager({
           </div>
         </form>
         <ul className="space-y-2">
-          {collections.map((collection) => (
+          {page.visible.map((collection) => (
             <li
               key={collection.id}
               className="flex flex-wrap items-center gap-2"
@@ -198,6 +201,7 @@ export function CollectionsManager({
             </li>
           ))}
         </ul>
+        <ShowMoreButton remaining={page.remaining} onShowMore={page.showMore} />
       </DialogContent>
     </Dialog>
   );

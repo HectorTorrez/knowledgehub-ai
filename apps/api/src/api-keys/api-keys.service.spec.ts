@@ -125,9 +125,9 @@ describe('ApiKeysService', () => {
   it('rejects non-admin roles from creating or listing API keys', async () => {
     const { service } = createHarness('MEMBER');
 
-    await expect(service.list(makeContext('MEMBER'))).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      service.list(makeContext('MEMBER'), { limit: 25 }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(
       service.create(makeContext('MEMBER'), { name: 'Cursor' }),
     ).rejects.toBeInstanceOf(ForbiddenException);

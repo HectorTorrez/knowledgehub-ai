@@ -8,6 +8,8 @@ export const en = {
     mainNavigation: 'Main navigation',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
+    showMore_one: 'Show more · {remaining} left',
+    showMore_other: 'Show more · {remaining} left',
     tryAgain: 'Try again',
     saving: 'Saving…',
     changing: 'Changing…',
@@ -1010,7 +1012,8 @@ export const en = {
     dailyUsage: 'Daily answer usage',
     dailyUsageDescription:
       'Answers reset at midnight UTC. The limit is shared by everyone in this organization.',
-    answersOf: '{used} of {limit} answers',
+    answersOf_one: '{used} of {limit} answer',
+    answersOf_other: '{used} of {limit} answers',
     resetsOn: 'Resets {date}',
     recentDocuments: 'Recent documents',
     recentDocumentsDescription:
@@ -1295,6 +1298,11 @@ export const en = {
     zoomIn: 'Zoom in',
     fitWidth: 'Fit to width',
   },
+  memberPicker: {
+    search: 'Search members…',
+    noMatches: 'No members match',
+    refine: 'Showing the first 20. Keep typing to narrow the list.',
+  },
   multiSelect: {
     documents: 'Documents',
     allReady: 'All ready documents',
@@ -1418,7 +1426,8 @@ export const en = {
     match: '{percent}% match',
     page: 'Page {page}',
     showFewer: 'Show fewer matches',
-    moreMatches: '+{count} more matches',
+    moreMatches_one: '+{count} more match',
+    moreMatches_other: '+{count} more matches',
     askAboutDocument: 'Ask about this document',
   },
   ask: {

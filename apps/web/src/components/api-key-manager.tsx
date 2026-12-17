@@ -1,12 +1,14 @@
 import type {
   CreateUserApiKeyRequest,
+  ListPageQuery,
   UserApiKeyListResponse,
   UserApiKeySummary,
 } from '@knowledgehub/shared-types';
 import {
+  useInfiniteQuery,
   useMutation,
-  useQuery,
   useQueryClient,
+  type InfiniteData,
   type QueryKey,
 } from '@tanstack/react-query';
 import { Check, Copy, KeyRound, Trash2 } from 'lucide-react';
@@ -53,6 +55,7 @@ import {
   type McpClient,
   type McpClientConfig,
 } from '~/lib/mcp-client-config';
+import { LoadMoreButton } from '~/components/load-more-button';
 
 type ApiKeySummary = UserApiKeySummary;
 type ApiKeyListResponse = UserApiKeyListResponse;
@@ -63,7 +66,7 @@ export interface ApiKeyManagerProps {
   emptyText: string;
   revokeDescription: (name: string) => string;
   queryKey: QueryKey;
-  list: () => Promise<ApiKeyListResponse>;
+  list: (query: ListPageQuery) => Promise<ApiKeyListResponse>;
   create: (input: CreateUserApiKeyRequest) => Promise<{ plaintextKey: string }>;
   revoke: (apiKeyId: string) => Promise<void>;
 }
@@ -123,7 +126,12 @@ export function ApiKeyManager({
   const mcpEndpoint = `${API_BASE_URL}/mcp`;
 
   const apiKeysKey = queryKey;
-  const apiKeys = useQuery({ queryKey, queryFn: list });
+  const apiKeys = useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam }) => list({ cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
   useQueryErrorToast(apiKeys.error, () => void apiKeys.refetch());
 
   const createMutation = useMutation({
@@ -144,17 +152,23 @@ export function ApiKeyManager({
     mutationFn: revoke,
     onMutate: async (apiKeyId) => {
       await client.cancelQueries({ queryKey: apiKeysKey });
-      const previous = client.getQueryData<ApiKeyListResponse>(apiKeysKey);
+      const previous =
+        client.getQueryData<InfiniteData<ApiKeyListResponse>>(apiKeysKey);
       const revokedAt = new Date().toISOString();
-      client.setQueryData<ApiKeyListResponse>(apiKeysKey, (current) =>
-        current
-          ? {
-              ...current,
-              apiKeys: current.apiKeys.map((item) =>
-                item.id === apiKeyId ? { ...item, revokedAt } : item,
-              ),
-            }
-          : current,
+      client.setQueryData<InfiniteData<ApiKeyListResponse>>(
+        apiKeysKey,
+        (current) =>
+          current
+            ? {
+                ...current,
+                pages: current.pages.map((page) => ({
+                  ...page,
+                  apiKeys: page.apiKeys.map((item) =>
+                    item.id === apiKeyId ? { ...item, revokedAt } : item,
+                  ),
+                })),
+              }
+            : current,
       );
       setRevokeTarget(null);
       return { previous };
@@ -240,7 +254,10 @@ export function ApiKeyManager({
 
         <ApiKeysList
           isPending={apiKeys.isPending}
-          apiKeys={apiKeys.data?.apiKeys}
+          apiKeys={apiKeys.data?.pages.flatMap((page) => page.apiKeys)}
+          hasNextPage={apiKeys.hasNextPage}
+          isFetchingNextPage={apiKeys.isFetchingNextPage}
+          onLoadMore={() => void apiKeys.fetchNextPage()}
           emptyText={emptyText}
           onRevoke={setRevokeTarget}
         />
@@ -465,11 +482,17 @@ function CreateApiKeyForm({
 function ApiKeysList({
   isPending,
   apiKeys,
+  hasNextPage,
+  isFetchingNextPage,
+  onLoadMore,
   emptyText,
   onRevoke,
 }: Readonly<{
   isPending: boolean;
   apiKeys: ApiKeySummary[] | undefined;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  onLoadMore: () => void;
   emptyText: string;
   onRevoke: (key: ApiKeySummary) => void;
 }>) {
@@ -490,58 +513,72 @@ function ApiKeysList({
   }
 
   return (
-    <ul className="divide-y rounded-lg border">
-      {apiKeys.map((key) => {
-        const status = resolveKeyStatus(key);
-        return (
-          <li
-            key={key.id}
-            className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="truncate text-sm font-medium">{key.name}</span>
-                <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-                  {key.keyPrefix}…
-                </code>
-                <Badge variant={status === 'active' ? 'default' : 'secondary'}>
-                  {status === 'active'
-                    ? t('apiKeys.statusActive')
-                    : status === 'expired'
-                      ? t('apiKeys.statusExpired')
-                      : t('apiKeys.statusRevoked')}
-                </Badge>
+    <div>
+      <ul className="divide-y rounded-lg border">
+        {apiKeys.map((key) => {
+          const status = resolveKeyStatus(key);
+          return (
+            <li
+              key={key.id}
+              className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className="truncate text-sm font-medium"
+                    title={key.name}
+                  >
+                    {key.name}
+                  </span>
+                  <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+                    {key.keyPrefix}…
+                  </code>
+                  <Badge
+                    variant={status === 'active' ? 'default' : 'secondary'}
+                  >
+                    {status === 'active'
+                      ? t('apiKeys.statusActive')
+                      : status === 'expired'
+                        ? t('apiKeys.statusExpired')
+                        : t('apiKeys.statusRevoked')}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {key.lastUsedAt
+                    ? t('apiKeys.lastUsed', {
+                        date: formatDateTime(key.lastUsedAt, locale),
+                      })
+                    : t('apiKeys.neverUsed')}
+                  {' · '}
+                  {key.expiresAt
+                    ? t('apiKeys.expiresOn', {
+                        date: formatDateTime(key.expiresAt, locale),
+                      })
+                    : t('apiKeys.noExpiration')}
+                </p>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {key.lastUsedAt
-                  ? t('apiKeys.lastUsed', {
-                      date: formatDateTime(key.lastUsedAt, locale),
-                    })
-                  : t('apiKeys.neverUsed')}
-                {' · '}
-                {key.expiresAt
-                  ? t('apiKeys.expiresOn', {
-                      date: formatDateTime(key.expiresAt, locale),
-                    })
-                  : t('apiKeys.noExpiration')}
-              </p>
-            </div>
 
-            {status === 'active' ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onRevoke(key)}
-              >
-                <Trash2 className="mr-2 size-3.5" />
-                {t('apiKeys.revoke')}
-              </Button>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+              {status === 'active' ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onRevoke(key)}
+                >
+                  <Trash2 className="mr-2 size-3.5" />
+                  {t('apiKeys.revoke')}
+                </Button>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      <LoadMoreButton
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        onLoadMore={onLoadMore}
+      />
+    </div>
   );
 }
 

@@ -253,7 +253,7 @@ describe('InvitationsService', () => {
       prisma.organizationInvitation.findMany as ReturnType<typeof vi.fn>
     ).mockResolvedValueOnce([invitationRow()]);
 
-    const result = await service.list(OWNER);
+    const result = await service.list(OWNER, { limit: 25 });
 
     expect(result.invitations).toHaveLength(1);
     expect(result.invitations[0]).toMatchObject({

@@ -14,6 +14,8 @@ import { SecurityAuditService } from '../audit/security-audit.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { OrganizationContext } from '../organizations/organization-context.js';
 import { requireCapability } from '../organizations/require-owner.js';
+import { listCursorFilter, toListPage } from '../common/list-cursor.js';
+import type { ListPageInput } from '../common/list-page.schema.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   generateApiKey,
@@ -77,6 +79,7 @@ export class ApiKeysService {
 
   async list(
     context: OrganizationContext,
+    input: ListPageInput,
   ): Promise<OrganizationApiKeyListResponse> {
     await requireCapability(
       this.prisma,
@@ -86,12 +89,20 @@ export class ApiKeysService {
     );
 
     const rows = await this.prisma.organizationApiKey.findMany({
-      where: { organizationId: context.organizationId },
+      where: {
+        organizationId: context.organizationId,
+        ...(input.cursor ? listCursorFilter(input.cursor, 'desc') : {}),
+      },
       select: API_KEY_PUBLIC_SELECT,
-      orderBy: [{ createdAt: 'desc' }],
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: input.limit + 1,
     });
+    const page = toListPage(rows, input.limit);
 
-    return { apiKeys: rows.map(toApiKeySummary) };
+    return {
+      apiKeys: page.rows.map(toApiKeySummary),
+      nextCursor: page.nextCursor,
+    };
   }
 
   async create(

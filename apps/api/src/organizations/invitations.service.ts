@@ -27,6 +27,8 @@ import { EMAIL_SENDER, type EmailSender } from '../email/email-sender.port.js';
 import { invitationEmail } from '../email/templates.js';
 import { canManageRole } from './permissions.js';
 import { requireCapability } from './require-owner.js';
+import { listCursorFilter, toListPage } from '../common/list-cursor.js';
+import type { ListPageInput } from '../common/list-page.schema.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { normalizeEmail } from '../users/email.js';
 import type { AcceptInvitationWithNewAccountInput } from './dto/accept-invitation.schema.js';
@@ -139,13 +141,17 @@ export class InvitationsService {
     };
   }
 
-  async list(context: OrganizationContext): Promise<InvitationListResponse> {
+  async list(
+    context: OrganizationContext,
+    input: ListPageInput,
+  ): Promise<InvitationListResponse> {
     await this.assertManager(context);
 
     const invitations = await this.prisma.organizationInvitation.findMany({
       where: {
         organizationId: context.organizationId,
         acceptedAt: null,
+        ...(input.cursor ? listCursorFilter(input.cursor, 'asc') : {}),
       },
       select: {
         id: true,
@@ -155,9 +161,14 @@ export class InvitationsService {
         createdAt: true,
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: input.limit + 1,
     });
+    const page = toListPage(invitations, input.limit);
 
-    return { invitations: invitations.map(toInvitationSummary) };
+    return {
+      invitations: page.rows.map(toInvitationSummary),
+      nextCursor: page.nextCursor,
+    };
   }
 
   async revoke(

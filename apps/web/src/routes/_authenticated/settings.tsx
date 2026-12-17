@@ -45,6 +45,8 @@ import { useLocale, useT } from '~/lib/i18n/hooks';
 import { createTranslator } from '~/lib/i18n/translate';
 import { pageHead } from '~/lib/seo';
 import { changePasswordFormSchema, profileFormSchema } from '~/lib/validation';
+import { ShowMoreButton } from '~/components/show-more-button';
+import { useShowMore } from '~/hooks/use-show-more';
 
 export const Route = createFileRoute('/_authenticated/settings')({
   head: ({ match }) => {
@@ -357,6 +359,7 @@ function ActiveSessionsCard() {
 
   const sessions = useQuery(accountSessionsQuery());
   useQueryErrorToast(sessions.error, () => void sessions.refetch());
+  const sessionPage = useShowMore(sessions.data?.sessions);
 
   const revokeSession = useMutation({
     mutationFn: (sessionId: string) => accountApi.revokeSession(sessionId),
@@ -385,48 +388,57 @@ function ActiveSessionsCard() {
           />
         ) : null}
         {sessions.data ? (
-          <ul className="divide-y">
-            {sessions.data.sessions.map((entry) => (
-              <li
-                key={entry.id}
-                className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <p className="flex items-center gap-2 truncate text-sm font-medium">
-                    <span className="truncate">
-                      {entry.userAgent ?? t('account.unknownDevice')}
-                    </span>
-                    {entry.current ? (
-                      <Badge variant="secondary">
-                        {t('account.thisDevice')}
-                      </Badge>
-                    ) : null}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {t('account.started', {
-                      date: formatDateTime(entry.createdAt, locale),
-                    })}
-                    {entry.lastUsedAt
-                      ? ` · ${t('account.lastUsed', {
-                          date: formatDateTime(entry.lastUsedAt, locale),
-                        })}`
-                      : ''}
-                    {entry.ipAddress ? ` · ${entry.ipAddress}` : ''}
-                  </p>
-                </div>
-                {!entry.current ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={revokeSession.isPending}
-                    onClick={() => revokeSession.mutate(entry.id)}
-                  >
-                    {t('account.revoke')}
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="divide-y">
+              {sessionPage.visible.map((entry) => (
+                <li
+                  key={entry.id}
+                  className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="flex items-center gap-2 truncate text-sm font-medium">
+                      <span
+                        className="truncate"
+                        title={entry.userAgent ?? undefined}
+                      >
+                        {entry.userAgent ?? t('account.unknownDevice')}
+                      </span>
+                      {entry.current ? (
+                        <Badge variant="secondary">
+                          {t('account.thisDevice')}
+                        </Badge>
+                      ) : null}
+                    </p>
+                    <p className="text-xs wrap-anywhere text-muted-foreground">
+                      {t('account.started', {
+                        date: formatDateTime(entry.createdAt, locale),
+                      })}
+                      {entry.lastUsedAt
+                        ? ` · ${t('account.lastUsed', {
+                            date: formatDateTime(entry.lastUsedAt, locale),
+                          })}`
+                        : ''}
+                      {entry.ipAddress ? ` · ${entry.ipAddress}` : ''}
+                    </p>
+                  </div>
+                  {!entry.current ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={revokeSession.isPending}
+                      onClick={() => revokeSession.mutate(entry.id)}
+                    >
+                      {t('account.revoke')}
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            <ShowMoreButton
+              remaining={sessionPage.remaining}
+              onShowMore={sessionPage.showMore}
+            />
+          </>
         ) : null}
       </CardContent>
     </Card>

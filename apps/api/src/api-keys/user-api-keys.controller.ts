@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UnauthorizedException,
   UseGuards,
@@ -21,6 +22,10 @@ import {
   type AuthenticatedRequest,
 } from '../auth/session.guard.js';
 import { ZodValidationPipe } from '../auth/zod-validation.pipe.js';
+import {
+  listPageSchema,
+  type ListPageInput,
+} from '../common/list-page.schema.js';
 import {
   createApiKeySchema,
   type CreateApiKeyInput,
@@ -40,8 +45,11 @@ export class UserApiKeysController {
   constructor(private readonly apiKeys: UserApiKeysService) {}
 
   @Get()
-  list(@Req() request: AuthenticatedRequest): Promise<UserApiKeyListResponse> {
-    return this.apiKeys.list(requireUserId(request));
+  list(
+    @Query(new ZodValidationPipe(listPageSchema)) query: ListPageInput,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<UserApiKeyListResponse> {
+    return this.apiKeys.list(requireUserId(request), query);
   }
 
   @Post()

@@ -103,9 +103,16 @@ export function DocumentVersions({
                     </Badge>
                   ) : null}
                 </span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {version.originalFileName} ·{' '}
-                  {formatDateTime(version.createdAt, locale)}
+                <span
+                  className="block truncate text-xs text-muted-foreground"
+                  title={version.originalFileName ?? undefined}
+                >
+                  {[
+                    version.originalFileName,
+                    formatDateTime(version.createdAt, locale),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               </li>
             );

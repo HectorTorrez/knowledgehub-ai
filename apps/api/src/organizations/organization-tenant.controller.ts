@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -21,6 +22,10 @@ import type {
 } from '@knowledgehub/shared-types';
 import { SessionGuard } from '../auth/session.guard.js';
 import { ZodValidationPipe } from '../auth/zod-validation.pipe.js';
+import {
+  listMembersSchema,
+  type ListMembersInput,
+} from '../common/list-page.schema.js';
 import {
   addMemberSchema,
   type AddMemberInput,
@@ -97,10 +102,12 @@ export class OrganizationTenantController {
 
   @Get(':organizationId/members')
   listMembers(
+    @Query(new ZodValidationPipe(listMembersSchema)) query: ListMembersInput,
     @Req() request: OrganizationRequest,
   ): Promise<MemberListResponse> {
     return this.organizations.listMembers(
       requireOrganizationContext(request).organizationId,
+      query,
     );
   }
 

@@ -131,7 +131,7 @@ function ActivityListBody({
     <ul className="space-y-4">
       {activities.map((item) => (
         <li key={item.id} className="text-sm">
-          <p>{formatActivity(item, t)}</p>
+          <p className="wrap-anywhere">{formatActivity(item, t)}</p>
           <p className="text-muted-foreground">
             {formatDateTime(item.createdAt, locale)}
           </p>

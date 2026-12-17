@@ -4,7 +4,13 @@ import type {
   OrganizationInvitationDetail,
   OrganizationRole,
 } from '@knowledgehub/shared-types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  type QueryClient,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { Copy, Mail, Trash2, UserPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { EmptyState } from '~/components/empty-state';
@@ -49,11 +55,16 @@ import {
 } from '~/components/ui/select';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useToast } from '~/components/ui/toast';
+import { LoadMoreButton } from '~/components/load-more-button';
 import { useSession } from '~/hooks/use-auth';
 import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
 import { isNotFound } from '~/lib/api/errors';
 import { invitationsApi } from '~/lib/api/invitations';
 import { organizationsApi } from '~/lib/api/organizations';
+import {
+  organizationInvitationPagesQuery,
+  organizationMemberPagesQuery,
+} from '~/lib/api/query-options';
 import { queryKeys } from '~/lib/api/query-keys';
 import { formatDateTime, formatRole } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
@@ -62,6 +73,17 @@ import { needsRoleChangeConfirmation } from '~/lib/role-change';
 import { memberEmailSchema } from '~/lib/validation';
 
 type OrganizationMember = MemberListResponse['members'][number];
+
+function invalidateMembership(client: QueryClient, organizationId: string) {
+  return Promise.all([
+    client.invalidateQueries({
+      queryKey: queryKeys.organizations.members(organizationId),
+    }),
+    client.invalidateQueries({
+      queryKey: queryKeys.organizations.usage(organizationId),
+    }),
+  ]);
+}
 
 interface MemberTarget {
   userId: string;
@@ -102,16 +124,13 @@ export function OrganizationMembers({
   const canManageMembers = capabilities.includes('members.manage');
   const canManageOwners = capabilities.includes('owners.manage');
 
-  const members = useQuery({
-    queryKey: queryKeys.organizations.members(organizationId),
-    queryFn: () => organizationsApi.members(organizationId),
-  });
+  const members = useInfiniteQuery(
+    organizationMemberPagesQuery(organizationId),
+  );
   useQueryErrorToast(members.error, () => void members.refetch());
 
   function invalidateMembers() {
-    return client.invalidateQueries({
-      queryKey: queryKeys.organizations.members(organizationId),
-    });
+    return invalidateMembership(client, organizationId);
   }
 
   const updateRole = useMutation({
@@ -191,7 +210,10 @@ export function OrganizationMembers({
           <MembersListContent
             isPending={members.isPending}
             isError={members.isError}
-            members={members.data?.members}
+            members={members.data?.pages.flatMap((page) => page.members)}
+            hasNextPage={members.hasNextPage}
+            isFetchingNextPage={members.isFetchingNextPage}
+            onLoadMore={() => void members.fetchNextPage()}
             currentUserId={currentUserId}
             canManageMembers={canManageMembers}
             canManageOwners={canManageOwners}
@@ -249,6 +271,9 @@ function MembersListContent({
   canManageMembers,
   canManageOwners,
   pendingRoleUserId,
+  hasNextPage,
+  isFetchingNextPage,
+  onLoadMore,
   onRetry,
   onRequestRoleChange,
   onRequestRemove,
@@ -256,6 +281,9 @@ function MembersListContent({
   isPending: boolean;
   isError: boolean;
   members: OrganizationMember[] | undefined;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  onLoadMore: () => void;
   currentUserId: string | undefined;
   canManageMembers: boolean;
   canManageOwners: boolean;
@@ -295,20 +323,27 @@ function MembersListContent({
   }
 
   return (
-    <ul className="divide-y">
-      {members.map((member) => (
-        <MemberRow
-          key={member.userId}
-          member={member}
-          currentUserId={currentUserId}
-          canManageMembers={canManageMembers}
-          canManageOwners={canManageOwners}
-          rowPending={pendingRoleUserId === member.userId}
-          onRequestRoleChange={onRequestRoleChange}
-          onRequestRemove={onRequestRemove}
-        />
-      ))}
-    </ul>
+    <>
+      <ul className="divide-y">
+        {members.map((member) => (
+          <MemberRow
+            key={member.userId}
+            member={member}
+            currentUserId={currentUserId}
+            canManageMembers={canManageMembers}
+            canManageOwners={canManageOwners}
+            rowPending={pendingRoleUserId === member.userId}
+            onRequestRoleChange={onRequestRoleChange}
+            onRequestRemove={onRequestRemove}
+          />
+        ))}
+      </ul>
+      <LoadMoreButton
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        onLoadMore={onLoadMore}
+      />
+    </>
   );
 }
 
@@ -346,10 +381,12 @@ function MemberRow({
           {initials(member.firstName, member.lastName)}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium" title={name}>
-            {member.firstName} {member.lastName}
+          <p className="flex min-w-0 items-baseline gap-1 text-sm font-medium">
+            <span className="truncate" title={name}>
+              {name}
+            </span>
             {member.userId === currentUserId ? (
-              <span className="ml-1 text-xs font-normal text-muted-foreground">
+              <span className="shrink-0 text-xs font-normal text-muted-foreground">
                 {t('members.you')}
               </span>
             ) : null}
@@ -437,9 +474,7 @@ function AddMemberDialog({
           email: data.member.email,
         }),
       });
-      return client.invalidateQueries({
-        queryKey: queryKeys.organizations.members(organizationId),
-      });
+      return invalidateMembership(client, organizationId);
     },
     onError: (error) => {
       if (!isNotFound(error)) {
@@ -734,11 +769,12 @@ function PendingInvitationsCard({
   const [invitationToRevoke, setInvitationToRevoke] =
     useState<InvitationToRevoke | null>(null);
 
-  const invitations = useQuery({
-    queryKey: queryKeys.organizations.invitations.list(organizationId),
-    queryFn: () => invitationsApi.list(organizationId),
-  });
+  const invitations = useInfiniteQuery(
+    organizationInvitationPagesQuery(organizationId),
+  );
   useQueryErrorToast(invitations.error, () => void invitations.refetch());
+  const invitationRows =
+    invitations.data?.pages.flatMap((page) => page.invitations) ?? [];
 
   const revokeInvitation = useMutation({
     mutationFn: (invitationId: string) =>
@@ -787,7 +823,7 @@ function PendingInvitationsCard({
             />
           ) : null}
 
-          {invitations.data && invitations.data.invitations.length === 0 ? (
+          {invitations.data && invitationRows.length === 0 ? (
             <EmptyState
               icon={Mail}
               title={t('members.noInvitations')}
@@ -795,15 +831,18 @@ function PendingInvitationsCard({
             />
           ) : null}
 
-          {invitations.data && invitations.data.invitations.length > 0 ? (
+          {invitationRows.length > 0 ? (
             <ul className="divide-y">
-              {invitations.data.invitations.map((invitation) => (
+              {invitationRows.map((invitation) => (
                 <li
                   key={invitation.id}
                   className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">
+                    <p
+                      className="truncate text-sm font-medium"
+                      title={invitation.email}
+                    >
                       {invitation.email}
                     </p>
                     <p className="text-xs text-muted-foreground">
@@ -836,6 +875,11 @@ function PendingInvitationsCard({
               ))}
             </ul>
           ) : null}
+          <LoadMoreButton
+            hasNextPage={invitations.hasNextPage}
+            isFetchingNextPage={invitations.isFetchingNextPage}
+            onLoadMore={() => void invitations.fetchNextPage()}
+          />
         </CardContent>
       </Card>
 

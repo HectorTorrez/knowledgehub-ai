@@ -72,7 +72,7 @@ export function AskEmptyConversation({
           {documentsPending || (documentsCount > 0 && starters.isPending) ? (
             <div className="mt-6 space-y-2">
               <Skeleton className="h-3.5 w-28" />
-              <div className="grid gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 {Array.from({ length: 3 }).map((_, index) => (
                   <Skeleton key={index} className="h-11 w-full rounded-lg" />
                 ))}
@@ -85,7 +85,7 @@ export function AskEmptyConversation({
                   ? t('ask.basedOnDocuments')
                   : t('ask.tryAsking')}
               </p>
-              <div className="grid gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 {suggestions.map((suggestion) => (
                   <Button
                     key={suggestion}
@@ -94,7 +94,7 @@ export function AskEmptyConversation({
                     onClick={() => onSuggestion(suggestion)}
                     className="group h-auto sm:h-auto justify-between gap-3 rounded-lg px-3.5 py-3 text-left text-sm font-normal whitespace-normal"
                   >
-                    <span className="min-w-0 break-words">{suggestion}</span>
+                    <span className="min-w-0 wrap-anywhere">{suggestion}</span>
                     <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </Button>
                 ))}

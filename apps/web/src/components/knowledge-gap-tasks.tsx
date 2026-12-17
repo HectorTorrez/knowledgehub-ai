@@ -6,11 +6,10 @@ import { QueryRefreshIndicator } from '~/components/query-refresh-indicator';
 import { knowledgeGapsApi } from '~/lib/api/knowledge-gaps';
 import { documentsApi } from '~/lib/api/documents';
 import { queryKeys } from '~/lib/api/query-keys';
-import {
-  organizationKnowledgeGapsQuery,
-  organizationMembersQuery,
-} from '~/lib/api/query-options';
+import { organizationKnowledgeGapsQuery } from '~/lib/api/query-options';
 import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
+import { MemberPicker, type MemberOption } from '~/components/member-picker';
+import { memberDisplayName } from '~/lib/member-name';
 import { useT } from '~/lib/i18n/hooks';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -22,6 +21,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from './ui/select';
+import { ShowMoreButton } from '~/components/show-more-button';
+import { useShowMore } from '~/hooks/use-show-more';
 
 const NONE_OPTION = '__none__';
 
@@ -72,6 +73,7 @@ export function KnowledgeGapTasks({
   const t = useT();
   const tasks = useQuery(organizationKnowledgeGapsQuery(organizationId));
   useQueryErrorToast(tasks.error);
+  const page = useShowMore(tasks.data?.tasks);
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
@@ -93,13 +95,14 @@ export function KnowledgeGapTasks({
             {t('knowledgeGaps.empty')}
           </p>
         ) : null}
-        {tasks.data?.tasks.map((task) => (
+        {page.visible.map((task) => (
           <KnowledgeGapEditor
             key={`${task.id}-${task.updatedAt}`}
             organizationId={organizationId}
             task={task}
           />
         ))}
+        <ShowMoreButton remaining={page.remaining} onShowMore={page.showMore} />
       </CardContent>
     </Card>
   );
@@ -117,18 +120,22 @@ function KnowledgeGapEditor({
   const reportError = useReportError();
   const [draft, setDraft] = useState<{
     status?: KnowledgeGapTask['status'];
-    assigneeId?: string;
+    assignee?: MemberOption | null;
     documentId?: string;
   }>({});
   const status = draft.status ?? task.status;
-  const assigneeId = draft.assigneeId ?? task.assigneeId ?? '';
+  const assignee =
+    draft.assignee !== undefined
+      ? draft.assignee
+      : task.assignee
+        ? { userId: task.assignee.id, name: memberDisplayName(task.assignee) }
+        : null;
+  const assigneeId = assignee?.userId ?? '';
   const documentId = draft.documentId ?? task.documentId ?? '';
-  const members = useQuery(organizationMembersQuery(organizationId));
   const documents = useQuery({
     queryKey: queryKeys.organizations.documents.gapOptions(organizationId),
     queryFn: () => documentsApi.list(organizationId, { limit: 100 }),
   });
-  useQueryErrorToast(members.error);
   useQueryErrorToast(documents.error);
   const gapsKey = queryKeys.organizations.knowledgeGaps(organizationId);
   const mutation = useMutation({
@@ -180,7 +187,7 @@ function KnowledgeGapEditor({
       }}
     >
       <p className="font-medium break-words">{task.question}</p>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="space-y-1">
           <Label htmlFor={`${task.id}-status`}>
             {t('knowledgeGaps.status')}
@@ -212,32 +219,16 @@ function KnowledgeGapEditor({
           <Label htmlFor={`${task.id}-assignee`}>
             {t('knowledgeGaps.assignee')}
           </Label>
-          <Select
-            value={assigneeId || NONE_OPTION}
-            onValueChange={(value) =>
-              setDraft((current) => ({
-                ...current,
-                assigneeId: value === NONE_OPTION ? '' : value,
-              }))
+          <MemberPicker
+            id={`${task.id}-assignee`}
+            organizationId={organizationId}
+            value={assignee}
+            onChange={(member) =>
+              setDraft((current) => ({ ...current, assignee: member }))
             }
-          >
-            <SelectTrigger
-              id={`${task.id}-assignee`}
-              className="w-full sm:h-11"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NONE_OPTION}>
-                {t('knowledgeGaps.unassigned')}
-              </SelectItem>
-              {members.data?.members.map((member) => (
-                <SelectItem key={member.userId} value={member.userId}>
-                  {member.firstName} {member.lastName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            noneLabel={t('knowledgeGaps.unassigned')}
+            className="sm:h-11"
+          />
         </div>
         <div className="space-y-1">
           <Label htmlFor={`${task.id}-document`}>
@@ -276,11 +267,7 @@ function KnowledgeGapEditor({
         <Button
           size="sm"
           disabled={
-            mutation.isPending ||
-            members.isPending ||
-            documents.isPending ||
-            members.isError ||
-            documents.isError
+            mutation.isPending || documents.isPending || documents.isError
           }
           type="submit"
         >

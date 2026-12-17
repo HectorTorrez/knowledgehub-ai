@@ -2,6 +2,12 @@ import type { OrganizationRole } from '@knowledgehub/shared-types';
 import type { Locale } from '~/lib/i18n/locale';
 import type { Translator } from '~/lib/i18n/translate';
 
+export function formatCount(value: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale).format(value);
+}
+
+const BYTE_UNITS = ['KB', 'MB', 'GB', 'TB'] as const;
+
 export function formatBytes(bytes: number, locale: Locale): string {
   const number = (value: number, digits: number) =>
     new Intl.NumberFormat(locale, {
@@ -13,11 +19,14 @@ export function formatBytes(bytes: number, locale: Locale): string {
     return `${number(bytes, 0)} B`;
   }
 
-  if (bytes < 1024 * 1024) {
-    return `${number(bytes / 1024, 1)} KB`;
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
+    value /= 1024;
+    unit += 1;
   }
 
-  return `${number(bytes / (1024 * 1024), 1)} MB`;
+  return `${number(value, 1)} ${BYTE_UNITS[unit]}`;
 }
 
 export function formatDateTime(iso: string, locale: Locale): string {
@@ -41,16 +50,33 @@ export function formatMinorAmount(
   scale: number,
   locale: Locale,
 ): string {
-  const value = Number(amountMinor) / 10 ** scale;
+  const minor = BigInt(amountMinor);
+  const negative = minor < 0n;
+  const absolute = negative ? -minor : minor;
+  const divisor = 10n ** BigInt(scale);
+  const whole = absolute / divisor;
+  const fraction = (absolute % divisor).toString().padStart(scale, '0');
 
   try {
-    return new Intl.NumberFormat(locale, {
+    const formatter = new Intl.NumberFormat(locale, {
       style: 'currency',
       currency,
       minimumFractionDigits: scale,
       maximumFractionDigits: scale,
-    }).format(value);
+    });
+    const stand = whole === 0n ? 1n : whole;
+
+    return formatter
+      .formatToParts(negative ? -stand : stand)
+      .map((part) => {
+        if (part.type === 'fraction') return fraction;
+        if (part.type === 'integer' && whole === 0n) return '0';
+        return part.value;
+      })
+      .join('');
   } catch {
-    return `${value.toFixed(scale)} ${currency}`;
+    const sign = negative ? '-' : '';
+    const decimals = scale > 0 ? `.${fraction}` : '';
+    return `${sign}${whole}${decimals} ${currency}`;
   }
 }

@@ -228,9 +228,32 @@ export interface OrganizationMember {
   createdAt: string;
 }
 
-/** Response body of `GET /organizations/:organizationId/members`. */
+/**
+ * Query of the paginated list endpoints: members, invitations, organization
+ * API keys and personal API keys. `limit` defaults to 25 and is at most 100;
+ * `cursor` is the previous page's `nextCursor`.
+ */
+export interface ListPageQuery {
+  limit?: number;
+  cursor?: string;
+}
+
+/**
+ * Query of `GET /organizations/:organizationId/members`. `q` matches the
+ * member's email, first name or last name, case-insensitively.
+ */
+export interface ListMembersQuery extends ListPageQuery {
+  q?: string;
+}
+
+/**
+ * Response body of `GET /organizations/:organizationId/members`, oldest
+ * membership first. `nextCursor` is an opaque keyset cursor, `null` on the
+ * last page.
+ */
 export interface MemberListResponse {
   members: OrganizationMember[];
+  nextCursor: string | null;
 }
 
 /** Request body of `POST /organizations`. */
@@ -310,9 +333,13 @@ export interface CreateInvitationResponse {
   emailDelivered: boolean;
 }
 
-/** Response body of `GET /organizations/:organizationId/invitations`. */
+/**
+ * Response body of `GET /organizations/:organizationId/invitations`, oldest
+ * first, paginated like the member list.
+ */
 export interface InvitationListResponse {
   invitations: OrganizationInvitationSummary[];
+  nextCursor: string | null;
 }
 
 /**
@@ -859,6 +886,8 @@ export interface KnowledgeGapTask {
   question: string;
   status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
   assigneeId: string | null;
+  /** Display name of the assignee, so a client need not load the member list. */
+  assignee: { id: string; firstName: string; lastName: string } | null;
   documentId: string | null;
   updatedAt: string;
 }
@@ -901,8 +930,10 @@ export interface OrganizationApiKeySummary {
   createdAt: string;
 }
 
+/** Newest first, paginated like the member list. */
 export interface OrganizationApiKeyListResponse {
   apiKeys: OrganizationApiKeySummary[];
+  nextCursor: string | null;
 }
 
 export interface CreateOrganizationApiKeyRequest {
@@ -926,8 +957,10 @@ export interface UserApiKeySummary {
   createdAt: string;
 }
 
+/** Newest first, paginated like the member list. */
 export interface UserApiKeyListResponse {
   apiKeys: UserApiKeySummary[];
+  nextCursor: string | null;
 }
 
 export type CreateUserApiKeyRequest = CreateOrganizationApiKeyRequest;

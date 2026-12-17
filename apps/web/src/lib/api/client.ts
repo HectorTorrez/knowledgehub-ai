@@ -34,6 +34,7 @@ export interface ApiStreamOptions {
   signal?: AbortSignal;
 }
 
+const DEV_FIXTURES = import.meta.env.DEV && import.meta.env.MODE !== 'test';
 const JSON_CONTENT_TYPE = 'application/json';
 const NDJSON_CONTENT_TYPE = 'application/x-ndjson';
 const UNAUTHORIZED_STATUS = 401;
@@ -50,6 +51,13 @@ export async function apiFetch<T>(
 ): Promise<T> {
   const method = options.method ?? 'GET';
   const url = resolveUrl(path);
+
+  if (DEV_FIXTURES) {
+    const { resolveFixture } = await import('~/dev/worst-case/handlers');
+    const fixture = resolveFixture(method, path, options.body);
+    if (fixture) return fixture.value as T;
+  }
+
   const csrfTokenUsed = isUnsafeMethod(method) ? readCsrfToken() : undefined;
 
   let response = await send(url, method, options);
@@ -76,6 +84,13 @@ export async function apiStream(
 ): Promise<Response> {
   const method = options.method ?? 'POST';
   const url = resolveUrl(path);
+
+  if (DEV_FIXTURES) {
+    const { resolveStreamFixture } = await import('~/dev/worst-case/handlers');
+    const fixture = resolveStreamFixture(method, path);
+    if (fixture) return fixture;
+  }
+
   const csrfTokenUsed = isUnsafeMethod(method) ? readCsrfToken() : undefined;
 
   let response = await sendStream(url, method, options);

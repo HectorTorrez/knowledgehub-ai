@@ -34,8 +34,14 @@ import { conversationsApi } from '~/lib/api/conversations';
 import { documentsApi } from '~/lib/api/documents';
 import { invitationsApi } from '~/lib/api/invitations';
 import { organizationsApi } from '~/lib/api/organizations';
+import { organizationUsageQuery } from '~/lib/api/query-options';
 import { queryKeys } from '~/lib/api/query-keys';
-import { formatDate, formatDateTime, formatRole } from '~/lib/format';
+import {
+  formatCount,
+  formatDate,
+  formatDateTime,
+  formatRole,
+} from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
 import { createTranslator } from '~/lib/i18n/translate';
 import { onboardingSteps } from '~/lib/onboarding';
@@ -60,6 +66,7 @@ const RECENT_DOCUMENTS_LIMIT = 5;
 
 function OrganizationOverviewPage() {
   const t = useT();
+  const locale = useLocale();
   const { organizationId } = Route.useParams();
   const session = useSession();
   const readyDocuments = useReadyDocuments(organizationId);
@@ -71,10 +78,8 @@ function OrganizationOverviewPage() {
     queryKey: queryKeys.organizations.detail(organizationId),
     queryFn: () => organizationsApi.detail(organizationId),
   });
-  const members = useQuery({
-    queryKey: queryKeys.organizations.members(organizationId),
-    queryFn: () => organizationsApi.members(organizationId),
-  });
+  const usage = useQuery(organizationUsageQuery(organizationId));
+  const membersCount = usage.data?.usage.members.used;
   useQueryErrorToast(organization.error, () => void organization.refetch());
 
   const capabilities = organization.data?.organization.capabilities ?? [];
@@ -94,12 +99,12 @@ function OrganizationOverviewPage() {
         organizationId={organizationId}
         currentUserId={currentUserId}
         organizationLoaded={Boolean(organization.data)}
-        membersLoaded={Boolean(members.data)}
-        membersCount={members.data?.members.length ?? 0}
+        membersLoaded={membersCount !== undefined}
+        membersCount={membersCount ?? 0}
         canManageMembers={canManageMembers}
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatTile
           icon={FileText}
           label={t('overview.statReadyDocuments')}
@@ -112,8 +117,10 @@ function OrganizationOverviewPage() {
         <StatTile
           icon={Users}
           label={t('overview.statMembers')}
-          value={members.data?.members.length ?? '—'}
-          pending={members.isPending}
+          value={
+            membersCount === undefined ? '—' : formatCount(membersCount, locale)
+          }
+          pending={usage.isPending}
         />
         <StatTile
           icon={Shield}
@@ -188,8 +195,8 @@ function OnboardingChecklistCard({
     enabled: !dismissed,
   });
   const invitations = useQuery({
-    queryKey: queryKeys.organizations.invitations.list(organizationId),
-    queryFn: () => invitationsApi.list(organizationId),
+    queryKey: queryKeys.organizations.invitations.first(organizationId),
+    queryFn: () => invitationsApi.list(organizationId, { limit: 1 }),
     enabled: !dismissed && canManageMembers,
   });
 
@@ -345,10 +352,7 @@ function DailyUsageCard({
 }: Readonly<{ organizationId: string }>) {
   const t = useT();
   const locale = useLocale();
-  const usage = useQuery({
-    queryKey: queryKeys.organizations.usage(organizationId),
-    queryFn: () => organizationsApi.usage(organizationId),
-  });
+  const usage = useQuery(organizationUsageQuery(organizationId));
   useQueryErrorToast(usage.error, () => void usage.refetch());
 
   return (
@@ -375,8 +379,9 @@ function DailyUsageCard({
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="font-medium tabular-nums">
                 {t('overview.answersOf', {
-                  used: usage.data.usage.answers.used,
-                  limit: usage.data.usage.answers.limit,
+                  count: usage.data.usage.answers.limit,
+                  used: formatCount(usage.data.usage.answers.used, locale),
+                  limit: formatCount(usage.data.usage.answers.limit, locale),
                 })}
               </span>
               <span className="text-muted-foreground">
@@ -495,6 +500,7 @@ function RecentDocumentsCard({
                       to="/organizations/$organizationId/documents/$documentId"
                       params={{ organizationId, documentId: document.id }}
                       className="block truncate text-sm font-medium hover:underline hover:underline-offset-4"
+                      title={document.title}
                     >
                       {document.title}
                     </Link>

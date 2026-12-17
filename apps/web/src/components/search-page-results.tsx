@@ -178,7 +178,7 @@ function SearchResultCard({
             </span>
           </div>
         </div>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-2 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
           {result.matches[0] ? (
             <HighlightedExcerpt match={result.matches[0]} />
           ) : null}
@@ -193,7 +193,7 @@ function SearchResultCard({
             >
               {expanded
                 ? t('search.showFewer')
-                : t('search.moreMatches', { count: result.matchCount - 1 })}
+                : t('search.moreMatches', { count: result.matches.length - 1 })}
             </Button>
             {expanded
               ? result.matches.slice(1).map((item) => (
@@ -202,7 +202,7 @@ function SearchResultCard({
                     className="text-sm text-muted-foreground"
                   >
                     <span>{t('search.page', { page: item.pageNumber })}</span>
-                    <p>
+                    <p className="wrap-anywhere">
                       <HighlightedExcerpt match={item} />
                     </p>
                   </div>

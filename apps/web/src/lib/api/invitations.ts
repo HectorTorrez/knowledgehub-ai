@@ -6,8 +6,10 @@ import type {
   InvitationListResponse,
   InvitationPreviewRequest,
   InvitationPreviewResponse,
+  ListPageQuery,
 } from '@knowledgehub/shared-types';
 import { apiFetch } from './client';
+import { listPageQuery } from './list-page';
 
 function invitationsPath(organizationId: string): string {
   return `/organizations/${organizationId}/invitations`;
@@ -25,10 +27,14 @@ export const invitationsApi = {
     });
   },
 
-  list(organizationId: string): Promise<InvitationListResponse> {
-    return apiFetch<InvitationListResponse>(invitationsPath(organizationId), {
-      authRecovery: true,
-    });
+  list(
+    organizationId: string,
+    query: ListPageQuery = {},
+  ): Promise<InvitationListResponse> {
+    return apiFetch<InvitationListResponse>(
+      `${invitationsPath(organizationId)}${listPageQuery(query)}`,
+      { authRecovery: true },
+    );
   },
 
   revoke(organizationId: string, invitationId: string): Promise<void> {

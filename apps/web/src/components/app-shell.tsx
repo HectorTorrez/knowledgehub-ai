@@ -57,6 +57,7 @@ import { useWebMcpTools } from '~/hooks/use-webmcp-tools';
 import { organizationsApi } from '~/lib/api/organizations';
 import { queryKeys } from '~/lib/api/query-keys';
 import { useT } from '~/lib/i18n/hooks';
+import { firstGrapheme } from '~/lib/initials';
 import { cn } from '~/lib/utils';
 
 const sections = [
@@ -403,7 +404,9 @@ function UserMenu({
   const t = useT();
   const displayName =
     [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email;
-  const initial = (user.firstName[0] ?? user.email[0] ?? '').toUpperCase();
+  const initial = (
+    firstGrapheme(user.firstName) || firstGrapheme(user.email)
+  ).toUpperCase();
 
   return (
     <SidebarMenu>

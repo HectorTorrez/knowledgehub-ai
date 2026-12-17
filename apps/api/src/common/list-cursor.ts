@@ -60,3 +60,22 @@ export function listCursorFilter(
     ],
   };
 }
+
+export interface ListPage<T> {
+  rows: T[];
+  nextCursor: string | null;
+}
+
+export function toListPage<T extends ListCursor>(
+  rows: T[],
+  limit: number,
+): ListPage<T> {
+  const hasMore = rows.length > limit;
+  const page = hasMore ? rows.slice(0, limit) : rows;
+  const last = page[page.length - 1];
+
+  return {
+    rows: page,
+    nextCursor: hasMore && last ? encodeListCursor(last) : null,
+  };
+}

@@ -138,6 +138,13 @@ const Devtools = SHOW_DEVTOOLS
     })
   : null;
 
+const DataScenarioToggle = import.meta.env.DEV
+  ? lazy(async () => ({
+      default: (await import('~/dev/worst-case/data-toggle'))
+        .DataScenarioToggle,
+    }))
+  : null;
+
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   const locale = useLocale();
 
@@ -152,6 +159,11 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
         {Devtools ? (
           <Suspense fallback={null}>
             <Devtools />
+          </Suspense>
+        ) : null}
+        {DataScenarioToggle ? (
+          <Suspense fallback={null}>
+            <DataScenarioToggle />
           </Suspense>
         ) : null}
         <Scripts />

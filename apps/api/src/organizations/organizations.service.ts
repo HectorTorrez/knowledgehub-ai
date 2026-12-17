@@ -23,6 +23,8 @@ import { MembershipRole, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isTransientTransactionFailure } from '../prisma/transient-transaction-errors.js';
 import { normalizeEmail } from '../users/email.js';
+import { listCursorFilter, toListPage } from '../common/list-cursor.js';
+import type { ListMembersInput } from '../common/list-page.schema.js';
 import type { AddMemberInput } from './dto/add-member.schema.js';
 import type { CreateOrganizationInput } from './dto/create-organization.schema.js';
 import type { UpdateMemberRoleInput } from './dto/update-member-role.schema.js';
@@ -50,6 +52,7 @@ const MEMBERSHIP_MUTATION_TRANSACTION = {
 } as const;
 
 const MEMBER_PROJECTION = {
+  id: true,
   role: true,
   createdAt: true,
   user: {
@@ -255,14 +258,26 @@ export class OrganizationsService {
     });
   }
 
-  async listMembers(organizationId: string): Promise<MemberListResponse> {
+  async listMembers(
+    organizationId: string,
+    input: ListMembersInput,
+  ): Promise<MemberListResponse> {
     const memberships = await this.prisma.membership.findMany({
-      where: { organizationId },
+      where: {
+        organizationId,
+        ...(input.q ? { AND: memberSearchTerms(input.q) } : {}),
+        ...(input.cursor ? listCursorFilter(input.cursor, 'asc') : {}),
+      },
       select: MEMBER_PROJECTION,
-      orderBy: [{ createdAt: 'asc' }, { userId: 'asc' }],
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: input.limit + 1,
     });
+    const page = toListPage(memberships, input.limit);
 
-    return { members: memberships.map(toOrganizationMember) };
+    return {
+      members: page.rows.map(toOrganizationMember),
+      nextCursor: page.nextCursor,
+    };
   }
 
   async addMember(
@@ -501,6 +516,21 @@ interface MemberProjection {
     firstName: string;
     lastName: string;
   };
+}
+
+function memberSearchTerms(q: string): Prisma.MembershipWhereInput[] {
+  return q
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((term) => ({
+      user: {
+        OR: [
+          { email: { contains: term, mode: 'insensitive' } },
+          { firstName: { contains: term, mode: 'insensitive' } },
+          { lastName: { contains: term, mode: 'insensitive' } },
+        ],
+      },
+    }));
 }
 
 function toOrganizationMember(

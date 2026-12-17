@@ -14,7 +14,7 @@ export function OrganizationApiKeys({
       emptyText={t('apiKeys.empty')}
       revokeDescription={(name) => t('apiKeys.revokeDescription', { name })}
       queryKey={queryKeys.organizations.apiKeys(organizationId)}
-      list={() => apiKeysApi.list(organizationId)}
+      list={(query) => apiKeysApi.list(organizationId, query)}
       create={(input) => apiKeysApi.create(organizationId, input)}
       revoke={(apiKeyId) => apiKeysApi.revoke(organizationId, apiKeyId)}
     />

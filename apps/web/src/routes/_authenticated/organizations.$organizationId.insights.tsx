@@ -25,6 +25,8 @@ import { useQueryErrorToast } from '~/hooks/use-error-toast';
 import { organizationInsightsQuery } from '~/lib/api/query-options';
 import { formatDateTime } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
+import { ShowMoreButton } from '~/components/show-more-button';
+import { useShowMore } from '~/hooks/use-show-more';
 
 export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationId/insights',
@@ -44,6 +46,8 @@ function InsightsPage() {
   const insights = useQuery(organizationInsightsQuery(organizationId, days));
   useQueryErrorToast(insights.error, () => void insights.refetch());
   const totals = insights.data?.totals;
+  const unansweredPage = useShowMore(insights.data?.unansweredQuestions);
+  const feedbackPage = useShowMore(insights.data?.negativeFeedback);
 
   return (
     <div className="space-y-6">
@@ -142,28 +146,34 @@ function InsightsPage() {
                   }
                 />
               ) : (
-                <ul className="divide-y">
-                  {insights.data.unansweredQuestions.map((item) => (
-                    <li className="py-3" key={item.answerId}>
-                      <p className="break-words">{item.question}</p>
-                      <CreateKnowledgeGap
-                        organizationId={organizationId}
-                        answerId={item.answerId}
-                      />
-                      <Link
-                        className="text-sm text-brand underline"
-                        to="/organizations/$organizationId/ask"
-                        params={{ organizationId }}
-                        search={{ q: item.question }}
-                      >
-                        {t('insights.askAgain')}
-                      </Link>
-                      <p className="text-xs text-muted-foreground">
-                        {formatDateTime(item.askedAt, locale)}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <ul className="divide-y">
+                    {unansweredPage.visible.map((item) => (
+                      <li className="py-3" key={item.answerId}>
+                        <p className="break-words">{item.question}</p>
+                        <CreateKnowledgeGap
+                          organizationId={organizationId}
+                          answerId={item.answerId}
+                        />
+                        <Link
+                          className="text-sm text-brand underline"
+                          to="/organizations/$organizationId/ask"
+                          params={{ organizationId }}
+                          search={{ q: item.question }}
+                        >
+                          {t('insights.askAgain')}
+                        </Link>
+                        <p className="text-xs text-muted-foreground">
+                          {formatDateTime(item.askedAt, locale)}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                  <ShowMoreButton
+                    remaining={unansweredPage.remaining}
+                    onShowMore={unansweredPage.showMore}
+                  />
+                </>
               )}
             </CardContent>
           </Card>
@@ -190,26 +200,32 @@ function InsightsPage() {
                   }
                 />
               ) : (
-                <ul className="divide-y">
-                  {insights.data.negativeFeedback.map((item) => (
-                    <li
-                      className="py-3"
-                      key={`${item.answerId}-${item.createdAt}`}
-                    >
-                      <p className="break-words">{item.question}</p>
-                      <CreateKnowledgeGap
-                        organizationId={organizationId}
-                        answerId={item.answerId}
-                      />
-                      {item.comment ? (
-                        <p className="text-sm break-words">{item.comment}</p>
-                      ) : null}
-                      <p className="text-xs text-muted-foreground">
-                        {formatDateTime(item.createdAt, locale)}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <ul className="divide-y">
+                    {feedbackPage.visible.map((item) => (
+                      <li
+                        className="py-3"
+                        key={`${item.answerId}-${item.createdAt}`}
+                      >
+                        <p className="break-words">{item.question}</p>
+                        <CreateKnowledgeGap
+                          organizationId={organizationId}
+                          answerId={item.answerId}
+                        />
+                        {item.comment ? (
+                          <p className="text-sm break-words">{item.comment}</p>
+                        ) : null}
+                        <p className="text-xs text-muted-foreground">
+                          {formatDateTime(item.createdAt, locale)}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                  <ShowMoreButton
+                    remaining={feedbackPage.remaining}
+                    onShowMore={feedbackPage.showMore}
+                  />
+                </>
               )}
             </CardContent>
           </Card>

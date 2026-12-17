@@ -36,7 +36,12 @@ import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
 import { organizationsApi } from '~/lib/api/organizations';
 import { queryKeys } from '~/lib/api/query-keys';
 import { organizationUsageQuery } from '~/lib/api/query-options';
-import { formatDateTime, formatRole } from '~/lib/format';
+import {
+  formatBytes,
+  formatCount,
+  formatDateTime,
+  formatRole,
+} from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
 import { createTranslator } from '~/lib/i18n/translate';
 import { pageHead } from '~/lib/seo';
@@ -266,21 +271,34 @@ function OrganizationUsagePlanCard({
           <div className="space-y-4">
             {(
               [
-                [t('orgSettings.dailyAnswers'), usage.data.usage.answers],
-                [t('nav.documents'), usage.data.usage.documents],
-                [t('orgSettings.storage'), usage.data.usage.storageBytes],
-                [t('orgSettings.members'), usage.data.usage.members],
+                [
+                  t('orgSettings.dailyAnswers'),
+                  usage.data.usage.answers,
+                  formatCount,
+                ],
+                [t('nav.documents'), usage.data.usage.documents, formatCount],
+                [
+                  t('orgSettings.storage'),
+                  usage.data.usage.storageBytes,
+                  formatBytes,
+                ],
+                [
+                  t('orgSettings.members'),
+                  usage.data.usage.members,
+                  formatCount,
+                ],
               ] as const
-            ).map(([label, counter]) => {
+            ).map(([label, counter, format]) => {
               const progress = usageProgress(counter.used, counter.limit);
               return (
                 <div key={label} className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span>{label}</span>
-                    <span>
-                      {counter.used.toLocaleString(locale)} /{' '}
-                      {counter.limit?.toLocaleString(locale) ??
-                        t('orgSettings.unlimited')}
+                    <span className="tabular-nums">
+                      {format(counter.used, locale)} /{' '}
+                      {counter.limit === null
+                        ? t('orgSettings.unlimited')
+                        : format(counter.limit, locale)}
                     </span>
                   </div>
                   <Progress

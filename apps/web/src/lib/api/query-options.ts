@@ -1,8 +1,13 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+} from '@tanstack/react-query';
 import { accountApi } from './account';
 import { collectionsApi } from './collections';
 import { documentsApi } from './documents';
 import { getInsights } from './insights';
+import { invitationsApi } from './invitations';
 import { knowledgeGapsApi } from './knowledge-gaps';
 import { organizationsApi } from './organizations';
 import { queryKeys } from './query-keys';
@@ -19,16 +24,28 @@ export const organizationDetailQuery = (organizationId: string) =>
     queryFn: () => organizationsApi.detail(organizationId),
   });
 
-export const organizationMembersQuery = (organizationId: string) =>
-  queryOptions({
-    queryKey: queryKeys.organizations.members(organizationId),
-    queryFn: () => organizationsApi.members(organizationId),
-  });
-
 export const organizationUsageQuery = (organizationId: string) =>
   queryOptions({
     queryKey: queryKeys.organizations.usage(organizationId),
     queryFn: () => organizationsApi.usage(organizationId),
+  });
+
+export const organizationMemberPagesQuery = (organizationId: string) =>
+  infiniteQueryOptions({
+    queryKey: queryKeys.organizations.memberPages(organizationId),
+    queryFn: ({ pageParam }) =>
+      organizationsApi.members(organizationId, { cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+
+export const organizationInvitationPagesQuery = (organizationId: string) =>
+  infiniteQueryOptions({
+    queryKey: queryKeys.organizations.invitations.pages(organizationId),
+    queryFn: ({ pageParam }) =>
+      invitationsApi.list(organizationId, { cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 
 export const organizationCollectionsQuery = (organizationId: string) =>

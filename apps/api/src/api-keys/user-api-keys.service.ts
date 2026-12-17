@@ -9,6 +9,8 @@ import type {
   UserApiKeySummary,
 } from '@knowledgehub/shared-types';
 import { SecurityAuditService } from '../audit/security-audit.service.js';
+import { listCursorFilter, toListPage } from '../common/list-cursor.js';
+import type { ListPageInput } from '../common/list-page.schema.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { UserApiKeyAuthContext } from './api-key-auth-context.js';
 import {
@@ -62,13 +64,22 @@ export class UserApiKeysService {
     private readonly audit: SecurityAuditService,
   ) {}
 
-  async list(userId: string): Promise<UserApiKeyListResponse> {
+  async list(
+    userId: string,
+    input: ListPageInput,
+  ): Promise<UserApiKeyListResponse> {
     const rows = await this.prisma.userApiKey.findMany({
-      where: { userId },
+      where: {
+        userId,
+        ...(input.cursor ? listCursorFilter(input.cursor, 'desc') : {}),
+      },
       select: USER_API_KEY_PUBLIC_SELECT,
-      orderBy: [{ createdAt: 'desc' }],
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: input.limit + 1,
     });
-    return { apiKeys: rows.map(toSummary) };
+    const page = toListPage(rows, input.limit);
+
+    return { apiKeys: page.rows.map(toSummary), nextCursor: page.nextCursor };
   }
 
   async create(

@@ -3,18 +3,25 @@ import type {
   CreateOrganizationApiKeyResponse,
   CreateUserApiKeyRequest,
   CreateUserApiKeyResponse,
+  ListPageQuery,
   OrganizationApiKeyListResponse,
   UserApiKeyListResponse,
 } from '@knowledgehub/shared-types';
 import { apiFetch } from './client';
+import { listPageQuery } from './list-page';
 
 function path(organizationId: string) {
   return `/organizations/${organizationId}/api-keys`;
 }
 
 export const apiKeysApi = {
-  list(organizationId: string): Promise<OrganizationApiKeyListResponse> {
-    return apiFetch(path(organizationId), { authRecovery: true });
+  list(
+    organizationId: string,
+    query: ListPageQuery = {},
+  ): Promise<OrganizationApiKeyListResponse> {
+    return apiFetch(`${path(organizationId)}${listPageQuery(query)}`, {
+      authRecovery: true,
+    });
   },
   create(
     organizationId: string,
@@ -37,8 +44,10 @@ export const apiKeysApi = {
 const USER_API_KEYS_PATH = '/auth/api-keys';
 
 export const userApiKeysApi = {
-  list(): Promise<UserApiKeyListResponse> {
-    return apiFetch(USER_API_KEYS_PATH, { authRecovery: true });
+  list(query: ListPageQuery = {}): Promise<UserApiKeyListResponse> {
+    return apiFetch(`${USER_API_KEYS_PATH}${listPageQuery(query)}`, {
+      authRecovery: true,
+    });
   },
   create(input: CreateUserApiKeyRequest): Promise<CreateUserApiKeyResponse> {
     return apiFetch(USER_API_KEYS_PATH, {
