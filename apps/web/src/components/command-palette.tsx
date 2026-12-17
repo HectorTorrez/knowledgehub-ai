@@ -2,7 +2,7 @@ import type {
   ConversationSummary,
   DocumentSummary,
 } from '@knowledgehub/shared-types';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Search } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -24,6 +24,7 @@ import {
 } from '~/components/ui/dialog';
 import { conversationsApi } from '~/lib/api/conversations';
 import { documentsApi } from '~/lib/api/documents';
+import { queryKeys } from '~/lib/api/query-keys';
 import { shortcutLabel } from '~/lib/shortcut-label';
 import { writeAskDraft } from '~/lib/ask-draft';
 import { useT } from '~/lib/i18n/hooks';
@@ -78,13 +79,19 @@ export function CommandPalette({
   }, [query]);
 
   const documents = useQuery({
-    queryKey: ['palette-documents', organizationId, debounced],
+    queryKey: queryKeys.organizations.documents.palette(
+      organizationId ?? '',
+      debounced,
+    ),
     queryFn: ({ signal }) =>
       documentsApi.list(organizationId!, { q: debounced, limit: 8, signal }),
     enabled: open && !!organizationId && debounced.length >= 2,
+    placeholderData: keepPreviousData,
   });
   const conversations = useQuery({
-    queryKey: ['palette-conversations', organizationId],
+    queryKey: queryKeys.organizations.conversations.palette(
+      organizationId ?? '',
+    ),
     queryFn: ({ signal }) =>
       conversationsApi.list(organizationId!, { limit: 8, signal }),
     enabled: open && !!organizationId,

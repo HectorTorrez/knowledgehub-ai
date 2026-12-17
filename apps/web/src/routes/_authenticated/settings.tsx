@@ -30,6 +30,8 @@ import { useToast } from '~/components/ui/toast';
 import { useSession } from '~/hooks/use-auth';
 import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
 import { accountApi } from '~/lib/api/account';
+import { queryKeys } from '~/lib/api/query-keys';
+import { accountSessionsQuery } from '~/lib/api/query-options';
 import { isApiError } from '~/lib/api/errors';
 import { SESSION_QUERY_KEY } from '~/lib/auth/session';
 import {
@@ -247,7 +249,7 @@ function PasswordSettingsCard() {
       });
       await Promise.all([
         client.invalidateQueries({ queryKey: SESSION_QUERY_KEY }),
-        client.invalidateQueries({ queryKey: ['account', 'sessions'] }),
+        client.invalidateQueries({ queryKey: queryKeys.account.sessions() }),
       ]);
     },
     onError: (error) => reportError(error),
@@ -347,10 +349,7 @@ function ActiveSessionsCard() {
   const { toast } = useToast();
   const reportError = useReportError();
 
-  const sessions = useQuery({
-    queryKey: ['account', 'sessions'],
-    queryFn: () => accountApi.sessions(),
-  });
+  const sessions = useQuery(accountSessionsQuery());
   useQueryErrorToast(sessions.error, () => void sessions.refetch());
 
   const revokeSession = useMutation({

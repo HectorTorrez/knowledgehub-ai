@@ -161,16 +161,22 @@ function OnboardingChecklistCard({
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
 
   const allDocuments = useQuery({
-    queryKey: ['onboarding', organizationId, 'documents'],
+    queryKey: queryKeys.organizations.documents.onboarding(
+      organizationId,
+      false,
+    ),
     queryFn: () => documentsApi.list(organizationId, { limit: 1 }),
   });
   const readyForOnboarding = useQuery({
-    queryKey: ['onboarding', organizationId, 'ready'],
+    queryKey: queryKeys.organizations.documents.onboarding(
+      organizationId,
+      true,
+    ),
     queryFn: () =>
       documentsApi.list(organizationId, { limit: 1, status: 'READY' }),
   });
   const conversations = useQuery({
-    queryKey: ['onboarding', organizationId, 'conversations'],
+    queryKey: queryKeys.organizations.conversations.onboarding(organizationId),
     queryFn: () => conversationsApi.list(organizationId, { limit: 1 }),
   });
   const invitations = useQuery({
@@ -396,10 +402,10 @@ function RecentDocumentsCard({
   const t = useT();
   const locale = useLocale();
   const recentDocuments = useQuery({
-    queryKey: [
-      ...queryKeys.organizations.documents.all(organizationId),
-      'recent',
-    ],
+    queryKey: queryKeys.organizations.documents.recent(
+      organizationId,
+      RECENT_DOCUMENTS_LIMIT,
+    ),
     queryFn: () =>
       documentsApi.list(organizationId, {
         limit: RECENT_DOCUMENTS_LIMIT,

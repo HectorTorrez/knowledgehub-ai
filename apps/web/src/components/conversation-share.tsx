@@ -1,4 +1,7 @@
-import type { ConversationSummary } from '@knowledgehub/shared-types';
+import type {
+  ConversationDetailResponse,
+  ConversationSummary,
+} from '@knowledgehub/shared-types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Switch } from '~/components/ui/switch';
 import { Button } from '~/components/ui/button';
@@ -30,19 +33,34 @@ export function ConversationShare({
     queryKey: queryKeys.organizations.detail(organizationId),
     queryFn: () => organizationsApi.detail(organizationId),
   });
+  const detailKey = queryKeys.organizations.conversations.detail(
+    organizationId,
+    conversation.id,
+  );
   const mutation = useMutation({
     mutationFn: (visibility: 'PRIVATE' | 'ORGANIZATION') =>
       conversationsApi.update(organizationId, conversation.id, { visibility }),
-    onSuccess: (data) => {
-      client.setQueryData(
-        queryKeys.organizations.conversations.detail(
-          organizationId,
-          conversation.id,
-        ),
-        data,
+    onMutate: async (visibility) => {
+      await client.cancelQueries({ queryKey: detailKey });
+      const previous =
+        client.getQueryData<ConversationDetailResponse>(detailKey);
+      client.setQueryData<ConversationDetailResponse>(detailKey, (current) =>
+        current
+          ? {
+              ...current,
+              conversation: { ...current.conversation, visibility },
+            }
+          : current,
       );
+      return { previous };
     },
-    onError: () => toast({ variant: 'error', title: t('share.updateError') }),
+    onSuccess: (data) => {
+      client.setQueryData(detailKey, data);
+    },
+    onError: (_error, _visibility, context) => {
+      client.setQueryData(detailKey, context?.previous);
+      toast({ variant: 'error', title: t('share.updateError') });
+    },
     onSettled: () =>
       client.invalidateQueries({
         queryKey: queryKeys.organizations.conversations.all(organizationId),

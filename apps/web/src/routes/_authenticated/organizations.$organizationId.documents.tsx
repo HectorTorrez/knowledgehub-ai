@@ -13,6 +13,7 @@ import {
 } from '~/components/documents-page-list';
 import { DocumentsUploadDialogContent } from '~/components/documents-page-upload-dialog';
 import { PageHeader } from '~/components/page-header';
+import { QueryRefreshIndicator } from '~/components/query-refresh-indicator';
 import { RouteError } from '~/components/route-states';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogTrigger } from '~/components/ui/dialog';
@@ -114,6 +115,12 @@ function DocumentsPage() {
             onOrderChange={state.setOrder}
             hasFilters={state.hasFilters}
             onResetFilters={state.resetFilters}
+          />
+
+          <QueryRefreshIndicator
+            isFetching={state.documents.isFetching}
+            isPending={state.documents.isPending}
+            isPlaceholderData={state.documents.isPlaceholderData}
           />
 
           {state.collections.isError ? (

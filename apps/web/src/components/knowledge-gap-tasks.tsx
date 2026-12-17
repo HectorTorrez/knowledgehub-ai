@@ -2,9 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { KnowledgeGapTask } from '@knowledgehub/shared-types';
 import { useState } from 'react';
+import { QueryRefreshIndicator } from '~/components/query-refresh-indicator';
 import { knowledgeGapsApi } from '~/lib/api/knowledge-gaps';
-import { organizationsApi } from '~/lib/api/organizations';
 import { documentsApi } from '~/lib/api/documents';
+import { queryKeys } from '~/lib/api/query-keys';
+import {
+  organizationKnowledgeGapsQuery,
+  organizationMembersQuery,
+} from '~/lib/api/query-options';
 import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
 import { useT } from '~/lib/i18n/hooks';
 import { Button } from './ui/button';
@@ -30,14 +35,11 @@ export function CreateKnowledgeGap({
       }),
     onSuccess: () =>
       client.invalidateQueries({
-        queryKey: ['knowledge-gaps', organizationId],
+        queryKey: queryKeys.organizations.knowledgeGaps(organizationId),
       }),
     onError: reportError,
   });
-  const tasks = useQuery({
-    queryKey: ['knowledge-gaps', organizationId],
-    queryFn: () => knowledgeGapsApi.list(organizationId),
-  });
+  const tasks = useQuery(organizationKnowledgeGapsQuery(organizationId));
   const exists = tasks.data?.tasks.some((task) => task.answerId === answerId);
   return (
     <Button
@@ -59,15 +61,16 @@ export function KnowledgeGapTasks({
   organizationId: string;
 }) {
   const t = useT();
-  const tasks = useQuery({
-    queryKey: ['knowledge-gaps', organizationId],
-    queryFn: () => knowledgeGapsApi.list(organizationId),
-  });
+  const tasks = useQuery(organizationKnowledgeGapsQuery(organizationId));
   useQueryErrorToast(tasks.error);
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle>{t('knowledgeGaps.title')}</CardTitle>
+        <QueryRefreshIndicator
+          isFetching={tasks.isFetching}
+          isPending={tasks.isPending}
+        />
       </CardHeader>
       <CardContent className="space-y-4">
         {tasks.isPending ? <p role="status">{t('common.saving')}</p> : null}
@@ -111,16 +114,14 @@ function KnowledgeGapEditor({
   const status = draft.status ?? task.status;
   const assigneeId = draft.assigneeId ?? task.assigneeId ?? '';
   const documentId = draft.documentId ?? task.documentId ?? '';
-  const members = useQuery({
-    queryKey: ['members', organizationId],
-    queryFn: () => organizationsApi.members(organizationId),
-  });
+  const members = useQuery(organizationMembersQuery(organizationId));
   const documents = useQuery({
-    queryKey: ['gap-documents', organizationId],
+    queryKey: queryKeys.organizations.documents.gapOptions(organizationId),
     queryFn: () => documentsApi.list(organizationId, { limit: 100 }),
   });
   useQueryErrorToast(members.error);
   useQueryErrorToast(documents.error);
+  const gapsKey = queryKeys.organizations.knowledgeGaps(organizationId);
   const mutation = useMutation({
     mutationFn: () =>
       knowledgeGapsApi.save(organizationId, task.answerId, {
@@ -128,11 +129,35 @@ function KnowledgeGapEditor({
         assigneeId: assigneeId || null,
         documentId: documentId || null,
       }),
-    onSuccess: () =>
-      client.invalidateQueries({
-        queryKey: ['knowledge-gaps', organizationId],
-      }),
-    onError: reportError,
+    onMutate: async () => {
+      await client.cancelQueries({ queryKey: gapsKey });
+      const previous = client.getQueryData<{ tasks: KnowledgeGapTask[] }>(
+        gapsKey,
+      );
+      client.setQueryData<{ tasks: KnowledgeGapTask[] }>(gapsKey, (current) =>
+        current
+          ? {
+              ...current,
+              tasks: current.tasks.map((item) =>
+                item.id === task.id
+                  ? {
+                      ...item,
+                      status,
+                      assigneeId: assigneeId || null,
+                      documentId: documentId || null,
+                    }
+                  : item,
+              ),
+            }
+          : current,
+      );
+      return { previous };
+    },
+    onError: (error, _variables, context) => {
+      client.setQueryData(gapsKey, context?.previous);
+      reportError(error);
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: gapsKey }),
   });
   const selectClass =
     'h-11 w-full rounded-md border bg-background px-3 text-sm';

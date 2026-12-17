@@ -1,9 +1,14 @@
-import type { DocumentSummary } from '@knowledgehub/shared-types';
+import type {
+  DocumentListResponse,
+  DocumentSummary,
+} from '@knowledgehub/shared-types';
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
+  type InfiniteData,
 } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
@@ -13,9 +18,11 @@ import {
 } from '~/components/documents-page-filters';
 import { useToast } from '~/components/ui/toast';
 import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
-import { collectionsApi } from '~/lib/api/collections';
+import {
+  organizationCollectionsQuery,
+  organizationDetailQuery,
+} from '~/lib/api/query-options';
 import { documentsApi } from '~/lib/api/documents';
-import { organizationsApi } from '~/lib/api/organizations';
 import { queryKeys } from '~/lib/api/query-keys';
 import { useTrackDocument } from '~/lib/document-notifications';
 import { pollingInterval } from '~/lib/document-polling';
@@ -53,18 +60,12 @@ export function useDocumentsQueries(organizationId: string) {
     return () => window.clearTimeout(timeout);
   }, [queryDraft]);
 
-  const organization = useQuery({
-    queryKey: queryKeys.organizations.detail(organizationId),
-    queryFn: () => organizationsApi.detail(organizationId),
-  });
+  const organization = useQuery(organizationDetailQuery(organizationId));
   const canWrite =
     organization.data?.organization.capabilities.includes('documents.write') ??
     false;
 
-  const collections = useQuery({
-    queryKey: queryKeys.organizations.collections(organizationId),
-    queryFn: () => collectionsApi.list(organizationId),
-  });
+  const collections = useQuery(organizationCollectionsQuery(organizationId));
 
   const filters = {
     ...(query.length > 0 ? { q: query } : {}),
@@ -84,6 +85,7 @@ export function useDocumentsQueries(organizationId: string) {
       documentsApi.list(organizationId, { cursor: pageParam, ...filters }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
     refetchInterval: (currentQuery) =>
       pollingInterval(
         currentQuery.state.data?.pages.flatMap((page) => page.documents) ?? [],
@@ -186,16 +188,48 @@ export function useDocumentsMutations(organizationId: string) {
     null,
   );
 
+  const documentsListPrefix =
+    queryKeys.organizations.documents.list(organizationId);
+
   const rename = useMutation({
     mutationFn: (input: { documentId: string; title: string }) =>
       documentsApi.rename(organizationId, input.documentId, {
         title: input.title,
       }),
+    onMutate: async (input) => {
+      await client.cancelQueries({ queryKey: documentsListPrefix });
+      const previous = client.getQueriesData<
+        InfiniteData<DocumentListResponse>
+      >({ queryKey: documentsListPrefix });
+      client.setQueriesData<InfiniteData<DocumentListResponse>>(
+        { queryKey: documentsListPrefix },
+        (current) =>
+          current
+            ? {
+                ...current,
+                pages: current.pages.map((page) => ({
+                  ...page,
+                  documents: page.documents.map((doc) =>
+                    doc.id === input.documentId
+                      ? { ...doc, title: input.title }
+                      : doc,
+                  ),
+                })),
+              }
+            : current,
+      );
+      return { previous };
+    },
+    onError: (error, _input, context) => {
+      for (const [key, data] of context?.previous ?? []) {
+        client.setQueryData(key, data);
+      }
+      reportError(error);
+    },
     onSettled: () =>
       client.invalidateQueries({
         queryKey: queryKeys.organizations.documents.all(organizationId),
       }),
-    onError: (error) => reportError(error),
   });
 
   const reprocess = useMutation({
@@ -217,11 +251,43 @@ export function useDocumentsMutations(organizationId: string) {
   const remove = useMutation({
     mutationFn: (documentId: string) =>
       documentsApi.remove(organizationId, documentId),
+    onMutate: async (documentId) => {
+      await client.cancelQueries({ queryKey: documentsListPrefix });
+      const previous = client.getQueriesData<
+        InfiniteData<DocumentListResponse>
+      >({ queryKey: documentsListPrefix });
+      client.setQueriesData<InfiniteData<DocumentListResponse>>(
+        { queryKey: documentsListPrefix },
+        (current) =>
+          current
+            ? {
+                ...current,
+                pages: current.pages.map((page) => ({
+                  ...page,
+                  documents: page.documents.filter(
+                    (doc) => doc.id !== documentId,
+                  ),
+                })),
+              }
+            : current,
+      );
+      return { previous };
+    },
+    onError: (error, _documentId, context) => {
+      for (const [key, data] of context?.previous ?? []) {
+        client.setQueryData(key, data);
+      }
+      reportError(error);
+    },
     onSettled: () =>
-      client.invalidateQueries({
-        queryKey: queryKeys.organizations.documents.all(organizationId),
-      }),
-    onError: (error) => reportError(error),
+      Promise.all([
+        client.invalidateQueries({
+          queryKey: queryKeys.organizations.documents.all(organizationId),
+        }),
+        client.invalidateQueries({
+          queryKey: queryKeys.organizations.usage(organizationId),
+        }),
+      ]),
   });
 
   function openRename(document: DocumentSummary) {

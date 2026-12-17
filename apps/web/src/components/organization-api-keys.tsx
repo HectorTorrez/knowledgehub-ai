@@ -1,4 +1,7 @@
-import type { OrganizationApiKeySummary } from '@knowledgehub/shared-types';
+import type {
+  OrganizationApiKeyListResponse,
+  OrganizationApiKeySummary,
+} from '@knowledgehub/shared-types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, KeyRound, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -36,6 +39,7 @@ import { useToast } from '~/components/ui/toast';
 import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
 import { apiKeysApi } from '~/lib/api/api-keys';
 import { queryKeys } from '~/lib/api/query-keys';
+import { organizationApiKeysQuery } from '~/lib/api/query-options';
 import { API_BASE_URL } from '~/lib/config';
 import { formatDateTime } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
@@ -77,10 +81,8 @@ export function OrganizationApiKeys({
 
   const mcpEndpoint = `${API_BASE_URL}/mcp`;
 
-  const apiKeys = useQuery({
-    queryKey: queryKeys.organizations.apiKeys(organizationId),
-    queryFn: () => apiKeysApi.list(organizationId),
-  });
+  const apiKeysKey = queryKeys.organizations.apiKeys(organizationId);
+  const apiKeys = useQuery(organizationApiKeysQuery(organizationId));
   useQueryErrorToast(apiKeys.error, () => void apiKeys.refetch());
 
   const createMutation = useMutation({
@@ -93,9 +95,7 @@ export function OrganizationApiKeys({
         variant: 'success',
         title: t('apiKeys.createdTitle'),
       });
-      await client.invalidateQueries({
-        queryKey: queryKeys.organizations.apiKeys(organizationId),
-      });
+      await client.invalidateQueries({ queryKey: apiKeysKey });
     },
     onError: (error) => reportError(error),
   });
@@ -103,17 +103,37 @@ export function OrganizationApiKeys({
   const revokeMutation = useMutation({
     mutationFn: (apiKeyId: string) =>
       apiKeysApi.revoke(organizationId, apiKeyId),
-    onSuccess: async () => {
+    onMutate: async (apiKeyId) => {
+      await client.cancelQueries({ queryKey: apiKeysKey });
+      const previous =
+        client.getQueryData<OrganizationApiKeyListResponse>(apiKeysKey);
+      const revokedAt = new Date().toISOString();
+      client.setQueryData<OrganizationApiKeyListResponse>(
+        apiKeysKey,
+        (current) =>
+          current
+            ? {
+                ...current,
+                apiKeys: current.apiKeys.map((item) =>
+                  item.id === apiKeyId ? { ...item, revokedAt } : item,
+                ),
+              }
+            : current,
+      );
       setRevokeTarget(null);
+      return { previous };
+    },
+    onSuccess: () => {
       toast({
         variant: 'success',
         title: t('apiKeys.revoked'),
       });
-      await client.invalidateQueries({
-        queryKey: queryKeys.organizations.apiKeys(organizationId),
-      });
     },
-    onError: (error) => reportError(error),
+    onError: (error, _apiKeyId, context) => {
+      client.setQueryData(apiKeysKey, context?.previous);
+      reportError(error);
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: apiKeysKey }),
   });
 
   async function handleCopy(value: string, target: CopyTarget) {

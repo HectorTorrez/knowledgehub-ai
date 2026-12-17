@@ -35,6 +35,7 @@ import { useToast } from '~/components/ui/toast';
 import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
 import { organizationsApi } from '~/lib/api/organizations';
 import { queryKeys } from '~/lib/api/query-keys';
+import { organizationUsageQuery } from '~/lib/api/query-options';
 import { formatDateTime, formatRole } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
 import { createTranslator } from '~/lib/i18n/translate';
@@ -247,10 +248,7 @@ function OrganizationUsagePlanCard({
 }: Readonly<{ organizationId: string }>) {
   const t = useT();
   const locale = useLocale();
-  const usage = useQuery({
-    queryKey: ['organizations', organizationId, 'usage'],
-    queryFn: () => organizationsApi.usage(organizationId),
-  });
+  const usage = useQuery(organizationUsageQuery(organizationId));
   useQueryErrorToast(usage.error, () => void usage.refetch());
 
   return (

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, History } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '~/components/empty-state';
 import { RouteError } from '~/components/route-states';
+import { QueryRefreshIndicator } from '~/components/query-refresh-indicator';
 import { Button } from '~/components/ui/button';
 import {
   Card,
@@ -16,6 +17,7 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { useQueryErrorToast } from '~/hooks/use-error-toast';
 import { formatActivity } from '~/lib/activity-format';
 import { activityApi } from '~/lib/api/activity';
+import { queryKeys } from '~/lib/api/query-keys';
 import { formatDateTime } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
 
@@ -29,12 +31,10 @@ export function OrganizationActivity({
   const t = useT();
   const [pageIndex, setPageIndex] = useState(0);
   const activity = useInfiniteQuery({
-    queryKey: [
-      'organizations',
+    queryKey: queryKeys.organizations.activity.feed(
       organizationId,
-      'activity',
-      { limit: ACTIVITY_PAGE_SIZE },
-    ],
+      ACTIVITY_PAGE_SIZE,
+    ),
     queryFn: ({ pageParam }) =>
       activityApi.list(organizationId, {
         cursor: pageParam,
@@ -62,11 +62,17 @@ export function OrganizationActivity({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('orgSettings.activity')}</CardTitle>
-        <CardDescription>
-          {t('orgSettings.activityDescription')}
-        </CardDescription>
+      <CardHeader className="flex flex-row items-start justify-between gap-2">
+        <div className="space-y-1.5">
+          <CardTitle>{t('orgSettings.activity')}</CardTitle>
+          <CardDescription>
+            {t('orgSettings.activityDescription')}
+          </CardDescription>
+        </div>
+        <QueryRefreshIndicator
+          isFetching={activity.isFetching}
+          isPending={activity.isPending}
+        />
       </CardHeader>
       <CardContent className="space-y-4">
         <ActivityListBody

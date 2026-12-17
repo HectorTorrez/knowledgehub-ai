@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { MessageSquareText, ThumbsDown } from 'lucide-react';
 import { EmptyState } from '~/components/empty-state';
 import { Button } from '~/components/ui/button';
+import { QueryRefreshIndicator } from '~/components/query-refresh-indicator';
 import { RouteError } from '~/components/route-states';
 import { PageHeader } from '~/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
@@ -21,7 +22,7 @@ import {
 } from '~/components/ui/select';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useQueryErrorToast } from '~/hooks/use-error-toast';
-import { getInsights } from '~/lib/api/insights';
+import { organizationInsightsQuery } from '~/lib/api/query-options';
 import { formatDateTime } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
 
@@ -40,10 +41,7 @@ function InsightsPage() {
   const locale = useLocale();
   const { organizationId } = Route.useParams();
   const [days, setDays] = useState(30);
-  const insights = useQuery({
-    queryKey: ['insights', organizationId, days],
-    queryFn: () => getInsights(organizationId, days),
-  });
+  const insights = useQuery(organizationInsightsQuery(organizationId, days));
   useQueryErrorToast(insights.error, () => void insights.refetch());
   const totals = insights.data?.totals;
 
@@ -54,7 +52,7 @@ function InsightsPage() {
         description={t('insights.description')}
       />
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Label htmlFor="insights-window">{t('insights.timeWindow')}</Label>
         <Select
           value={String(days)}
@@ -71,6 +69,11 @@ function InsightsPage() {
             ))}
           </SelectContent>
         </Select>
+        <QueryRefreshIndicator
+          isFetching={insights.isFetching}
+          isPending={insights.isPending}
+          isPlaceholderData={insights.isPlaceholderData}
+        />
       </div>
 
       {insights.isPending ? (

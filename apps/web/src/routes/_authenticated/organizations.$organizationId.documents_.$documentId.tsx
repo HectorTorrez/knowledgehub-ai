@@ -1,3 +1,4 @@
+import type { DocumentDetailResponse } from '@knowledgehub/shared-types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState, type FormEvent, type MouseEvent } from 'react';
@@ -16,8 +17,11 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { useToast } from '~/components/ui/toast';
 import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
 import { documentsApi } from '~/lib/api/documents';
-import { organizationsApi } from '~/lib/api/organizations';
 import { queryKeys } from '~/lib/api/query-keys';
+import {
+  documentVersionsQuery,
+  organizationDetailQuery,
+} from '~/lib/api/query-options';
 import { useTrackDocument } from '~/lib/document-notifications';
 import { pollingInterval } from '~/lib/document-polling';
 import { useT } from '~/lib/i18n/hooks';
@@ -78,19 +82,17 @@ function DocumentDetailPage() {
   const [renameTitle, setRenameTitle] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const organization = useQuery({
-    queryKey: queryKeys.organizations.detail(organizationId),
-    queryFn: () => organizationsApi.detail(organizationId),
-  });
+  const organization = useQuery(organizationDetailQuery(organizationId));
   const capabilities = organization.data?.organization.capabilities ?? [];
   const canWrite = capabilities.includes('documents.write');
   const canDelete = capabilities.includes('documents.delete');
 
+  const detailKey = queryKeys.organizations.documents.detail(
+    organizationId,
+    documentId,
+  );
   const document = useQuery({
-    queryKey: queryKeys.organizations.documents.detail(
-      organizationId,
-      documentId,
-    ),
+    queryKey: detailKey,
     queryFn: () => documentsApi.detail(organizationId, documentId),
     refetchInterval: (currentQuery) =>
       pollingInterval(
@@ -106,15 +108,13 @@ function DocumentDetailPage() {
   }, [document.data, trackDocument]);
   useQueryErrorToast(document.error, () => void document.refetch());
 
-  const versions = useQuery({
-    queryKey: [
-      'document-versions',
+  const versions = useQuery(
+    documentVersionsQuery(
       organizationId,
       documentId,
       document.data?.document.generation,
-    ],
-    queryFn: () => documentsApi.versions(organizationId, documentId),
-  });
+    ),
+  );
   useQueryErrorToast(versions.error, () => void versions.refetch());
 
   const selectedVersion = versions.data?.versions.find(
@@ -128,10 +128,11 @@ function DocumentDetailPage() {
     document.data.document.failureKind !== 'VERIFICATION';
 
   const download = useQuery({
-    queryKey: [
-      ...queryKeys.organizations.documents.download(organizationId, documentId),
+    queryKey: queryKeys.organizations.documents.download(
+      organizationId,
+      documentId,
       generation ?? document.data?.document.generation,
-    ],
+    ),
     queryFn: () =>
       documentsApi.downloadUrl(organizationId, documentId, generation),
     enabled: originalAvailable,
@@ -143,22 +144,31 @@ function DocumentDetailPage() {
   const rename = useMutation({
     mutationFn: (title: string) =>
       documentsApi.rename(organizationId, documentId, { title }),
+    onMutate: async (title) => {
+      await client.cancelQueries({ queryKey: detailKey });
+      const previous = client.getQueryData<DocumentDetailResponse>(detailKey);
+      client.setQueryData<DocumentDetailResponse>(detailKey, (current) =>
+        current
+          ? { ...current, document: { ...current.document, title } }
+          : current,
+      );
+      return { previous };
+    },
     onSuccess: () => {
       toast({ variant: 'success', title: t('documents.renamed') });
       setRenameOpen(false);
-      return Promise.all([
-        client.invalidateQueries({
-          queryKey: queryKeys.organizations.documents.detail(
-            organizationId,
-            documentId,
-          ),
-        }),
+    },
+    onError: (error, _title, context) => {
+      client.setQueryData(detailKey, context?.previous);
+      reportError(error);
+    },
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: detailKey }),
         client.invalidateQueries({
           queryKey: queryKeys.organizations.documents.list(organizationId),
         }),
-      ]);
-    },
-    onError: (error) => reportError(error),
+      ]),
   });
 
   const reprocess = useMutation({
@@ -187,9 +197,14 @@ function DocumentDetailPage() {
         title: t('documents.deleted'),
         description: t('documentDetail.deletedDescription'),
       });
-      await client.invalidateQueries({
-        queryKey: queryKeys.organizations.documents.list(organizationId),
-      });
+      await Promise.all([
+        client.invalidateQueries({
+          queryKey: queryKeys.organizations.documents.all(organizationId),
+        }),
+        client.invalidateQueries({
+          queryKey: queryKeys.organizations.usage(organizationId),
+        }),
+      ]);
       await navigate({
         to: '/organizations/$organizationId/documents',
         params: { organizationId },

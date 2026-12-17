@@ -1,9 +1,14 @@
 import type { OrganizationActivityItem } from '@knowledgehub/shared-types';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+} from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { History } from 'lucide-react';
 import { EmptyState } from '~/components/empty-state';
+import { QueryRefreshIndicator } from '~/components/query-refresh-indicator';
 import { RouteError } from '~/components/route-states';
 import { useQueryErrorToast } from '~/hooks/use-error-toast';
 import { DatePicker } from '~/components/date-picker';
@@ -71,15 +76,12 @@ function AuditLogPage() {
     enabled: allowed,
   });
   const activity = useInfiniteQuery({
-    queryKey: [
-      'organizations',
-      organizationId,
-      'audit-log',
+    queryKey: queryKeys.organizations.activity.auditLog(organizationId, {
       action,
       actorId,
       from,
       to,
-    ],
+    }),
     queryFn: ({ pageParam }) =>
       activityApi.list(organizationId, {
         cursor: pageParam,
@@ -90,6 +92,7 @@ function AuditLogPage() {
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
     enabled: allowed,
   });
   useQueryErrorToast(organization.error, () => void organization.refetch());
@@ -189,6 +192,11 @@ function AuditLogPage() {
         <Button variant="outline" onClick={download} disabled={!rows.length}>
           {t('auditLog.exportCsv')}
         </Button>
+        <QueryRefreshIndicator
+          isFetching={activity.isFetching}
+          isPending={activity.isPending}
+          isPlaceholderData={activity.isPlaceholderData}
+        />
       </div>
       {activity.isPending ? (
         <Skeleton className="h-32 w-full" />

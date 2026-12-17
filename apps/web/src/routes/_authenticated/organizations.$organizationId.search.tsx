@@ -1,7 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PageHeader } from '~/components/page-header';
+import { QueryRefreshIndicator } from '~/components/query-refresh-indicator';
 import { RouteError } from '~/components/route-states';
 import {
   SearchPageFilters,
@@ -12,8 +13,8 @@ import { SearchPageResults } from '~/components/search-page-results';
 import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
 import { useReadyDocuments } from '~/hooks/use-ready-documents';
 import { useSlashFocus } from '~/hooks/use-slash-focus';
-import { collectionsApi } from '~/lib/api/collections';
 import { queryKeys } from '~/lib/api/query-keys';
+import { organizationCollectionsQuery } from '~/lib/api/query-options';
 import { searchApi } from '~/lib/api/search';
 import { useT } from '~/lib/i18n/hooks';
 import { createTranslator } from '~/lib/i18n/translate';
@@ -110,10 +111,7 @@ function SearchPage() {
   }, [filters.q]);
 
   const ready = useReadyDocuments(organizationId);
-  const collections = useQuery({
-    queryKey: queryKeys.organizations.collections(organizationId),
-    queryFn: () => collectionsApi.list(organizationId),
-  });
+  const collections = useQuery(organizationCollectionsQuery(organizationId));
   const results = useQuery({
     queryKey: queryKeys.organizations.search(
       organizationId,
@@ -126,6 +124,7 @@ function SearchPage() {
         ...filters,
       }),
     enabled: submitted !== null,
+    placeholderData: keepPreviousData,
   });
 
   useQueryErrorToast(collections.error, () => void collections.refetch());
@@ -223,6 +222,14 @@ function SearchPage() {
         onFiltersChange={handleFiltersChange}
         onClearFilters={handleClearFilters}
       />
+
+      {submitted !== null ? (
+        <QueryRefreshIndicator
+          isFetching={results.isFetching}
+          isPending={results.isPending}
+          isPlaceholderData={results.isPlaceholderData}
+        />
+      ) : null}
 
       <SearchPageResults
         organizationId={organizationId}

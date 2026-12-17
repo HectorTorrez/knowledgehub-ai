@@ -62,7 +62,10 @@ export function DocumentVersions({
           queryKey: queryKeys.organizations.documents.list(organizationId),
         }),
         client.invalidateQueries({
-          queryKey: ['document-versions', organizationId, documentId],
+          queryKey: queryKeys.organizations.documents.versions(
+            organizationId,
+            documentId,
+          ),
         }),
       ]),
     onError: (error) => reportError(error),
