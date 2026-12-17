@@ -4,19 +4,18 @@ import { syncThemeDocument } from './theme';
 function createDocumentStub() {
   const classes = new Set<string>();
   const style: { colorScheme: string } = { colorScheme: '' };
-  const themeColorMetas = [
-    { content: '#ffffff' },
-    { content: '#171717' },
-  ].map((entry) => ({
-    get content() {
-      return entry.content;
-    },
-    setAttribute(name: string, value: string) {
-      if (name === 'content') {
-        entry.content = value;
-      }
-    },
-  }));
+  const themeColorMetas = [{ content: '#ffffff' }, { content: '#171717' }].map(
+    (entry) => ({
+      get content() {
+        return entry.content;
+      },
+      setAttribute(name: string, value: string) {
+        if (name === 'content') {
+          entry.content = value;
+        }
+      },
+    }),
+  );
 
   const stub = {
     documentElement: {
