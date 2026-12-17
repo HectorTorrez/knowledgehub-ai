@@ -25,6 +25,6 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /out apps/api
 COPY --from=build /app/apps/api/dist apps/api/dist
-HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \
+HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=3 \
   CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT || 3001}/health`).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
-CMD ["sh", "-c", "cd apps/api && exec node --max-old-space-size=384 dist/main.js"]
+CMD ["sh", "-c", "cd apps/api && node_modules/.bin/prisma migrate deploy && exec node --max-old-space-size=384 dist/main.js"]
