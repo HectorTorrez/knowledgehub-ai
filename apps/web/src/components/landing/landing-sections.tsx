@@ -1,11 +1,12 @@
 import { Link } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Building2,
   Check,
-  ChevronDown,
   FileUp,
   MessageSquareText,
+  Plus,
   ShieldCheck,
 } from 'lucide-react';
 import { Brand } from '~/components/brand';
@@ -19,7 +20,7 @@ import { SectionHeading } from '~/components/landing/section-heading';
 import { RequestCheckpoints } from '~/components/security/request-checkpoints';
 import { Button } from '~/components/ui/button';
 import { CONTACT_EMAIL_HREF } from '~/lib/contact';
-import { useInView } from '~/hooks/use-in-view';
+import { useInView, usePrefersReducedMotion } from '~/hooks/use-in-view';
 import { useT } from '~/lib/i18n/hooks';
 import { cn } from '~/lib/utils';
 
@@ -45,7 +46,11 @@ export function LandingHowItWorks() {
   return (
     <FrameSection id="how-it-works">
       <div className="px-5 pt-20 pb-14 sm:px-8 lg:px-10 lg:pt-28 lg:pb-16">
-        <SectionHeading align="start" title={t('landing.howItWorks.title')} />
+        <SectionHeading
+          index="02"
+          align="start"
+          title={t('landing.howItWorks.title')}
+        />
       </div>
       <div className="relative overflow-hidden border-t">
         <span
@@ -59,7 +64,11 @@ export function LandingHowItWorks() {
           {howItWorksSteps.map(({ key, icon: Icon }, index) => (
             <li
               key={key}
-              className="relative flex flex-col border-r border-b px-5 pt-8 pb-10 sm:px-8 md:border-b-0 lg:px-10 lg:pt-10 lg:pb-14"
+              style={{ animationDelay: `${index * 150}ms` }}
+              className={cn(
+                'relative flex flex-col border-r border-b px-5 pt-8 pb-10 sm:px-8 md:border-b-0 lg:px-10 lg:pt-10 lg:pb-14',
+                inView && 'kh-rise',
+              )}
             >
               <div className="flex items-start justify-between">
                 <span className="text-6xl leading-none font-semibold tracking-[-0.04em] text-brand lg:text-7xl">
@@ -97,30 +106,63 @@ function AnimatedCheckpoints() {
 
 export function LandingSecurity() {
   const t = useT();
+  const reducedMotion = usePrefersReducedMotion();
+  const [listRef, inView] = useInView<HTMLUListElement>(0.25);
+  const [activePoint, setActivePoint] = useState(0);
+
+  useEffect(() => {
+    if (!inView || reducedMotion) return;
+    const timer = window.setInterval(() => {
+      setActivePoint((value) => (value + 1) % securityPoints.length);
+    }, 1600);
+    return () => window.clearInterval(timer);
+  }, [inView, reducedMotion]);
+
   return (
-    <FrameSection id="security">
+    <FrameSection
+      id="security"
+      className="bg-[#0d0f14] text-[#f8f9fb] [--background:#0d0f14] [--border:oklch(1_0_0/12%)] [--brand:oklch(0.75_0.14_265)] [--card:#151821] [--foreground:#f8f9fb] [--muted:#1a1e29] [--muted-foreground:oklch(0.72_0_0)]"
+    >
       <div className="grid lg:grid-cols-2">
         <div className="px-5 py-20 sm:px-8 lg:border-r lg:px-10 lg:py-28">
           <SectionHeading
+            index="03"
             align="start"
             title={t('landing.isolation.title')}
             description={t('landing.isolation.text')}
           />
-          <ul className="mt-10 border-t">
-            {securityPoints.map((point) => (
-              <li
-                key={point}
-                className="flex gap-3 border-b py-3.5 text-[0.95rem]"
-              >
-                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand" />
-                <span>{t(`landing.isolation.points.${point}`)}</span>
-              </li>
-            ))}
+          <ul ref={listRef} className="mt-10 border-t">
+            {securityPoints.map((point, index) => {
+              const active = inView && activePoint === index;
+              return (
+                <li
+                  key={point}
+                  onMouseEnter={() => setActivePoint(index)}
+                  className={cn(
+                    'flex items-start gap-3 border-b px-2 py-3.5 text-[0.95rem] transition-colors duration-300',
+                    active && 'bg-white/[0.04]',
+                  )}
+                >
+                  <span className="mt-0.5 font-geist-mono text-xs font-semibold text-brand">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <ShieldCheck
+                    className={cn(
+                      'mt-0.5 size-4 shrink-0 transition-transform duration-300',
+                      active
+                        ? 'scale-110 text-brand'
+                        : 'text-muted-foreground',
+                    )}
+                  />
+                  <span>{t(`landing.isolation.points.${point}`)}</span>
+                </li>
+              );
+            })}
           </ul>
           <Button
             asChild
             variant="outline"
-            className={cn('mt-10', secondaryAction)}
+            className="mt-10 border-white/25 bg-transparent text-white shadow-none hover:border-white hover:bg-white/10 hover:text-white"
           >
             <Link to="/security">
               {t('landing.isolation.learnMore')} <ArrowRight />
@@ -143,6 +185,7 @@ export function LandingPricing() {
     <FrameSection id="pricing">
       <div className="px-5 pt-20 pb-14 sm:px-8 lg:px-10 lg:pt-28 lg:pb-16">
         <SectionHeading
+          index="04"
           align="start"
           title={t('landing.pricing.title')}
           description={t('landing.pricing.description')}
@@ -211,29 +254,57 @@ export function LandingPricing() {
 
 export function LandingFaq() {
   const t = useT();
+  const [openItem, setOpenItem] = useState<(typeof faqItems)[number] | null>(
+    faqItems[0],
+  );
   return (
     <FrameSection id="faq">
       <div className="grid lg:grid-cols-12">
         <div className="px-5 pt-20 pb-10 sm:px-8 lg:col-span-5 lg:border-r lg:px-10 lg:py-28">
           <div className="lg:sticky lg:top-28">
-            <SectionHeading align="start" title={t('landing.faq.title')} />
+            <SectionHeading
+              index="05"
+              align="start"
+              title={t('landing.faq.title')}
+            />
           </div>
         </div>
         <div className="border-t lg:col-span-7 lg:border-t-0 lg:py-20">
-          {faqItems.map((item) => (
-            <details
-              key={item}
-              className="group border-b px-5 sm:px-8 lg:px-10 lg:first:border-t"
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-lg font-medium tracking-[-0.01em] transition-colors hover:text-brand focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                {t(`landing.faq.${item}.question`)}
-                <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-open:rotate-180" />
-              </summary>
-              <p className="max-w-2xl pb-6 leading-relaxed text-muted-foreground">
-                {t(`landing.faq.${item}.answer`)}
-              </p>
-            </details>
-          ))}
+          {faqItems.map((item) => {
+            const isOpen = openItem === item;
+            const panelId = `faq-panel-${item}`;
+            return (
+              <div
+                key={item}
+                className="border-b px-5 sm:px-8 lg:px-10 lg:first:border-t"
+              >
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={panelId}
+                  onClick={() => setOpenItem(isOpen ? null : item)}
+                  className="flex w-full items-center justify-between gap-6 py-6 text-left text-lg font-medium tracking-[-0.01em] transition-colors hover:text-brand focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span>{t(`landing.faq.${item}.question`)}</span>
+                  <Plus
+                    className={cn(
+                      'size-4 shrink-0 transition-transform duration-300',
+                      isOpen
+                        ? 'rotate-45 text-brand'
+                        : 'text-muted-foreground',
+                    )}
+                  />
+                </button>
+                <div id={panelId} data-open={isOpen} className="kh-faq-panel">
+                  <div className="overflow-hidden">
+                    <p className="max-w-2xl pb-6 leading-relaxed text-muted-foreground">
+                      {t(`landing.faq.${item}.answer`)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </FrameSection>
@@ -279,6 +350,7 @@ export function LandingCta() {
 
 export function LandingFooter() {
   const t = useT();
+  const [wordmarkRef, wordmarkInView] = useInView<SVGSVGElement>(0.2);
   const linkClass =
     'text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline';
   return (
@@ -342,9 +414,11 @@ export function LandingFooter() {
             {t('landing.footer.copyright', { year: new Date().getFullYear() })}
           </p>
           <svg
+            ref={wordmarkRef}
+            data-in-view={wordmarkInView}
             aria-hidden="true"
             viewBox="0 0 1000 150"
-            className="mt-6 block w-full fill-foreground/[0.07] select-none"
+            className="kh-wordmark mt-6 block w-full fill-foreground/[0.07] select-none"
           >
             <text
               x="0"

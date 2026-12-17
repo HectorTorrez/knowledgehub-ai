@@ -1,11 +1,13 @@
 import { cn } from '~/lib/utils';
 
 export function SectionHeading({
+  index,
   title,
   description,
   align = 'center',
   className,
 }: Readonly<{
+  index?: string;
   title: string;
   description?: string;
   align?: 'center' | 'start';
@@ -19,6 +21,11 @@ export function SectionHeading({
         className,
       )}
     >
+      {index && (
+        <p className="mb-3 font-geist-mono text-xs font-semibold tracking-[0.08em] text-brand">
+          ({index})
+        </p>
+      )}
       <h2 className="text-[2.25rem] leading-[1.02] font-semibold tracking-[-0.04em] text-balance sm:text-5xl lg:text-[3.5rem]">
         {title}
       </h2>

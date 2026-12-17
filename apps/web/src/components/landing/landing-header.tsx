@@ -20,15 +20,60 @@ import { useT } from '~/lib/i18n/hooks';
 import { cn } from '~/lib/utils';
 
 const sectionLinks = [
-  { href: '/#features', key: 'features' },
-  { href: '/#how-it-works', key: 'howItWorks' },
-  { href: '/#security', key: 'security' },
-  { href: '/#pricing', key: 'pricing' },
-  { href: '/#faq', key: 'faq' },
+  { href: '/#features', id: 'features', index: '01', key: 'features' },
+  { href: '/#how-it-works', id: 'how-it-works', index: '02', key: 'howItWorks' },
+  { href: '/#security', id: 'security', index: '03', key: 'security' },
+  { href: '/#pricing', id: 'pricing', index: '04', key: 'pricing' },
+  { href: '/#faq', id: 'faq', index: '05', key: 'faq' },
 ] as const;
+
+function useLandingScrollState() {
+  const [progress, setProgress] = useState(0);
+  const [activeSection, setActiveSection] = useState<string>('');
+
+  useEffect(() => {
+    let frameId = 0;
+
+    function update() {
+      frameId = 0;
+      const maxScroll = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+      setProgress(Math.min(1, Math.max(0, window.scrollY / maxScroll)));
+
+      let current = '';
+      for (const { id } of sectionLinks) {
+        const element = document.getElementById(id);
+        if (element && element.getBoundingClientRect().top <= 180) {
+          current = id;
+        }
+      }
+      setActiveSection(current);
+    }
+
+    function onScroll() {
+      if (!frameId) {
+        frameId = requestAnimationFrame(update);
+      }
+    }
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frameId) cancelAnimationFrame(frameId);
+    };
+  }, []);
+
+  return { progress, activeSection };
+}
 
 export function LandingHeader() {
   const t = useT();
+  const { progress, activeSection } = useLandingScrollState();
   return (
     <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur-md">
       <nav
@@ -39,15 +84,32 @@ export function LandingHeader() {
           <Brand compact className="whitespace-nowrap" />
         </Link>
         <div className="hidden items-center gap-6 text-sm lg:flex">
-          {sectionLinks.map(({ href, key }) => (
-            <a
-              key={key}
-              href={href}
-              className="py-2 text-muted-foreground underline-offset-[6px] transition-colors hover:text-foreground hover:underline"
-            >
-              {t(`landing.nav.${key}`)}
-            </a>
-          ))}
+          {sectionLinks.map(({ href, id, index, key }) => {
+            const active = activeSection === id;
+            return (
+              <a
+                key={key}
+                href={href}
+                aria-current={active ? 'location' : undefined}
+                className={cn(
+                  'relative flex items-center gap-1.5 py-2 transition-colors hover:text-foreground',
+                  active ? 'text-foreground' : 'text-muted-foreground',
+                )}
+              >
+                <span className="font-geist-mono text-[0.68rem] font-medium text-brand">
+                  {index}
+                </span>
+                <span>{t(`landing.nav.${key}`)}</span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'absolute inset-x-0 -bottom-px h-0.5 origin-left bg-brand transition-transform duration-300',
+                    active ? 'scale-x-100' : 'scale-x-0',
+                  )}
+                />
+              </a>
+            );
+          })}
         </div>
         <div className="flex items-center gap-1 sm:gap-2">
           <LanguageSwitcher />
@@ -64,6 +126,11 @@ export function LandingHeader() {
           <MobileMenu />
         </div>
       </nav>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-0 -bottom-px left-0 h-0.5 origin-left bg-brand transition-transform duration-75"
+        style={{ transform: `scaleX(${progress})` }}
+      />
     </header>
   );
 }

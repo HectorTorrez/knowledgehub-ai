@@ -68,10 +68,18 @@ export function LandingHero() {
   return (
     <section>
       <div className="relative mx-auto max-w-7xl border-x">
-        <div className="landing-rise px-5 pt-12 pb-10 sm:px-8 sm:pt-16 lg:px-10 lg:pt-20 lg:pb-14">
+        <div className="px-5 pt-12 pb-10 sm:px-8 sm:pt-16 lg:px-10 lg:pt-20 lg:pb-14">
           <h1 className="max-w-[20ch] text-[2.6rem] leading-[0.98] font-semibold tracking-[-0.04em] text-balance sm:text-6xl lg:text-[4.5rem]">
-            {t('landing.hero.titleLead')}{' '}
-            <span className="text-brand">{t('landing.hero.titleTail')}</span>
+            <span className="kh-mask-line">
+              <span className="kh-mask-inner [animation-delay:60ms]">
+                {t('landing.hero.titleLead')}
+              </span>
+            </span>
+            <span className="kh-mask-line">
+              <span className="kh-mask-inner text-brand [animation-delay:180ms]">
+                {t('landing.hero.titleTail')}
+              </span>
+            </span>
           </h1>
         </div>
 
