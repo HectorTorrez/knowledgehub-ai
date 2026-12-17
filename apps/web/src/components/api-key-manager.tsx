@@ -51,6 +51,7 @@ import {
   MCP_CLIENTS,
   buildMcpClientConfig,
   type McpClient,
+  type McpClientConfig,
 } from '~/lib/mcp-client-config';
 
 type ApiKeySummary = UserApiKeySummary;
@@ -70,11 +71,13 @@ export interface ApiKeyManagerProps {
 type ExpirationChoice = 'never' | '30' | '90' | '365';
 type CopyTarget = 'endpoint' | 'key' | 'config';
 
-const MCP_CLIENT_LABELS: Record<McpClient, string> = {
+const MCP_CLIENT_LABELS: Record<McpClient, string | null> = {
   'claude-code': 'Claude Code',
   cursor: 'Cursor',
   vscode: 'VS Code',
   'claude-desktop': 'Claude Desktop',
+  codex: 'Codex',
+  generic: null,
 };
 
 const COPY_TOAST_KEYS = {
@@ -254,6 +257,15 @@ export function ApiKeyManager({
   );
 }
 
+function describeLocation(
+  config: McpClientConfig,
+  t: ReturnType<typeof useT>,
+): string {
+  if (config.language === 'shell') return t('apiKeys.locationTerminal');
+  if (config.location === null) return t('apiKeys.locationGeneric');
+  return t('apiKeys.locationFile', { file: config.location });
+}
+
 function McpClientSetup({
   mcpEndpoint,
   apiKey,
@@ -291,7 +303,7 @@ function McpClientSetup({
       >
         {MCP_CLIENTS.map((item) => (
           <ToggleGroupItem key={item} value={item} className="px-3">
-            {MCP_CLIENT_LABELS[item]}
+            {MCP_CLIENT_LABELS[item] ?? t('apiKeys.clientOther')}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -299,9 +311,7 @@ function McpClientSetup({
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
-            {config.language === 'shell'
-              ? t('apiKeys.locationTerminal')
-              : t('apiKeys.locationFile', { file: config.location })}
+            {describeLocation(config, t)}
           </p>
           <Button
             type="button"

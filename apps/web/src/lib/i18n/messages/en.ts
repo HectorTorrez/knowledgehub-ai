@@ -789,6 +789,9 @@ export const en = {
     },
   },
   apiKeys: {
+    clientOther: 'Other',
+    locationGeneric:
+      'Most MCP clients accept this format. Add it to your client’s MCP configuration:',
     personalTitle: 'Personal MCP',
     personalDescription:
       'One key for every organization you belong to. It reads only what you can already see, and loses access to an organization as soon as you leave it.',

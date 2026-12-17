@@ -3,6 +3,8 @@ export const MCP_CLIENTS = [
   'cursor',
   'vscode',
   'claude-desktop',
+  'codex',
+  'generic',
 ] as const;
 
 export type McpClient = (typeof MCP_CLIENTS)[number];
@@ -12,8 +14,8 @@ export const API_KEY_PLACEHOLDER = '<YOUR_API_KEY>';
 
 export interface McpClientConfig {
   snippet: string;
-  location: string;
-  language: 'shell' | 'json';
+  location: string | null;
+  language: 'shell' | 'json' | 'toml';
 }
 
 function json(value: unknown): string {
@@ -77,6 +79,30 @@ export function buildMcpClientConfig(
                 'Authorization:${AUTH_HEADER}',
               ],
               env: { AUTH_HEADER: authorization },
+            },
+          },
+        }),
+      };
+    case 'codex':
+      return {
+        language: 'toml',
+        location: '~/.codex/config.toml',
+        snippet: [
+          `[mcp_servers.${MCP_SERVER_NAME}]`,
+          `url = ${JSON.stringify(endpoint)}`,
+          `http_headers = { Authorization = ${JSON.stringify(authorization)} }`,
+        ].join('\n'),
+      };
+    case 'generic':
+      return {
+        language: 'json',
+        location: null,
+        snippet: json({
+          mcpServers: {
+            [MCP_SERVER_NAME]: {
+              type: 'http',
+              url: endpoint,
+              headers: { Authorization: authorization },
             },
           },
         }),

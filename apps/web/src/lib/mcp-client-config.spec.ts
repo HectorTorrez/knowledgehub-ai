@@ -57,3 +57,17 @@ describe('buildMcpClientConfig', () => {
     expect(server.env.AUTH_HEADER).toBe(`Bearer ${key}`);
   });
 });
+
+describe('Codex configuration', () => {
+  it('writes a TOML table with the endpoint and authorization header', () => {
+    const config = buildMcpClientConfig('codex', endpoint, key);
+    expect(config.language).toBe('toml');
+    expect(config.snippet).toBe(
+      [
+        '[mcp_servers.knowledgehub]',
+        `url = "${endpoint}"`,
+        `http_headers = { Authorization = "Bearer ${key}" }`,
+      ].join('\n'),
+    );
+  });
+});

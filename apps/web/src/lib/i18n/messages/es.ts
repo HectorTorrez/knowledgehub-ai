@@ -804,6 +804,9 @@ export const es: Messages = {
     },
   },
   apiKeys: {
+    clientOther: 'Otro',
+    locationGeneric:
+      'La mayoría de los clientes MCP aceptan este formato. Agrégalo a la configuración MCP de tu cliente:',
     personalTitle: 'MCP personal',
     personalDescription:
       'Una sola clave para todas las organizaciones a las que perteneces. Solo lee lo que ya puedes ver y pierde el acceso a una organización en cuanto sales de ella.',
