@@ -317,7 +317,7 @@ function CreateApiKeyForm({
       className="flex flex-col gap-3 sm:flex-row sm:items-end"
       noValidate
     >
-      <div className="flex-1 space-y-2">
+      <div className="flex flex-1 flex-col gap-2">
         <Label htmlFor="api-key-name">{t('apiKeys.nameLabel')}</Label>
         <Input
           id="api-key-name"
@@ -327,7 +327,7 @@ function CreateApiKeyForm({
           maxLength={80}
         />
       </div>
-      <div className="w-full space-y-2 sm:w-40">
+      <div className="flex w-full flex-col gap-2 sm:w-40">
         <Label htmlFor="api-key-expiration">
           {t('apiKeys.expirationLabel')}
         </Label>
@@ -337,7 +337,7 @@ function CreateApiKeyForm({
             onExpirationChange(value as ExpirationChoice)
           }
         >
-          <SelectTrigger id="api-key-expiration">
+          <SelectTrigger id="api-key-expiration" className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
