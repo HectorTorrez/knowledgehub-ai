@@ -4,6 +4,21 @@ import { useLocale, useT } from '~/lib/i18n/hooks';
 
 const steps = ['uploading', 'queued', 'processing', 'ready'] as const;
 
+const retryTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatRetryTime(locale: string, iso: string): string {
+  let formatter = retryTimeFormatters.get(locale);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'UTC',
+    });
+    retryTimeFormatters.set(locale, formatter);
+  }
+  return formatter.format(new Date(iso));
+}
+
 function stageIndex(document: DocumentSummary): number {
   switch (document.processingStage) {
     case 'UPLOADING':
@@ -76,10 +91,7 @@ export function DocumentProgress({
           {t('progress.retrying', {
             attempt: retry.attempt + 1,
             max: retry.maxAttempts,
-            time: new Date(retry.nextRetryAt).toLocaleTimeString(locale, {
-              hour: '2-digit',
-              minute: '2-digit',
-            }),
+            time: formatRetryTime(locale, retry.nextRetryAt),
           })}
         </p>
       ) : null}

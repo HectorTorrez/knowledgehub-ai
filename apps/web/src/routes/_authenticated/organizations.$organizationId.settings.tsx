@@ -1,14 +1,13 @@
-import { usageProgress } from '~/lib/usage';
+import type { OrganizationRole } from '@knowledgehub/shared-types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { LogOut, Settings, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { OrganizationActivity } from '~/components/organization-activity';
 import { OrganizationApiKeys } from '~/components/organization-api-keys';
 import { OrganizationMembers } from '~/components/organization-members';
-import { RouteError } from '~/components/route-states';
 import { PageHeader } from '~/components/page-header';
-import { Button, buttonVariants } from '~/components/ui/button';
+import { RouteError } from '~/components/route-states';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,6 +18,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '~/components/ui/alert-dialog';
+import { Button } from '~/components/ui/button';
+import { buttonVariants } from '~/components/ui/button-variants';
 import {
   Card,
   CardContent,
@@ -38,6 +39,7 @@ import { formatDateTime, formatRole } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
 import { createTranslator } from '~/lib/i18n/translate';
 import { pageHead } from '~/lib/seo';
+import { usageProgress } from '~/lib/usage';
 import { organizationNameSchema } from '~/lib/validation';
 
 export const Route = createFileRoute(
@@ -55,15 +57,7 @@ export const Route = createFileRoute(
 
 function OrganizationSettingsPage() {
   const t = useT();
-  const locale = useLocale();
   const { organizationId } = Route.useParams();
-  const client = useQueryClient();
-  const navigate = useNavigate();
-  const { toast } = useToast();
-  const reportError = useReportError();
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [leaveOpen, setLeaveOpen] = useState(false);
-  const [name, setName] = useState<string | null>(null);
 
   const organization = useQuery({
     queryKey: queryKeys.organizations.detail(organizationId),
@@ -71,21 +65,88 @@ function OrganizationSettingsPage() {
   });
   useQueryErrorToast(organization.error, () => void organization.refetch());
 
-  const canDeleteOrganization =
-    organization.data?.organization.capabilities.includes(
-      'organization.delete',
-    ) ?? false;
-  const canManage =
-    organization.data?.organization.capabilities.includes(
-      'organization.manage',
-    ) ?? false;
-  const usage = useQuery({
-    queryKey: ['organizations', organizationId, 'usage'],
-    queryFn: () => organizationsApi.usage(organizationId),
-    enabled: canManage,
-  });
-  useQueryErrorToast(usage.error, () => void usage.refetch());
-  const currentName = organization.data?.organization.name ?? '';
+  if (organization.isPending) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+        <Skeleton className="h-64 w-full rounded-xl" />
+      </div>
+    );
+  }
+
+  if (organization.isError) {
+    return (
+      <RouteError
+        title={t('orgSettings.loadError')}
+        onRetry={() => void organization.refetch()}
+      />
+    );
+  }
+
+  const org = organization.data.organization;
+  const canDeleteOrganization = org.capabilities.includes(
+    'organization.delete',
+  );
+  const canManage = org.capabilities.includes('organization.manage');
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={t('orgSettings.title')}
+        description={t('orgSettings.description')}
+      />
+
+      <OrganizationDetailsCard
+        organizationId={organizationId}
+        currentName={org.name}
+        role={org.role}
+        canManage={canManage}
+      />
+
+      <OrganizationMembers organizationId={organizationId} />
+
+      {canManage ? (
+        <OrganizationApiKeys
+          key={organizationId}
+          organizationId={organizationId}
+        />
+      ) : null}
+
+      {canManage ? (
+        <OrganizationUsagePlanCard organizationId={organizationId} />
+      ) : null}
+
+      {canManage ? (
+        <OrganizationActivity organizationId={organizationId} />
+      ) : null}
+
+      <OrganizationDangerZoneCard
+        organizationId={organizationId}
+        organizationName={org.name}
+        canDeleteOrganization={canDeleteOrganization}
+      />
+    </div>
+  );
+}
+
+function OrganizationDetailsCard({
+  organizationId,
+  currentName,
+  role,
+  canManage,
+}: Readonly<{
+  organizationId: string;
+  currentName: string;
+  role: OrganizationRole;
+  canManage: boolean;
+}>) {
+  const t = useT();
+  const client = useQueryClient();
+  const { toast } = useToast();
+  const reportError = useReportError();
+  const [name, setName] = useState<string | null>(null);
+
   const nameDraft = name ?? currentName;
   const dirty = name !== null && name !== currentName;
 
@@ -111,6 +172,174 @@ function OrganizationSettingsPage() {
     onError: (error) => reportError(error),
   });
 
+  async function handleRename(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const result = organizationNameSchema(t).safeParse({ name: nameDraft });
+
+    if (!result.success) {
+      reportError(
+        new Error(
+          result.error.issues[0]?.message ?? t('validation.invalidInput'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      await rename.mutateAsync(result.data.name);
+    } catch {
+      return;
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Settings className="size-4 text-muted-foreground" />
+          {t('orgSettings.details')}
+        </CardTitle>
+        <CardDescription>
+          {canManage
+            ? t('orgSettings.renameHintManage')
+            : t('orgSettings.renameHintMember', {
+                role: formatRole(role, t),
+              })}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {canManage ? (
+          <form
+            onSubmit={handleRename}
+            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+            noValidate
+          >
+            <div className="flex-1 space-y-2">
+              <Label htmlFor="organization-name-setting">
+                {t('orgs.nameLabel')}
+              </Label>
+              <Input
+                id="organization-name-setting"
+                value={nameDraft}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={
+                !dirty || rename.isPending || nameDraft.trim().length === 0
+              }
+            >
+              {rename.isPending ? t('orgSettings.saving') : t('common.save')}
+            </Button>
+          </form>
+        ) : (
+          <p className="text-sm">{currentName}</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function OrganizationUsagePlanCard({
+  organizationId,
+}: Readonly<{ organizationId: string }>) {
+  const t = useT();
+  const locale = useLocale();
+  const usage = useQuery({
+    queryKey: ['organizations', organizationId, 'usage'],
+    queryFn: () => organizationsApi.usage(organizationId),
+  });
+  useQueryErrorToast(usage.error, () => void usage.refetch());
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('orgSettings.usagePlan')}</CardTitle>
+        <CardDescription>
+          {t('orgSettings.currentPlan', {
+            plan: t('orgSettings.planFree'),
+          })}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {usage.data ? (
+          <div className="space-y-4">
+            {(
+              [
+                [t('orgSettings.dailyAnswers'), usage.data.usage.answers],
+                [t('nav.documents'), usage.data.usage.documents],
+                [t('orgSettings.storage'), usage.data.usage.storageBytes],
+                [t('orgSettings.members'), usage.data.usage.members],
+              ] as const
+            ).map(([label, counter]) => {
+              const progress = usageProgress(counter.used, counter.limit);
+              return (
+                <div key={label} className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span>{label}</span>
+                    <span>
+                      {counter.used.toLocaleString(locale)} /{' '}
+                      {counter.limit?.toLocaleString(locale) ??
+                        t('orgSettings.unlimited')}
+                    </span>
+                  </div>
+                  <Progress
+                    aria-label={label}
+                    value={progress.value}
+                    indicatorClassName={
+                      progress.tone === 'destructive'
+                        ? 'bg-destructive'
+                        : progress.tone === 'warning'
+                          ? 'bg-amber-500'
+                          : undefined
+                    }
+                  />
+                </div>
+              );
+            })}
+            <p className="text-sm text-muted-foreground">
+              {t('orgSettings.resetsAt', {
+                date: formatDateTime(usage.data.usage.answers.resetsAt, locale),
+              })}
+            </p>
+          </div>
+        ) : usage.isPending ? (
+          <Skeleton className="h-16 w-full" />
+        ) : usage.isError ? (
+          <RouteError
+            title={t('orgSettings.usageLoadError')}
+            onRetry={() => void usage.refetch()}
+          />
+        ) : null}
+        <Button asChild variant="outline">
+          <Link to="/" hash="pricing">
+            {t('orgSettings.upgrade')}
+          </Link>
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+function OrganizationDangerZoneCard({
+  organizationId,
+  organizationName,
+  canDeleteOrganization,
+}: Readonly<{
+  organizationId: string;
+  organizationName: string;
+  canDeleteOrganization: boolean;
+}>) {
+  const t = useT();
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const reportError = useReportError();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+
   const leave = useMutation({
     mutationFn: () => organizationsApi.leave(organizationId),
     onSuccess: async () => {
@@ -135,182 +364,8 @@ function OrganizationSettingsPage() {
     onError: (error) => reportError(error),
   });
 
-  async function handleRename(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const result = organizationNameSchema(t).safeParse({ name: nameDraft });
-
-    if (!result.success) {
-      reportError(
-        new Error(
-          result.error.issues[0]?.message ?? t('validation.invalidInput'),
-        ),
-      );
-      return;
-    }
-
-    try {
-      await rename.mutateAsync(result.data.name);
-    } catch {
-      return;
-    }
-  }
-
-  if (organization.isPending) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-4 w-80 max-w-full" />
-        <Skeleton className="h-64 w-full rounded-xl" />
-      </div>
-    );
-  }
-
-  if (organization.isError) {
-    return (
-      <RouteError
-        title={t('orgSettings.loadError')}
-        onRetry={() => void organization.refetch()}
-      />
-    );
-  }
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={t('orgSettings.title')}
-        description={t('orgSettings.description')}
-      />
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Settings className="size-4 text-muted-foreground" />
-            {t('orgSettings.details')}
-          </CardTitle>
-          <CardDescription>
-            {canManage
-              ? t('orgSettings.renameHintManage')
-              : t('orgSettings.renameHintMember', {
-                  role: formatRole(organization.data.organization.role, t),
-                })}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {canManage ? (
-            <form
-              onSubmit={handleRename}
-              className="flex flex-col gap-3 sm:flex-row sm:items-end"
-              noValidate
-            >
-              <div className="flex-1 space-y-2">
-                <Label htmlFor="organization-name-setting">
-                  {t('orgs.nameLabel')}
-                </Label>
-                <Input
-                  id="organization-name-setting"
-                  value={nameDraft}
-                  onChange={(event) => setName(event.target.value)}
-                />
-              </div>
-              <Button
-                type="submit"
-                disabled={
-                  !dirty || rename.isPending || nameDraft.trim().length === 0
-                }
-              >
-                {rename.isPending ? t('orgSettings.saving') : t('common.save')}
-              </Button>
-            </form>
-          ) : (
-            <p className="text-sm">{organization.data.organization.name}</p>
-          )}
-        </CardContent>
-      </Card>
-
-      <OrganizationMembers organizationId={organizationId} />
-
-      {canManage ? (
-        <OrganizationApiKeys
-          key={organizationId}
-          organizationId={organizationId}
-        />
-      ) : null}
-
-      {canManage ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('orgSettings.usagePlan')}</CardTitle>
-            <CardDescription>
-              {t('orgSettings.currentPlan', {
-                plan: t('orgSettings.planFree'),
-              })}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {usage.data ? (
-              <div className="space-y-4">
-                {(
-                  [
-                    [t('orgSettings.dailyAnswers'), usage.data.usage.answers],
-                    [t('nav.documents'), usage.data.usage.documents],
-                    [t('orgSettings.storage'), usage.data.usage.storageBytes],
-                    [t('orgSettings.members'), usage.data.usage.members],
-                  ] as const
-                ).map(([label, counter]) => {
-                  const progress = usageProgress(counter.used, counter.limit);
-                  return (
-                    <div key={label} className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span>{label}</span>
-                        <span>
-                          {counter.used.toLocaleString(locale)} /{' '}
-                          {counter.limit?.toLocaleString(locale) ??
-                            t('orgSettings.unlimited')}
-                        </span>
-                      </div>
-                      <Progress
-                        aria-label={label}
-                        value={progress.value}
-                        indicatorClassName={
-                          progress.tone === 'destructive'
-                            ? 'bg-destructive'
-                            : progress.tone === 'warning'
-                              ? 'bg-amber-500'
-                              : undefined
-                        }
-                      />
-                    </div>
-                  );
-                })}
-                <p className="text-sm text-muted-foreground">
-                  {t('orgSettings.resetsAt', {
-                    date: formatDateTime(
-                      usage.data.usage.answers.resetsAt,
-                      locale,
-                    ),
-                  })}
-                </p>
-              </div>
-            ) : usage.isPending ? (
-              <Skeleton className="h-16 w-full" />
-            ) : usage.isError ? (
-              <RouteError
-                title={t('orgSettings.usageLoadError')}
-                onRetry={() => void usage.refetch()}
-              />
-            ) : null}
-            <Button asChild variant="outline">
-              <a href="/#pricing">{t('orgSettings.upgrade')}</a>
-            </Button>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {canManage ? (
-        <OrganizationActivity organizationId={organizationId} />
-      ) : null}
-
+    <>
       <Card className="border-destructive/40">
         <CardHeader>
           <CardTitle>{t('orgSettings.dangerZone')}</CardTitle>
@@ -359,7 +414,7 @@ function OrganizationSettingsPage() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {t('orgSettings.leaveDialogDescription', {
-                name: organization.data.organization.name,
+                name: organizationName,
               })}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -369,7 +424,7 @@ function OrganizationSettingsPage() {
               disabled={leave.isPending}
               onClick={(event) => {
                 event.preventDefault();
-                void leave.mutateAsync();
+                leave.mutate();
               }}
             >
               {leave.isPending
@@ -388,7 +443,7 @@ function OrganizationSettingsPage() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {t('orgSettings.deleteDialogDescription', {
-                name: organization.data.organization.name,
+                name: organizationName,
               })}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -399,7 +454,7 @@ function OrganizationSettingsPage() {
               disabled={remove.isPending}
               onClick={(event) => {
                 event.preventDefault();
-                void remove.mutateAsync();
+                remove.mutate();
               }}
             >
               {remove.isPending
@@ -409,6 +464,6 @@ function OrganizationSettingsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

@@ -1,5 +1,11 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 import {
   Dialog,
   DialogContent,
@@ -38,6 +44,13 @@ const ASK_ROWS: ShortcutRow[] = [
   { keys: [['Esc']], label: 'shortcuts.items.cancelEdit' },
 ];
 
+const CTRL_K = ['Ctrl', 'K'];
+const CMD_K = ['⌘', 'K'];
+const noopSubscribe = () => () => {};
+const getServerPaletteKeys = () => CTRL_K;
+const getClientPaletteKeys = () =>
+  shortcutLabel(navigator.platform) === '⌘K' ? CMD_K : CTRL_K;
+
 export function KeyboardShortcuts({
   organizationId,
   canViewInsights,
@@ -52,13 +65,12 @@ export function KeyboardShortcuts({
   const t = useT();
   const navigate = useNavigate();
   const chordStartedAt = useRef<number | null>(null);
-  const [paletteKeys, setPaletteKeys] = useState(['Ctrl', 'K']);
-
-  useEffect(() => {
-    setPaletteKeys(
-      shortcutLabel(navigator.platform) === '⌘K' ? ['⌘', 'K'] : ['Ctrl', 'K'],
-    );
-  }, []);
+  const paletteKeys = useSyncExternalStore(
+    noopSubscribe,
+    getClientPaletteKeys,
+    getServerPaletteKeys,
+  );
+  const handleOpenChange = useEffectEvent(onOpenChange);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -76,7 +88,7 @@ export function KeyboardShortcuts({
       switch (action.type) {
         case 'help':
           event.preventDefault();
-          onOpenChange(true);
+          handleOpenChange(true);
           return;
         case 'chord':
           chordStartedAt.current = event.timeStamp;
@@ -89,7 +101,7 @@ export function KeyboardShortcuts({
             return;
           }
           event.preventDefault();
-          onOpenChange(false);
+          handleOpenChange(false);
           void navigate({ to: action.to, params: { organizationId } });
           return;
         case 'none':
@@ -99,7 +111,7 @@ export function KeyboardShortcuts({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [canViewInsights, navigate, onOpenChange, organizationId]);
+  }, [canViewInsights, navigate, organizationId]);
 
   const generalRows: ShortcutRow[] = [
     { keys: [paletteKeys], label: 'shortcuts.items.palette' },

@@ -21,6 +21,12 @@ import { createTranslator } from '~/lib/i18n/translate';
 import { pageHead } from '~/lib/seo';
 
 export const Route = createFileRoute('/_authenticated/invitations/accept')({
+  validateSearch: (search: Record<string, unknown>): { token?: string } => ({
+    token:
+      typeof search.token === 'string' && search.token.trim().length > 0
+        ? search.token
+        : undefined,
+  }),
   head: ({ match }) => {
     const t = createTranslator(match.context.locale);
     return pageHead({
@@ -29,12 +35,6 @@ export const Route = createFileRoute('/_authenticated/invitations/accept')({
       path: '/invitations/accept',
     });
   },
-  validateSearch: (search: Record<string, unknown>): { token?: string } => ({
-    token:
-      typeof search.token === 'string' && search.token.trim().length > 0
-        ? search.token
-        : undefined,
-  }),
   component: AcceptInvitationPage,
 });
 

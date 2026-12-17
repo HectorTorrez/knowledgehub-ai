@@ -10,7 +10,8 @@ import {
   getDefaultClassNames,
   type DayButton,
 } from 'react-day-picker';
-import { Button, buttonVariants } from '~/components/ui/button';
+import { Button } from '~/components/ui/button';
+import { buttonVariants } from '~/components/ui/button-variants';
 import { dateFnsLocale } from '~/lib/i18n/date-locale';
 import { useLocale } from '~/lib/i18n/hooks';
 import { cn } from '~/lib/utils';
@@ -184,7 +185,6 @@ function CalendarDayButton({
   ...props
 }: React.ComponentProps<typeof DayButton>) {
   const defaultClassNames = getDefaultClassNames();
-  const locale = useLocale();
   const ref = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -198,7 +198,7 @@ function CalendarDayButton({
       ref={ref}
       variant="ghost"
       size="icon"
-      data-day={day.date.toLocaleDateString(locale)}
+      data-day={day.date.toISOString().slice(0, 10)}
       data-selected-single={
         modifiers.selected &&
         !modifiers.range_start &&

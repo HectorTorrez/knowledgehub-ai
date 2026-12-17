@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
@@ -34,6 +35,31 @@ async function bootstrap() {
   app.set('trust proxy', resolveTrustProxy(config.get<string>('TRUST_PROXY')));
 
   app.use(helmet());
+  app.use(
+    compression({
+      threshold: 1024,
+      filter: (request: Request, response: Response) => {
+        if (request.headers['x-no-compression']) {
+          return false;
+        }
+        const accept = request.headers.accept ?? '';
+        if (accept.includes('text/event-stream')) {
+          return false;
+        }
+        const contentType = String(
+          response.getHeader('Content-Type') ?? '',
+        ).toLowerCase();
+        if (
+          contentType.includes('application/x-ndjson') ||
+          contentType.includes('text/event-stream') ||
+          response.getHeader('X-Accel-Buffering') === 'no'
+        ) {
+          return false;
+        }
+        return compression.filter(request, response);
+      },
+    }),
+  );
   app.use((_request: Request, response: Response, next: NextFunction) => {
     response.setHeader('Cache-Control', 'no-store');
     next();

@@ -227,12 +227,13 @@ function InsightsStatRow({
 }>) {
   const count = useCountUp(target, active);
   return (
-    <div>
-      <div className="flex items-baseline justify-between">
-        <dt className="text-muted-foreground">{label}</dt>
-        <dd className="font-geist-mono font-semibold tabular-nums">{count}</dd>
-      </div>
-      <span className="mt-1.5 block h-0.5 bg-border">
+    <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-2">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-geist-mono font-semibold tabular-nums">{count}</dd>
+      <dd
+        className="col-span-2 mt-1.5 block h-0.5 bg-border"
+        aria-hidden="true"
+      >
         <span
           className={cn('block h-full bg-brand', active && 'kh-grow')}
           style={{
@@ -240,7 +241,7 @@ function InsightsStatRow({
             animationDelay: `${delayMs}ms`,
           }}
         />
-      </span>
+      </dd>
     </div>
   );
 }
@@ -275,9 +276,9 @@ function InsightsVisual() {
 function RolesVisual() {
   const t = useT();
   const people = ['DO', 'MR', 'JL', 'SK'] as const;
-  const [assigned, setAssigned] = useState<
-    readonly (typeof ROLES)[number][]
-  >(() => [...ROLES]);
+  const [assigned, setAssigned] = useState<readonly (typeof ROLES)[number][]>(
+    () => [...ROLES],
+  );
 
   function cycleRole(index: number) {
     setAssigned((current) =>
@@ -298,7 +299,7 @@ function RolesVisual() {
             <button
               type="button"
               onClick={() => cycleRole(index)}
-              className="group/row flex w-full items-center gap-2.5 rounded-lg border bg-background px-3 py-2 text-left transition-all duration-200 hover:translate-x-0.5 hover:border-brand/60"
+              className="group/row flex w-full items-center gap-2.5 rounded-lg border bg-background px-3 py-2 text-left transition-[transform,border-color,background-color,color] duration-200 hover:translate-x-0.5 hover:border-brand/60"
             >
               <span className="flex size-6 items-center justify-center border bg-muted font-geist-mono text-[0.62rem] font-semibold">
                 {initials}

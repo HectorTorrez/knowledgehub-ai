@@ -1,4 +1,3 @@
-import { useMutation } from '@tanstack/react-query';
 import { createFileRoute, Link, useHydrated } from '@tanstack/react-router';
 import { MailCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -42,13 +41,11 @@ function ForgotPasswordPage() {
   const reportError = useReportError();
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const requestReset = useMutation({
-    mutationFn: (address: string) =>
-      accountApi.requestPasswordReset({ email: address, locale }),
-  });
+  const [isPending, setIsPending] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isPending) return;
 
     const result = forgotPasswordFormSchema(t).safeParse({ email });
 
@@ -61,11 +58,17 @@ function ForgotPasswordPage() {
       return;
     }
 
+    setIsPending(true);
     try {
-      await requestReset.mutateAsync(result.data.email);
+      await accountApi.requestPasswordReset({
+        email: result.data.email,
+        locale,
+      });
     } catch (error) {
       reportError(error);
       return;
+    } finally {
+      setIsPending(false);
     }
 
     setSentTo(result.data.email);
@@ -106,9 +109,9 @@ function ForgotPasswordPage() {
                 <Button
                   type="submit"
                   className="w-full"
-                  disabled={!isHydrated || requestReset.isPending}
+                  disabled={!isHydrated || isPending}
                 >
-                  {requestReset.isPending
+                  {isPending
                     ? t('forgotPassword.submitting')
                     : t('forgotPassword.submit')}
                 </Button>

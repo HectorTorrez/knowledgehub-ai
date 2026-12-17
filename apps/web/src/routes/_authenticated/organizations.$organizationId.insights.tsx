@@ -188,8 +188,11 @@ function InsightsPage() {
                 />
               ) : (
                 <ul className="divide-y">
-                  {insights.data.negativeFeedback.map((item, index) => (
-                    <li className="py-3" key={`${item.answerId}-${index}`}>
+                  {insights.data.negativeFeedback.map((item) => (
+                    <li
+                      className="py-3"
+                      key={`${item.answerId}-${item.createdAt}`}
+                    >
                       <p>{item.question}</p>
                       <CreateKnowledgeGap
                         organizationId={organizationId}

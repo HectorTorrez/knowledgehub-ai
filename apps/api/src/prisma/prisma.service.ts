@@ -20,6 +20,7 @@ const tenantModels = new Set([
   'TenantUsage',
   'OrganizationInvitation',
   'OrganizationActivity',
+  'OrganizationApiKey',
 ]);
 const guardedOperations = new Set([
   'findMany',
@@ -40,6 +41,9 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
     super({
       adapter: new PrismaPg({
         connectionString: config.getOrThrow<string>('DATABASE_URL'),
+        max: 20,
+        idleTimeoutMillis: 30_000,
+        connectionTimeoutMillis: 5_000,
       }),
     });
     this.unscoped = this;

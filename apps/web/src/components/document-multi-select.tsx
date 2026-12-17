@@ -97,31 +97,34 @@ export function DocumentMultiSelect({
             <CommandList>
               <CommandEmpty>{t('multiSelect.noMatches')}</CommandEmpty>
               <CommandGroup>
-                {documents.map((document) => {
-                  const selected = selectedIds.includes(document.id);
-                  return (
-                    <CommandItem
-                      key={document.id}
-                      value={document.id}
-                      keywords={[document.title]}
-                      data-checked={selected}
-                      disabled={!selected && atLimit}
-                      onSelect={() => toggle(document.id)}
-                    >
-                      <span
-                        aria-hidden
-                        className={cn(
-                          'flex size-4 shrink-0 items-center justify-center rounded-sm border border-input',
-                          selected &&
-                            'border-primary bg-primary text-primary-foreground',
-                        )}
+                {(() => {
+                  const selectedSet = new Set(selectedIds);
+                  return documents.map((document) => {
+                    const selected = selectedSet.has(document.id);
+                    return (
+                      <CommandItem
+                        key={document.id}
+                        value={document.id}
+                        keywords={[document.title]}
+                        data-checked={selected}
+                        disabled={!selected && atLimit}
+                        onSelect={() => toggle(document.id)}
                       >
-                        {selected ? <CheckIcon className="size-3" /> : null}
-                      </span>
-                      <span className="truncate">{document.title}</span>
-                    </CommandItem>
-                  );
-                })}
+                        <span
+                          aria-hidden
+                          className={cn(
+                            'flex size-4 shrink-0 items-center justify-center rounded-sm border border-input',
+                            selected &&
+                              'border-primary bg-primary text-primary-foreground',
+                          )}
+                        >
+                          {selected ? <CheckIcon className="size-3" /> : null}
+                        </span>
+                        <span className="truncate">{document.title}</span>
+                      </CommandItem>
+                    );
+                  });
+                })()}
               </CommandGroup>
             </CommandList>
           </Command>

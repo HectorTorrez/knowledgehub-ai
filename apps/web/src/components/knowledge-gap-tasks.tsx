@@ -103,9 +103,14 @@ function KnowledgeGapEditor({
   const t = useT();
   const client = useQueryClient();
   const reportError = useReportError();
-  const [status, setStatus] = useState(task.status);
-  const [assigneeId, setAssigneeId] = useState(task.assigneeId ?? '');
-  const [documentId, setDocumentId] = useState(task.documentId ?? '');
+  const [draft, setDraft] = useState<{
+    status?: KnowledgeGapTask['status'];
+    assigneeId?: string;
+    documentId?: string;
+  }>({});
+  const status = draft.status ?? task.status;
+  const assigneeId = draft.assigneeId ?? task.assigneeId ?? '';
+  const documentId = draft.documentId ?? task.documentId ?? '';
   const members = useQuery({
     queryKey: ['members', organizationId],
     queryFn: () => organizationsApi.members(organizationId),
@@ -150,7 +155,10 @@ function KnowledgeGapEditor({
             className={selectClass}
             value={status}
             onChange={(event) =>
-              setStatus(event.target.value as KnowledgeGapTask['status'])
+              setDraft((current) => ({
+                ...current,
+                status: event.target.value as KnowledgeGapTask['status'],
+              }))
             }
           >
             <option value="OPEN">{t('knowledgeGaps.open')}</option>
@@ -166,7 +174,12 @@ function KnowledgeGapEditor({
             id={`${task.id}-assignee`}
             className={selectClass}
             value={assigneeId}
-            onChange={(event) => setAssigneeId(event.target.value)}
+            onChange={(event) =>
+              setDraft((current) => ({
+                ...current,
+                assigneeId: event.target.value,
+              }))
+            }
           >
             <option value="">{t('knowledgeGaps.unassigned')}</option>
             {members.data?.members.map((member) => (
@@ -185,7 +198,12 @@ function KnowledgeGapEditor({
             className={selectClass}
             value={documentId}
             required={status === 'RESOLVED'}
-            onChange={(event) => setDocumentId(event.target.value)}
+            onChange={(event) =>
+              setDraft((current) => ({
+                ...current,
+                documentId: event.target.value,
+              }))
+            }
           >
             <option value="">{t('knowledgeGaps.noDocument')}</option>
             {documents.data?.documents.map((document) => (

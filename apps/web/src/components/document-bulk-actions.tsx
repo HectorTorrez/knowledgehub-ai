@@ -2,7 +2,8 @@ import type { DocumentSummary } from '@knowledgehub/shared-types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FolderPlus, Trash2, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
-import { Button, buttonVariants } from '~/components/ui/button';
+import { Button } from '~/components/ui/button';
+import { buttonVariants } from '~/components/ui/button-variants';
 import {
   AlertDialog,
   AlertDialogAction,

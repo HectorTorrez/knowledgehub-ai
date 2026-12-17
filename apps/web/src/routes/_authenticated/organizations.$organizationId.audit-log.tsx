@@ -23,6 +23,7 @@ import { organizationsApi } from '~/lib/api/organizations';
 import { queryKeys } from '~/lib/api/query-keys';
 import { activityActionLabel, formatActivity } from '~/lib/activity-format';
 import { auditCsv } from '~/lib/audit-csv';
+import { formatDateTime } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
 
 export const Route = createFileRoute(
@@ -236,7 +237,7 @@ function AuditLogPage() {
               {rows.map((row) => (
                 <tr className="border-t" key={row.id}>
                   <td className="p-3">
-                    {new Date(row.createdAt).toLocaleString(locale)}
+                    {formatDateTime(row.createdAt, locale)}
                   </td>
                   <td className="p-3">
                     {row.actor

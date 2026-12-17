@@ -100,6 +100,23 @@ const sections = [
   },
 ] as const;
 
+type Section = (typeof sections)[number];
+
+function findCurrentSection(
+  pathname: string,
+  organizationId?: string,
+): Section | undefined {
+  return sections.find(
+    (section) =>
+      pathname ===
+        `/organizations/${organizationId}${section.to.split('$organizationId')[1]}` ||
+      (section.to !== '/organizations/$organizationId' &&
+        pathname.startsWith(
+          `/organizations/${organizationId}${section.to.split('$organizationId')[1]}/`,
+        )),
+  );
+}
+
 export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <SidebarProvider>
@@ -134,24 +151,22 @@ function ShellContent({ children }: Readonly<{ children: ReactNode }>) {
   });
   useQueryErrorToast(organizations.error, () => void organizations.refetch());
   useWebMcpTools();
+
   const user =
     session.data?.status === 'authenticated' ? session.data.user : undefined;
-  const active = organizations.data?.organizations.find(
-    (org) => org.id === organizationId,
+  const orgList = organizations.data?.organizations ?? [];
+  const active = orgList.find((org) => org.id === organizationId);
+  const currentSection = findCurrentSection(pathname, organizationId);
+  const capabilities = new Set<string>(
+    organization.data?.organization.capabilities ?? [],
   );
-  const currentSection = sections.find(
-    (section) =>
-      pathname ===
-        `/organizations/${organizationId}${section.to.split('$organizationId')[1]}` ||
-      (section.to !== '/organizations/$organizationId' &&
-        pathname.startsWith(
-          `/organizations/${organizationId}${section.to.split('$organizationId')[1]}/`,
-        )),
-  );
+  const canViewInsights = capabilities.has('insights.view');
+
   useEffect(() => {
     if (session.data?.status === 'unauthenticated')
       void navigate({ to: session.data.redirectTo ?? '/login' });
   }, [session.data, navigate]);
+
   async function handleSignOut() {
     try {
       await signOut.mutateAsync();
@@ -162,6 +177,7 @@ function ShellContent({ children }: Readonly<{ children: ReactNode }>) {
     toast({ variant: 'success', title: t('auth.signedOut') });
     await navigate({ to: '/login' });
   }
+
   return (
     <>
       <a
@@ -171,222 +187,53 @@ function ShellContent({ children }: Readonly<{ children: ReactNode }>) {
         {t('nav.skipToContent')}
       </a>
       <Sidebar collapsible="icon">
-        <SidebarHeader>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <SidebarMenuButton
-                    size="lg"
-                    tooltip={active?.name ?? t('nav.organizations')}
-                  >
-                    <Building2 />
-                    <span className="flex-1 truncate font-semibold">
-                      {active?.name ?? 'KnowledgeHub AI'}
-                    </span>
-                    <ChevronsUpDown />
-                  </SidebarMenuButton>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-64">
-                  <DropdownMenuLabel>
-                    {t('nav.organizations')}
-                  </DropdownMenuLabel>
-                  {organizations.data?.organizations.map((org) => (
-                    <DropdownMenuItem
-                      key={org.id}
-                      onSelect={() => {
-                        setOpenMobile(false);
-                        void navigate({
-                          to: '/organizations/$organizationId',
-                          params: { organizationId: org.id },
-                        });
-                      }}
-                    >
-                      {org.name}
-                    </DropdownMenuItem>
-                  ))}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link
-                      to="/organizations"
-                      onClick={() => setOpenMobile(false)}
-                    >
-                      {t('nav.allOrganizations')}
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      to="/organizations"
-                      hash="create"
-                      onClick={() => setOpenMobile(false)}
-                    >
-                      {t('nav.createOrganization')}
-                    </Link>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupLabel>
-              {organizationId ? t('nav.workspace') : t('nav.navigation')}
-            </SidebarGroupLabel>
-            <SidebarMenu>
-              {organizationId ? (
-                sections
-                  .filter(
-                    (section) =>
-                      !('capability' in section) ||
-                      (organization.data?.organization.capabilities.includes(
-                        section.capability,
-                      ) ??
-                        false),
-                  )
-                  .map(({ icon: Icon, ...section }) => (
-                    <SidebarMenuItem key={section.to}>
-                      <SidebarMenuButton
-                        className="min-h-11 md:min-h-8"
-                        asChild
-                        tooltip={t(section.labelKey)}
-                        isActive={currentSection?.to === section.to}
-                      >
-                        <Link
-                          to={section.to}
-                          params={{ organizationId }}
-                          activeOptions={{ exact: 'exact' in section }}
-                          onClick={() => setOpenMobile(false)}
-                        >
-                          <Icon />
-                          <span>{t(section.labelKey)}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))
-              ) : (
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild tooltip={t('nav.organizations')}>
-                    <Link
-                      to="/organizations"
-                      onClick={() => setOpenMobile(false)}
-                    >
-                      <Building2 />
-                      <span>{t('nav.organizations')}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              )}
-            </SidebarMenu>
-          </SidebarGroup>
-        </SidebarContent>
+        <OrganizationSwitcher
+          activeName={active?.name}
+          organizations={orgList}
+          onCloseMobile={() => setOpenMobile(false)}
+          onSelectOrganization={(id) => {
+            setOpenMobile(false);
+            void navigate({
+              to: '/organizations/$organizationId',
+              params: { organizationId: id },
+            });
+          }}
+        />
+        <WorkspaceNav
+          organizationId={organizationId}
+          capabilities={capabilities}
+          currentSection={currentSection}
+          onCloseMobile={() => setOpenMobile(false)}
+        />
         <SidebarFooter>
-          {user && (
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <SidebarMenuButton size="lg" tooltip={user.email}>
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted font-semibold">
-                        {(
-                          user.firstName[0] ??
-                          user.email[0] ??
-                          ''
-                        ).toUpperCase()}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">
-                          {[user.firstName, user.lastName]
-                            .filter(Boolean)
-                            .join(' ') || user.email}
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {user.email}
-                        </span>
-                      </span>
-                      <ChevronsUpDown />
-                    </SidebarMenuButton>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    side="top"
-                    align="start"
-                    className="w-60"
-                  >
-                    <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link to="/settings" onClick={() => setOpenMobile(false)}>
-                        <Settings />
-                        {t('nav.accountSettings')}
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={toggle}>
-                      {theme === 'dark' ? <Sun /> : <Moon />}
-                      {theme === 'dark'
-                        ? t('nav.lightMode')
-                        : t('nav.darkMode')}
-                    </DropdownMenuItem>
-                    <LanguageMenuItems />
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        setOpenMobile(false);
-                        setShortcutsOpen(true);
-                      }}
-                    >
-                      <Keyboard />
-                      {t('shortcuts.menuItem')}
-                      <DropdownMenuShortcut>?</DropdownMenuShortcut>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onSelect={() => void handleSignOut()}
-                      disabled={signOut.isPending}
-                    >
-                      <LogOut />
-                      {t('nav.signOut')}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          )}
+          {user ? (
+            <UserMenu
+              user={user}
+              theme={theme}
+              isSigningOut={signOut.isPending}
+              onCloseMobile={() => setOpenMobile(false)}
+              onToggleTheme={toggle}
+              onOpenShortcuts={() => {
+                setOpenMobile(false);
+                setShortcutsOpen(true);
+              }}
+              onSignOut={() => void handleSignOut()}
+            />
+          ) : null}
         </SidebarFooter>
       </Sidebar>
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur sm:px-6">
-          <SidebarTrigger />
-          <span className="text-sm text-muted-foreground">
-            {active?.name ?? 'KnowledgeHub AI'}
-          </span>
-          {currentSection && (
-            <>
-              <span className="text-muted-foreground">/</span>
-              <span className="truncate text-sm font-medium">
-                {t(currentSection.labelKey)}
-              </span>
-            </>
-          )}
-          <KeyboardShortcuts
-            organizationId={organizationId}
-            canViewInsights={
-              organization.data?.organization.capabilities.includes(
-                'insights.view',
-              ) ?? false
-            }
-            open={shortcutsOpen}
-            onOpenChange={setShortcutsOpen}
-          />
-          <CommandPalette
-            organizationId={organizationId}
-            organizations={organizations.data?.organizations ?? []}
-            canViewInsights={
-              organization.data?.organization.capabilities.includes(
-                'insights.view',
-              ) ?? false
-            }
-            toggleTheme={toggle}
-            logout={() => void handleSignOut()}
-          />
-        </header>
+        <ShellHeader
+          activeName={active?.name}
+          currentSection={currentSection}
+          organizationId={organizationId}
+          organizations={orgList}
+          canViewInsights={canViewInsights}
+          shortcutsOpen={shortcutsOpen}
+          onShortcutsOpenChange={setShortcutsOpen}
+          onToggleTheme={toggle}
+          onSignOut={() => void handleSignOut()}
+        />
         <main
           id="main-content"
           tabIndex={-1}
@@ -406,5 +253,253 @@ function ShellContent({ children }: Readonly<{ children: ReactNode }>) {
         ) : null}
       </div>
     </>
+  );
+}
+
+function OrganizationSwitcher({
+  activeName,
+  organizations,
+  onCloseMobile,
+  onSelectOrganization,
+}: Readonly<{
+  activeName?: string;
+  organizations: Array<{ id: string; name: string }>;
+  onCloseMobile: () => void;
+  onSelectOrganization: (id: string) => void;
+}>) {
+  const t = useT();
+
+  return (
+    <SidebarHeader>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <SidebarMenuButton
+                size="lg"
+                tooltip={activeName ?? t('nav.organizations')}
+              >
+                <Building2 />
+                <span className="flex-1 truncate font-semibold">
+                  {activeName ?? 'KnowledgeHub AI'}
+                </span>
+                <ChevronsUpDown />
+              </SidebarMenuButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-64">
+              <DropdownMenuLabel>{t('nav.organizations')}</DropdownMenuLabel>
+              {organizations.map((org) => (
+                <DropdownMenuItem
+                  key={org.id}
+                  onSelect={() => onSelectOrganization(org.id)}
+                >
+                  {org.name}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to="/organizations" onClick={onCloseMobile}>
+                  {t('nav.allOrganizations')}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/organizations" hash="create" onClick={onCloseMobile}>
+                  {t('nav.createOrganization')}
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    </SidebarHeader>
+  );
+}
+
+function WorkspaceNav({
+  organizationId,
+  capabilities,
+  currentSection,
+  onCloseMobile,
+}: Readonly<{
+  organizationId?: string;
+  capabilities: ReadonlySet<string>;
+  currentSection?: Section;
+  onCloseMobile: () => void;
+}>) {
+  const t = useT();
+  const visibleSections = organizationId
+    ? sections.filter(
+        (section) =>
+          !('capability' in section) || capabilities.has(section.capability),
+      )
+    : [];
+
+  return (
+    <SidebarContent>
+      <SidebarGroup>
+        <SidebarGroupLabel>
+          {organizationId ? t('nav.workspace') : t('nav.navigation')}
+        </SidebarGroupLabel>
+        <SidebarMenu>
+          {organizationId ? (
+            visibleSections.map(({ icon: Icon, ...section }) => (
+              <SidebarMenuItem key={section.to}>
+                <SidebarMenuButton
+                  className="min-h-11 md:min-h-8"
+                  asChild
+                  tooltip={t(section.labelKey)}
+                  isActive={currentSection?.to === section.to}
+                >
+                  <Link
+                    to={section.to}
+                    params={{ organizationId }}
+                    activeOptions={{ exact: 'exact' in section }}
+                    onClick={onCloseMobile}
+                  >
+                    <Icon />
+                    <span>{t(section.labelKey)}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))
+          ) : (
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip={t('nav.organizations')}>
+                <Link to="/organizations" onClick={onCloseMobile}>
+                  <Building2 />
+                  <span>{t('nav.organizations')}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
+        </SidebarMenu>
+      </SidebarGroup>
+    </SidebarContent>
+  );
+}
+
+function UserMenu({
+  user,
+  theme,
+  isSigningOut,
+  onCloseMobile,
+  onToggleTheme,
+  onOpenShortcuts,
+  onSignOut,
+}: Readonly<{
+  user: { firstName: string; lastName: string; email: string };
+  theme: 'light' | 'dark';
+  isSigningOut: boolean;
+  onCloseMobile: () => void;
+  onToggleTheme: () => void;
+  onOpenShortcuts: () => void;
+  onSignOut: () => void;
+}>) {
+  const t = useT();
+  const displayName =
+    [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email;
+  const initial = (user.firstName[0] ?? user.email[0] ?? '').toUpperCase();
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton size="lg" tooltip={user.email}>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted font-semibold">
+                {initial}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">
+                  {displayName}
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {user.email}
+                </span>
+              </span>
+              <ChevronsUpDown />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" className="w-60">
+            <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to="/settings" onClick={onCloseMobile}>
+                <Settings />
+                {t('nav.accountSettings')}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onToggleTheme}>
+              {theme === 'dark' ? <Sun /> : <Moon />}
+              {theme === 'dark' ? t('nav.lightMode') : t('nav.darkMode')}
+            </DropdownMenuItem>
+            <LanguageMenuItems />
+            <DropdownMenuItem onSelect={onOpenShortcuts}>
+              <Keyboard />
+              {t('shortcuts.menuItem')}
+              <DropdownMenuShortcut>?</DropdownMenuShortcut>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onSignOut} disabled={isSigningOut}>
+              <LogOut />
+              {t('nav.signOut')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
+function ShellHeader({
+  activeName,
+  currentSection,
+  organizationId,
+  organizations,
+  canViewInsights,
+  shortcutsOpen,
+  onShortcutsOpenChange,
+  onToggleTheme,
+  onSignOut,
+}: Readonly<{
+  activeName?: string;
+  currentSection?: Section;
+  organizationId?: string;
+  organizations: Array<{ id: string; name: string }>;
+  canViewInsights: boolean;
+  shortcutsOpen: boolean;
+  onShortcutsOpenChange: (open: boolean) => void;
+  onToggleTheme: () => void;
+  onSignOut: () => void;
+}>) {
+  const t = useT();
+
+  return (
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur sm:px-6">
+      <SidebarTrigger />
+      <span className="text-sm text-muted-foreground">
+        {activeName ?? 'KnowledgeHub AI'}
+      </span>
+      {currentSection ? (
+        <>
+          <span className="text-muted-foreground">/</span>
+          <span className="truncate text-sm font-medium">
+            {t(currentSection.labelKey)}
+          </span>
+        </>
+      ) : null}
+      <KeyboardShortcuts
+        organizationId={organizationId}
+        canViewInsights={canViewInsights}
+        open={shortcutsOpen}
+        onOpenChange={onShortcutsOpenChange}
+      />
+      <CommandPalette
+        organizationId={organizationId}
+        organizations={organizations}
+        canViewInsights={canViewInsights}
+        toggleTheme={onToggleTheme}
+        logout={onSignOut}
+      />
+    </header>
   );
 }

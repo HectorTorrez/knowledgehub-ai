@@ -94,6 +94,7 @@ function OrganizationsPage() {
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (create.isPending) return;
 
     const result = organizationNameSchema(t).safeParse({ name });
 

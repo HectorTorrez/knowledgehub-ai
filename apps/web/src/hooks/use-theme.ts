@@ -1,30 +1,50 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import {
   applyTheme,
   getInitialTheme,
+  syncThemeDocument,
   THEME_CHANGE_EVENT,
+  THEME_STORAGE_KEY,
   type Theme,
 } from '~/lib/theme';
 
+const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
+
+function getServerTheme(): Theme {
+  return 'light';
+}
+
+function subscribeToTheme(onChange: () => void) {
+  const media = window.matchMedia(DARK_MEDIA_QUERY);
+  function onStorage(event: StorageEvent) {
+    if (event.key === null || event.key === THEME_STORAGE_KEY) {
+      onChange();
+    }
+  }
+
+  window.addEventListener(THEME_CHANGE_EVENT, onChange);
+  window.addEventListener('storage', onStorage);
+  media.addEventListener('change', onChange);
+
+  return () => {
+    window.removeEventListener(THEME_CHANGE_EVENT, onChange);
+    window.removeEventListener('storage', onStorage);
+    media.removeEventListener('change', onChange);
+  };
+}
+
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const theme = useSyncExternalStore(
+    subscribeToTheme,
+    getInitialTheme,
+    getServerTheme,
+  );
 
   useEffect(() => {
-    applyTheme(theme);
+    syncThemeDocument(theme);
   }, [theme]);
 
-  useEffect(() => {
-    function sync(event: Event) {
-      setTheme((event as CustomEvent<Theme>).detail);
-    }
-
-    window.addEventListener(THEME_CHANGE_EVENT, sync);
-
-    return () => window.removeEventListener(THEME_CHANGE_EVENT, sync);
-  }, []);
-
   const setAndApply = useCallback((next: Theme) => {
-    setTheme(next);
     applyTheme(next);
   }, []);
 

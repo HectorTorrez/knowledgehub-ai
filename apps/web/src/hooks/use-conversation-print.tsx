@@ -77,7 +77,7 @@ export function useConversationPrint(organizationId: string) {
   }
 
   const portal =
-    document === null
+    document === null || typeof window === 'undefined'
       ? null
       : createPortal(
           <div id="print-root">

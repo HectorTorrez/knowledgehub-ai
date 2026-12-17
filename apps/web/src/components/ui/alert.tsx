@@ -64,4 +64,4 @@ function AlertDescription({
   );
 }
 
-export { Alert, AlertDescription, AlertTitle, alertVariants };
+export { Alert, AlertDescription, AlertTitle };

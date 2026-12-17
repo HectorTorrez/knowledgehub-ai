@@ -10,7 +10,10 @@ export function useWebMcpTool(
   execute: WebMcpToolExecute,
 ): void {
   const executeRef = useRef(execute);
-  executeRef.current = execute;
+
+  useEffect(() => {
+    executeRef.current = execute;
+  }, [execute]);
 
   useEffect(() => {
     if (definition === null) {

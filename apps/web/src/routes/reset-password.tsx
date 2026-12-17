@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useHydrated } from '@tanstack/react-router';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -17,11 +17,18 @@ import { Label } from '~/components/ui/label';
 import { useReportError } from '~/hooks/use-error-toast';
 import { accountApi } from '~/lib/api/account';
 import { isNotFound } from '~/lib/api/errors';
+import { SESSION_QUERY_KEY } from '~/lib/auth/session';
 import { useT } from '~/lib/i18n/hooks';
 import { createTranslator } from '~/lib/i18n/translate';
 import { PASSWORD_MIN_LENGTH, resetPasswordFormSchema } from '~/lib/validation';
 
 export const Route = createFileRoute('/reset-password')({
+  validateSearch: (search: Record<string, unknown>): { token?: string } => ({
+    token:
+      typeof search.token === 'string' && search.token.trim().length > 0
+        ? search.token
+        : undefined,
+  }),
   ssr: false,
   head: ({ match }) => ({
     meta: [
@@ -34,21 +41,17 @@ export const Route = createFileRoute('/reset-password')({
       { name: 'referrer', content: 'no-referrer' },
     ],
   }),
-  validateSearch: (search: Record<string, unknown>): { token?: string } => ({
-    token:
-      typeof search.token === 'string' && search.token.trim().length > 0
-        ? search.token
-        : undefined,
-  }),
   component: ResetPasswordPage,
 });
 
 function ResetPasswordPage() {
   const t = useT();
+  const client = useQueryClient();
   const { token } = Route.useSearch();
   const reset = useMutation({
     mutationFn: (input: { token: string; password: string }) =>
       accountApi.resetPassword(input),
+    onSuccess: () => client.invalidateQueries({ queryKey: SESSION_QUERY_KEY }),
   });
 
   return (

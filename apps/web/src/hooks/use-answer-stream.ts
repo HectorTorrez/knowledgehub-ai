@@ -26,14 +26,16 @@ const IDLE_STATE: AnswerStreamState = {
 };
 
 export function useAnswerStream(organizationId: string) {
-  const [state, setState] = useState<AnswerStreamState>(IDLE_STATE);
+  const [state, setState] = useState<
+    AnswerStreamState & { organizationId: string }
+  >({ ...IDLE_STATE, organizationId });
   const abortRef = useRef<AbortController | null>(null);
 
   const reset = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
-    setState(IDLE_STATE);
-  }, []);
+    setState({ ...IDLE_STATE, organizationId });
+  }, [organizationId]);
 
   const cancel = useCallback(() => {
     abortRef.current?.abort();
@@ -54,7 +56,7 @@ export function useAnswerStream(organizationId: string) {
       const controller = new AbortController();
       abortRef.current = controller;
 
-      setState({ ...IDLE_STATE, status: 'streaming' });
+      setState({ ...IDLE_STATE, organizationId, status: 'streaming' });
 
       try {
         await streamAnswer(
@@ -97,13 +99,11 @@ export function useAnswerStream(organizationId: string) {
   );
 
   useEffect(() => {
-    abortRef.current?.abort();
-    setState(IDLE_STATE);
+    return () => abortRef.current?.abort();
   }, [organizationId]);
 
-  useEffect(() => {
-    return () => abortRef.current?.abort();
-  }, []);
+  const activeState =
+    state.organizationId === organizationId ? state : IDLE_STATE;
 
-  return { ...state, ask, reset, cancel };
+  return { ...activeState, ask, reset, cancel };
 }

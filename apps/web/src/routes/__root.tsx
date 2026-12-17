@@ -6,10 +6,8 @@ import {
   createRootRouteWithContext,
   useRouter,
 } from '@tanstack/react-router';
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import type { QueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, type ReactNode } from 'react';
+import { Suspense, lazy, useCallback, useEffect, type ReactNode } from 'react';
 import { ToastProvider } from '~/components/ui/toast';
 import { useTheme } from '~/hooks/use-theme';
 import { type Locale } from '~/lib/i18n/locale';
@@ -20,6 +18,7 @@ import { createTranslator } from '~/lib/i18n/translate';
 import { SITE_NAME, pageHead } from '~/lib/seo';
 import { registerServiceWorker } from '~/lib/share-target';
 import { themeBootstrapScript } from '~/lib/theme';
+import geistLatinWoff2 from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
 import appCss from '~/styles/app.css?url';
 
 export const Route = createRootRouteWithContext<{
@@ -59,6 +58,13 @@ export const Route = createRootRouteWithContext<{
         },
         { rel: 'manifest', href: '/site.webmanifest' },
         ...page.links,
+        {
+          rel: 'preload',
+          href: geistLatinWoff2,
+          as: 'font',
+          type: 'font/woff2',
+          crossOrigin: 'anonymous',
+        },
         { rel: 'stylesheet', href: appCss },
       ],
     };
@@ -99,6 +105,29 @@ function ThemeInitializer() {
   return null;
 }
 
+const SHOW_DEVTOOLS =
+  import.meta.env.DEV && import.meta.env.VITE_DISABLE_DEVTOOLS !== 'true';
+
+const Devtools = SHOW_DEVTOOLS
+  ? lazy(async () => {
+      const [{ TanStackRouterDevtools }, { ReactQueryDevtools }] =
+        await Promise.all([
+          import('@tanstack/react-router-devtools'),
+          import('@tanstack/react-query-devtools'),
+        ]);
+      return {
+        default: function AppDevtools() {
+          return (
+            <>
+              <TanStackRouterDevtools position="bottom-right" />
+              <ReactQueryDevtools buttonPosition="bottom-left" />
+            </>
+          );
+        },
+      };
+    })
+  : null;
+
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   const locale = useLocale();
 
@@ -110,12 +139,10 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       </head>
       <body>
         {children}
-        {import.meta.env.DEV &&
-        import.meta.env.VITE_DISABLE_DEVTOOLS !== 'true' ? (
-          <>
-            <TanStackRouterDevtools position="bottom-right" />
-            <ReactQueryDevtools buttonPosition="bottom-left" />
-          </>
+        {Devtools ? (
+          <Suspense fallback={null}>
+            <Devtools />
+          </Suspense>
         ) : null}
         <Scripts />
       </body>

@@ -14,7 +14,46 @@ export default defineConfig({
   plugins: [
     tailwindcss(),
     tanstackStart(),
-    nitro(),
+    nitro({
+      compressPublicAssets: true,
+      routeRules: {
+        '/assets/**': {
+          headers: {
+            'cache-control': 'public, max-age=31536000, immutable',
+          },
+        },
+        '/favicon.ico': {
+          headers: {
+            'cache-control': 'public, max-age=604800',
+          },
+        },
+        '/favicon.svg': {
+          headers: {
+            'cache-control': 'public, max-age=604800',
+          },
+        },
+        '/apple-touch-icon.png': {
+          headers: {
+            'cache-control': 'public, max-age=604800',
+          },
+        },
+        '/android-chrome-192.png': {
+          headers: {
+            'cache-control': 'public, max-age=604800',
+          },
+        },
+        '/android-chrome-512.png': {
+          headers: {
+            'cache-control': 'public, max-age=604800',
+          },
+        },
+        '/og-image.png': {
+          headers: {
+            'cache-control': 'public, max-age=604800',
+          },
+        },
+      },
+    }),
     // React's Vite plugin must come after TanStack Start's plugin.
     viteReact(),
   ],

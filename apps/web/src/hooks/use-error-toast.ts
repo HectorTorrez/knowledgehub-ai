@@ -44,7 +44,10 @@ export function useQueryErrorToast(error: unknown, onRetry?: () => void): void {
   const t = useT();
   const reported = useRef<unknown>(null);
   const retry = useRef(onRetry);
-  retry.current = onRetry;
+
+  useEffect(() => {
+    retry.current = onRetry;
+  }, [onRetry]);
 
   useEffect(() => {
     if (error === null || error === undefined) {

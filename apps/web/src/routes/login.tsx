@@ -30,6 +30,9 @@ import { pageHead } from '~/lib/seo';
 import { loginFormSchema } from '~/lib/validation';
 
 export const Route = createFileRoute('/login')({
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
+    redirect: toSameOriginPath(search.redirect),
+  }),
   head: ({ match }) => {
     const t = createTranslator(match.context.locale);
     return pageHead({
@@ -38,9 +41,6 @@ export const Route = createFileRoute('/login')({
       path: '/login',
     });
   },
-  validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
-    redirect: toSameOriginPath(search.redirect),
-  }),
   component: LoginPage,
 });
 

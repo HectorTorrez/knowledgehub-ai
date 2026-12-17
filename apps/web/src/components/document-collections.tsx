@@ -38,6 +38,7 @@ export function DocumentCollections({
     onMutate: async (ids) => {
       await client.cancelQueries({ queryKey: detailKey });
       const previous = client.getQueryData<DocumentDetailResponse>(detailKey);
+      const idSet = new Set(ids);
       client.setQueryData<DocumentDetailResponse>(detailKey, (current) =>
         current
           ? {
@@ -45,7 +46,7 @@ export function DocumentCollections({
               document: {
                 ...current.document,
                 collections: (collections.data ?? []).filter((item) =>
-                  ids.includes(item.id),
+                  idSet.has(item.id),
                 ),
               },
             }

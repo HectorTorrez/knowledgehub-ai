@@ -121,7 +121,7 @@ export function LandingSecurity() {
   return (
     <FrameSection
       id="security"
-      className="bg-[#0d0f14] text-[#f8f9fb] [--background:#0d0f14] [--border:oklch(1_0_0/12%)] [--brand:oklch(0.75_0.14_265)] [--card:#151821] [--foreground:#f8f9fb] [--muted:#1a1e29] [--muted-foreground:oklch(0.72_0_0)]"
+      className="bg-[#0d0f14] text-[#f8f9fb] [--background:#0d0f14] [--border:oklch(1_0_0/12%)] [--brand:oklch(0.75_0.14_265)] [--card:#151821] [--foreground:#f8f9fb] [--muted:#1a1e29] [--muted-foreground:oklch(0.72_0_0)] [--success:oklch(0.845_0.13_164.978)]"
     >
       <div className="grid lg:grid-cols-2">
         <div className="px-5 py-20 sm:px-8 lg:border-r lg:px-10 lg:py-28">
@@ -149,9 +149,7 @@ export function LandingSecurity() {
                   <ShieldCheck
                     className={cn(
                       'mt-0.5 size-4 shrink-0 transition-transform duration-300',
-                      active
-                        ? 'scale-110 text-brand'
-                        : 'text-muted-foreground',
+                      active ? 'scale-110 text-brand' : 'text-muted-foreground',
                     )}
                   />
                   <span>{t(`landing.isolation.points.${point}`)}</span>
@@ -289,9 +287,7 @@ export function LandingFaq() {
                   <Plus
                     className={cn(
                       'size-4 shrink-0 transition-transform duration-300',
-                      isOpen
-                        ? 'rotate-45 text-brand'
-                        : 'text-muted-foreground',
+                      isOpen ? 'rotate-45 text-brand' : 'text-muted-foreground',
                     )}
                   />
                 </button>

@@ -45,32 +45,7 @@ export function FileDropzone({
   }
 
   return (
-    <div
-      role="button"
-      tabIndex={disabled ? -1 : 0}
-      aria-disabled={disabled}
-      aria-label={t('dropzone.choose')}
-      onClick={openPicker}
-      onKeyDown={(event) => {
-        if (event.key === ' ') event.preventDefault();
-        if (event.key === 'Enter' || event.key === ' ') openPicker();
-      }}
-      onDragOver={(event) => {
-        event.preventDefault();
-        if (!disabled) {
-          setDragging(true);
-        }
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={handleDrop}
-      className={cn(
-        'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-4 py-8 text-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-6',
-        disabled && 'cursor-not-allowed opacity-60',
-        dragging
-          ? 'border-brand bg-brand/5'
-          : 'border-input hover:bg-accent/40',
-      )}
-    >
+    <>
       <input
         ref={inputRef}
         type="file"
@@ -78,51 +53,79 @@ export function FileDropzone({
         multiple
         tabIndex={-1}
         disabled={disabled}
+        aria-label={t('dropzone.choose')}
         className="sr-only"
         onChange={(event) => {
           add(event.target.files);
           event.target.value = '';
         }}
       />
-      {files.length > 0 ? (
-        <>
-          <FileText
-            className={cn(
-              'size-8',
-              dragging ? 'text-brand' : 'text-muted-foreground',
-            )}
-          />
-          <p className="text-sm font-medium">
-            {dragging
-              ? t('dropzone.drop')
-              : t('dropzone.filesReady', { count: files.length })}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {formatBytes(
-              files.reduce((total, file) => total + file.size, 0),
-              locale,
-            )}{' '}
-            · {t('dropzone.chooseMore')}
-          </p>
-        </>
-      ) : (
-        <>
-          <UploadCloud
-            className={cn(
-              'size-8',
-              dragging ? 'text-brand' : 'text-muted-foreground',
-            )}
-          />
-          <p className="text-sm font-medium">
-            {dragging ? t('dropzone.drop') : t('dropzone.choose')}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {t('dropzone.accepted', {
-              size: formatBytes(MAX_PROCESSABLE_UPLOAD_BYTES, locale),
-            })}
-          </p>
-        </>
-      )}
-    </div>
+      <div
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-disabled={disabled}
+        aria-label={t('dropzone.choose')}
+        onClick={openPicker}
+        onKeyDown={(event) => {
+          if (event.key === ' ') event.preventDefault();
+          if (event.key === 'Enter' || event.key === ' ') openPicker();
+        }}
+        onDragOver={(event) => {
+          event.preventDefault();
+          if (!disabled) {
+            setDragging(true);
+          }
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={handleDrop}
+        className={cn(
+          'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-4 py-8 text-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-6',
+          disabled && 'cursor-not-allowed opacity-60',
+          dragging
+            ? 'border-brand bg-brand/5'
+            : 'border-input hover:bg-accent/40',
+        )}
+      >
+        {files.length > 0 ? (
+          <>
+            <FileText
+              className={cn(
+                'size-8',
+                dragging ? 'text-brand' : 'text-muted-foreground',
+              )}
+            />
+            <p className="text-sm font-medium">
+              {dragging
+                ? t('dropzone.drop')
+                : t('dropzone.filesReady', { count: files.length })}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {formatBytes(
+                files.reduce((total, file) => total + file.size, 0),
+                locale,
+              )}{' '}
+              · {t('dropzone.chooseMore')}
+            </p>
+          </>
+        ) : (
+          <>
+            <UploadCloud
+              className={cn(
+                'size-8',
+                dragging ? 'text-brand' : 'text-muted-foreground',
+              )}
+            />
+            <p className="text-sm font-medium">
+              {dragging ? t('dropzone.drop') : t('dropzone.choose')}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {t('dropzone.accepted', {
+                size: formatBytes(MAX_PROCESSABLE_UPLOAD_BYTES, locale),
+              })}
+            </p>
+          </>
+        )}
+      </div>
+    </>
   );
 }
