@@ -52,6 +52,12 @@ export class SessionGuard implements CanActivate {
 
     const session = await this.prisma.authSession.findUnique({
       where: { id: payload.sid },
+      select: {
+        id: true,
+        userId: true,
+        revokedAt: true,
+        expiresAt: true,
+      },
     });
 
     const isActive =

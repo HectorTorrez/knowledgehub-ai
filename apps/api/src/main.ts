@@ -32,6 +32,7 @@ async function bootstrap() {
   const port = Number(config.get<string>('PORT') ?? 3001);
   const corsOrigins = resolveCorsOrigins(config.get<string>('CORS_ORIGIN'));
 
+  app.disable('etag');
   app.set('trust proxy', resolveTrustProxy(config.get<string>('TRUST_PROXY')));
 
   app.use(helmet());
