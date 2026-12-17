@@ -1,0 +1,384 @@
+import type { OrganizationApiKeySummary } from '@knowledgehub/shared-types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, Copy, KeyRound, Trash2 } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '~/components/ui/alert-dialog';
+import { Badge } from '~/components/ui/badge';
+import { Button, buttonVariants } from '~/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '~/components/ui/card';
+import { Input } from '~/components/ui/input';
+import { Label } from '~/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/select';
+import { Skeleton } from '~/components/ui/skeleton';
+import { useToast } from '~/components/ui/toast';
+import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
+import { apiKeysApi } from '~/lib/api/api-keys';
+import { queryKeys } from '~/lib/api/query-keys';
+import { API_BASE_URL } from '~/lib/config';
+import { formatDateTime } from '~/lib/format';
+import { useLocale, useT } from '~/lib/i18n/hooks';
+
+interface OrganizationApiKeysProps {
+  organizationId: string;
+}
+
+type ExpirationChoice = 'never' | '30' | '90' | '365';
+
+function resolveKeyStatus(
+  key: OrganizationApiKeySummary,
+): 'active' | 'expired' | 'revoked' {
+  if (key.revokedAt !== null) return 'revoked';
+  if (
+    key.expiresAt !== null &&
+    new Date(key.expiresAt).getTime() <= Date.now()
+  ) {
+    return 'expired';
+  }
+  return 'active';
+}
+
+export function OrganizationApiKeys({
+  organizationId,
+}: OrganizationApiKeysProps) {
+  const t = useT();
+  const locale = useLocale();
+  const client = useQueryClient();
+  const { toast } = useToast();
+  const reportError = useReportError();
+
+  const [name, setName] = useState('');
+  const [expiration, setExpiration] = useState<ExpirationChoice>('90');
+  const [createdKey, setCreatedKey] = useState<string | null>(null);
+  const [copiedTarget, setCopiedTarget] = useState<'endpoint' | 'key' | null>(
+    null,
+  );
+  const [revokeTarget, setRevokeTarget] =
+    useState<OrganizationApiKeySummary | null>(null);
+
+  const mcpEndpoint = `${API_BASE_URL}/mcp`;
+
+  const apiKeys = useQuery({
+    queryKey: queryKeys.organizations.apiKeys(organizationId),
+    queryFn: () => apiKeysApi.list(organizationId),
+  });
+  useQueryErrorToast(apiKeys.error, () => void apiKeys.refetch());
+
+  const createMutation = useMutation({
+    mutationFn: (input: { name: string; expiresInDays: number | null }) =>
+      apiKeysApi.create(organizationId, input),
+    onSuccess: async (data) => {
+      setCreatedKey(data.plaintextKey);
+      setName('');
+      toast({
+        variant: 'success',
+        title: t('apiKeys.createdTitle'),
+      });
+      await client.invalidateQueries({
+        queryKey: queryKeys.organizations.apiKeys(organizationId),
+      });
+    },
+    onError: (error) => reportError(error),
+  });
+
+  const revokeMutation = useMutation({
+    mutationFn: (apiKeyId: string) =>
+      apiKeysApi.revoke(organizationId, apiKeyId),
+    onSuccess: async () => {
+      setRevokeTarget(null);
+      toast({
+        variant: 'success',
+        title: t('apiKeys.revoked'),
+      });
+      await client.invalidateQueries({
+        queryKey: queryKeys.organizations.apiKeys(organizationId),
+      });
+    },
+    onError: (error) => reportError(error),
+  });
+
+  async function handleCopy(value: string, target: 'endpoint' | 'key') {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedTarget(target);
+      toast({
+        variant: 'success',
+        title:
+          target === 'endpoint'
+            ? t('apiKeys.endpointCopied')
+            : t('apiKeys.keyCopied'),
+      });
+      window.setTimeout(() => {
+        setCopiedTarget((current) => (current === target ? null : current));
+      }, 2000);
+    } catch (error) {
+      reportError(error);
+    }
+  }
+
+  async function handleCreate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = name.trim();
+    if (!trimmed) return;
+
+    const expiresInDays =
+      expiration === 'never' ? null : Number.parseInt(expiration, 10);
+
+    try {
+      await createMutation.mutateAsync({ name: trimmed, expiresInDays });
+    } catch {
+      return;
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <KeyRound className="size-4 text-muted-foreground" />
+          {t('apiKeys.title')}
+        </CardTitle>
+        <CardDescription>{t('apiKeys.description')}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+          <Label htmlFor="mcp-endpoint-url">{t('apiKeys.endpointLabel')}</Label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              id="mcp-endpoint-url"
+              readOnly
+              value={mcpEndpoint}
+              className="font-mono text-xs"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleCopy(mcpEndpoint, 'endpoint')}
+            >
+              {copiedTarget === 'endpoint' ? (
+                <Check className="mr-2 size-4" />
+              ) : (
+                <Copy className="mr-2 size-4" />
+              )}
+              {t('apiKeys.copyEndpoint')}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t('apiKeys.endpointHint')}
+          </p>
+        </div>
+
+        {createdKey ? (
+          <div className="space-y-2 rounded-lg border border-primary/40 bg-primary/5 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-medium">{t('apiKeys.createdTitle')}</p>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setCreatedKey(null)}
+              >
+                {t('apiKeys.dismiss')}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t('apiKeys.createdWarning')}
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Input
+                readOnly
+                value={createdKey}
+                className="font-mono text-xs"
+              />
+              <Button
+                type="button"
+                onClick={() => void handleCopy(createdKey, 'key')}
+              >
+                {copiedTarget === 'key' ? (
+                  <Check className="mr-2 size-4" />
+                ) : (
+                  <Copy className="mr-2 size-4" />
+                )}
+                {t('apiKeys.copyKey')}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        <form
+          onSubmit={handleCreate}
+          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          noValidate
+        >
+          <div className="flex-1 space-y-2">
+            <Label htmlFor="api-key-name">{t('apiKeys.nameLabel')}</Label>
+            <Input
+              id="api-key-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder={t('apiKeys.namePlaceholder')}
+              maxLength={80}
+            />
+          </div>
+          <div className="w-full space-y-2 sm:w-40">
+            <Label htmlFor="api-key-expiration">
+              {t('apiKeys.expirationLabel')}
+            </Label>
+            <Select
+              value={expiration}
+              onValueChange={(value) =>
+                setExpiration(value as ExpirationChoice)
+              }
+            >
+              <SelectTrigger id="api-key-expiration">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="30">
+                  {t('apiKeys.expiration30Days')}
+                </SelectItem>
+                <SelectItem value="90">
+                  {t('apiKeys.expiration90Days')}
+                </SelectItem>
+                <SelectItem value="365">
+                  {t('apiKeys.expiration365Days')}
+                </SelectItem>
+                <SelectItem value="never">
+                  {t('apiKeys.expirationNever')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <Button
+            type="submit"
+            disabled={createMutation.isPending || name.trim().length === 0}
+          >
+            {createMutation.isPending
+              ? t('apiKeys.creating')
+              : t('apiKeys.createButton')}
+          </Button>
+        </form>
+
+        {apiKeys.isPending ? (
+          <div className="space-y-2">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+        ) : apiKeys.data && apiKeys.data.apiKeys.length > 0 ? (
+          <ul className="divide-y rounded-lg border">
+            {apiKeys.data.apiKeys.map((key) => {
+              const status = resolveKeyStatus(key);
+              return (
+                <li
+                  key={key.id}
+                  className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-sm font-medium">
+                        {key.name}
+                      </span>
+                      <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+                        {key.keyPrefix}…
+                      </code>
+                      <Badge
+                        variant={status === 'active' ? 'default' : 'secondary'}
+                      >
+                        {status === 'active'
+                          ? t('apiKeys.statusActive')
+                          : status === 'expired'
+                            ? t('apiKeys.statusExpired')
+                            : t('apiKeys.statusRevoked')}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {key.lastUsedAt
+                        ? t('apiKeys.lastUsed', {
+                            date: formatDateTime(key.lastUsedAt, locale),
+                          })
+                        : t('apiKeys.neverUsed')}
+                      {' · '}
+                      {key.expiresAt
+                        ? t('apiKeys.expiresOn', {
+                            date: formatDateTime(key.expiresAt, locale),
+                          })
+                        : t('apiKeys.noExpiration')}
+                    </p>
+                  </div>
+
+                  {status === 'active' ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setRevokeTarget(key)}
+                    >
+                      <Trash2 className="mr-2 size-3.5" />
+                      {t('apiKeys.revoke')}
+                    </Button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t('apiKeys.empty')}</p>
+        )}
+      </CardContent>
+
+      <AlertDialog
+        open={revokeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setRevokeTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('apiKeys.revokeTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {revokeTarget
+                ? t('apiKeys.revokeDescription', { name: revokeTarget.name })
+                : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: 'destructive' })}
+              disabled={revokeMutation.isPending}
+              onClick={() => {
+                if (revokeTarget) {
+                  void revokeMutation.mutateAsync(revokeTarget.id);
+                }
+              }}
+            >
+              {revokeMutation.isPending
+                ? t('apiKeys.revoking')
+                : t('apiKeys.revokeConfirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Card>
+  );
+}

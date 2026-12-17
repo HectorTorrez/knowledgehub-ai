@@ -12,5 +12,6 @@ import { CollectionsService } from './collections.service.js';
   imports: [ActivityModule, AuthModule, OrganizationsModule],
   controllers: [CollectionsController, DocumentCollectionsController],
   providers: [CollectionsService],
+  exports: [CollectionsService],
 })
 export class CollectionsModule {}

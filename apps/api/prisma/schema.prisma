@@ -46,6 +46,7 @@ model User {
   answerFeedback          AnswerFeedback[]
   activities              OrganizationActivity[]
   conversations           Conversation[]
+  createdApiKeys          OrganizationApiKey[]
 }
 
 /// A one-time email verification link, stored as the SHA-256 hash of its token.
@@ -167,6 +168,7 @@ model Organization {
   conversations       Conversation[]
   invitations         OrganizationInvitation[]
   activities          OrganizationActivity[]
+  apiKeys             OrganizationApiKey[]
 }
 
 /// Links a user to an organization with a role. The [userId, organizationId]
@@ -682,6 +684,8 @@ enum OrganizationActivityAction {
   COLLECTION_CREATED
   COLLECTION_RENAMED
   COLLECTION_DELETED
+  API_KEY_CREATED
+  API_KEY_REVOKED
 }
 
 model OrganizationActivity {
@@ -735,6 +739,28 @@ model KnowledgeGap {
   status         KnowledgeGapStatus @default(OPEN)
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
+
+  @@index([organizationId, createdAt])
+}
+
+model OrganizationApiKey {
+  id String @id @default(uuid()) @db.Uuid
+
+  organizationId String       @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  createdById String? @db.Uuid
+  createdBy   User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  name      String
+  keyPrefix String
+  keyHash   String @unique
+
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  revokedAt  DateTime?
+
+  createdAt DateTime @default(now())
 
   @@index([organizationId, createdAt])
 }

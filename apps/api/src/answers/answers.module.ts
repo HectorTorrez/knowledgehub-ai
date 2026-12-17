@@ -102,6 +102,6 @@ import { QuestionSuggestionsService } from './question-suggestions.service.js';
         }),
     },
   ],
-  exports: [ANSWER_PROVIDER, AnswerConfig],
+  exports: [ANSWER_PROVIDER, AnswerConfig, AnswersService],
 })
 export class AnswersModule {}

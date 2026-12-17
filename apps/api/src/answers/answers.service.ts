@@ -103,7 +103,7 @@ type AnswerStatus = AnswerResponse['status'] | 'error';
 interface AnswerLogEvent {
   status: AnswerStatus;
   organizationId: string;
-  userId: string;
+  userId: string | null;
   model: string;
   contextMode: 'retrieval' | 'whole_document';
   sourceCount: number;
@@ -209,7 +209,7 @@ export class AnswersService {
 
   async answer(
     organizationId: string,
-    userId: string,
+    userId: string | null,
     question: string,
     conversationId?: string,
     documentId?: string,
@@ -222,6 +222,11 @@ export class AnswersService {
       let history: ConversationTurn[] = [];
 
       if (conversationId) {
+        if (userId === null) {
+          throw new BadRequestException(
+            'Conversation context requires a user identity',
+          );
+        }
         await this.assertConversationInOrganization(
           conversationId,
           organizationId,
@@ -328,7 +333,7 @@ export class AnswersService {
 
   private createLogEvent(
     organizationId: string,
-    userId: string,
+    userId: string | null,
   ): AnswerLogEvent {
     return {
       status: 'error',
@@ -654,7 +659,7 @@ export class AnswersService {
 
   private async persistAnswer(
     organizationId: string,
-    userId: string,
+    userId: string | null,
     question: string,
     response: AnswerResponse,
     conversationId?: string,

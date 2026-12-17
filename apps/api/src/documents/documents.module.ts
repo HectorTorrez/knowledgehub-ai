@@ -15,5 +15,6 @@ import { URL_FETCHER } from './url-fetcher.token.js';
     DocumentsService,
     { provide: URL_FETCHER, useValue: fetchDocumentUrl },
   ],
+  exports: [DocumentsService],
 })
 export class DocumentsModule {}

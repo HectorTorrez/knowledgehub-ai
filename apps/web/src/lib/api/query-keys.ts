@@ -44,6 +44,8 @@ export const queryKeys = {
     },
     collections: (organizationId: string) =>
       ['organizations', organizationId, 'collections'] as const,
+    apiKeys: (organizationId: string) =>
+      ['organizations', organizationId, 'api-keys'] as const,
     documents: {
       all: (organizationId: string) =>
         ['organizations', organizationId, 'documents'] as const,

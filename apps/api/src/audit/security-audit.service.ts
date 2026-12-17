@@ -14,7 +14,10 @@ export type SecurityEvent =
   | 'auth.account.deleted'
   | 'auth.email.verified'
   | 'auth.password.reset_requested'
-  | 'auth.password.reset';
+  | 'auth.password.reset'
+  | 'api_key.created'
+  | 'api_key.revoked'
+  | 'api_key.auth_failed';
 
 export type SecurityEventFields = Record<string, unknown>;
 

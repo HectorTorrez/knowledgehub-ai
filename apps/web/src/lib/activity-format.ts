@@ -16,7 +16,7 @@ export function formatActivity(
     ? `${item.actor.firstName} ${item.actor.lastName}`.trim() ||
       item.actor.email
     : t('activity.someone');
-  const { email, from, to, title } = item.metadata;
+  const { email, from, to, title, name } = item.metadata;
   const person = email || t('activity.aMember');
   const document = title
     ? t('activity.documentNamed', { title })
@@ -75,6 +75,16 @@ export function formatActivity(
       return t('activity.documentReviewUpdated', { actor, document });
     case 'DOCUMENT_REPROCESSED':
       return t('activity.documentReprocessed', { actor, document });
+    case 'API_KEY_CREATED':
+      return t('activity.apiKeyCreated', {
+        actor,
+        name: name || t('activity.anApiKey'),
+      });
+    case 'API_KEY_REVOKED':
+      return t('activity.apiKeyRevoked', {
+        actor,
+        name: name || t('activity.anApiKey'),
+      });
   }
 }
 

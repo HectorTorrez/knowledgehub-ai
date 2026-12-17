@@ -14,6 +14,7 @@ export const CORS_ALLOWED_HEADERS = [
   'Content-Type',
   'Authorization',
   'X-CSRF-Token',
+  'MCP-Protocol-Version',
 ];
 
 export function buildCorsOptions(origins: string[]) {

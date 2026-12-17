@@ -4,6 +4,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { LogOut, Settings, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { OrganizationActivity } from '~/components/organization-activity';
+import { OrganizationApiKeys } from '~/components/organization-api-keys';
 import { OrganizationMembers } from '~/components/organization-members';
 import { RouteError } from '~/components/route-states';
 import { PageHeader } from '~/components/page-header';
@@ -228,6 +229,13 @@ function OrganizationSettingsPage() {
       </Card>
 
       <OrganizationMembers organizationId={organizationId} />
+
+      {canManage ? (
+        <OrganizationApiKeys
+          key={organizationId}
+          organizationId={organizationId}
+        />
+      ) : null}
 
       {canManage ? (
         <Card>

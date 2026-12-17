@@ -817,7 +817,9 @@ export type OrganizationActivityAction =
   | 'CONVERSATION_UNSHARED'
   | 'COLLECTION_CREATED'
   | 'COLLECTION_RENAMED'
-  | 'COLLECTION_DELETED';
+  | 'COLLECTION_DELETED'
+  | 'API_KEY_CREATED'
+  | 'API_KEY_REVOKED';
 
 export interface OrganizationActivityItem {
   id: string;
@@ -880,4 +882,34 @@ export interface UpdateDocumentReviewRequest {
   ownerId: string | null;
   dueDate: string | null;
   markReviewed?: boolean;
+}
+
+export interface OrganizationApiKeySummary {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  createdBy: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  } | null;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface OrganizationApiKeyListResponse {
+  apiKeys: OrganizationApiKeySummary[];
+}
+
+export interface CreateOrganizationApiKeyRequest {
+  name: string;
+  expiresInDays?: number | null;
+}
+
+export interface CreateOrganizationApiKeyResponse {
+  apiKey: OrganizationApiKeySummary;
+  plaintextKey: string;
 }

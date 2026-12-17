@@ -11,8 +11,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/shared-types/package.json packages/shared-types/
 COPY packages/tsconfig/package.json packages/tsconfig/
-# Railway only honors cache mounts whose id is prefixed with "s/<service id>".
-RUN --mount=type=cache,id=s/9d13cb79-aa1c-46b0-b15d-a0ec7247bc46-pnpm-store,target=/pnpm/store \
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --prefer-offline --store-dir /pnpm/store \
       --filter @knowledgehub/web...
 COPY packages packages
