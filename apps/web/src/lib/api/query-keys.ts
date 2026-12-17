@@ -27,6 +27,10 @@ function documentsListKey(
 }
 
 export const queryKeys = {
+  account: {
+    all: ['account'] as const,
+    sessions: () => ['account', 'sessions'] as const,
+  },
   invitationPreview: (token: string) =>
     ['invitations', 'preview', token] as const,
   organizations: {
@@ -38,6 +42,30 @@ export const queryKeys = {
       ['organizations', organizationId, 'members'] as const,
     usage: (organizationId: string) =>
       ['organizations', organizationId, 'usage'] as const,
+    insights: (organizationId: string, days: number) =>
+      ['organizations', organizationId, 'insights', days] as const,
+    knowledgeGaps: (organizationId: string) =>
+      ['organizations', organizationId, 'knowledge-gaps'] as const,
+    activity: {
+      all: (organizationId: string) =>
+        ['organizations', organizationId, 'activity'] as const,
+      feed: (organizationId: string, limit: number) =>
+        ['organizations', organizationId, 'activity', 'feed', limit] as const,
+      auditLog: (
+        organizationId: string,
+        filters: { action: string; actorId: string; from: string; to: string },
+      ) =>
+        [
+          'organizations',
+          organizationId,
+          'activity',
+          'audit-log',
+          filters.action,
+          filters.actorId,
+          filters.from,
+          filters.to,
+        ] as const,
+    },
     invitations: {
       list: (organizationId: string) =>
         ['organizations', organizationId, 'invitations', 'list'] as const,
@@ -59,6 +87,27 @@ export const queryKeys = {
           'list',
           'ready',
         ] as const,
+      recent: (organizationId: string, limit: number) =>
+        [
+          'organizations',
+          organizationId,
+          'documents',
+          'list',
+          'recent',
+          limit,
+        ] as const,
+      onboarding: (organizationId: string, readyOnly = false) =>
+        [
+          'organizations',
+          organizationId,
+          'documents',
+          'list',
+          readyOnly ? 'onboarding-ready' : 'onboarding',
+        ] as const,
+      palette: (organizationId: string, q: string) =>
+        ['organizations', organizationId, 'documents', 'palette', q] as const,
+      gapOptions: (organizationId: string) =>
+        ['organizations', organizationId, 'documents', 'gap-options'] as const,
       detail: (organizationId: string, documentId: string) =>
         [
           'organizations',
@@ -67,14 +116,48 @@ export const queryKeys = {
           'detail',
           documentId,
         ] as const,
-      download: (organizationId: string, documentId: string) =>
-        [
-          'organizations',
-          organizationId,
-          'documents',
-          'download',
-          documentId,
-        ] as const,
+      versions: (
+        organizationId: string,
+        documentId: string,
+        generation?: number,
+      ) =>
+        generation === undefined
+          ? ([
+              'organizations',
+              organizationId,
+              'documents',
+              'versions',
+              documentId,
+            ] as const)
+          : ([
+              'organizations',
+              organizationId,
+              'documents',
+              'versions',
+              documentId,
+              generation,
+            ] as const),
+      download: (
+        organizationId: string,
+        documentId: string,
+        generation?: number,
+      ) =>
+        generation === undefined
+          ? ([
+              'organizations',
+              organizationId,
+              'documents',
+              'download',
+              documentId,
+            ] as const)
+          : ([
+              'organizations',
+              organizationId,
+              'documents',
+              'download',
+              documentId,
+              generation,
+            ] as const),
     },
     conversations: {
       all: (organizationId: string) =>
@@ -94,6 +177,15 @@ export const queryKeys = {
               'list',
               scope,
             ] as const),
+      palette: (organizationId: string) =>
+        ['organizations', organizationId, 'conversations', 'palette'] as const,
+      onboarding: (organizationId: string) =>
+        [
+          'organizations',
+          organizationId,
+          'conversations',
+          'onboarding',
+        ] as const,
       detail: (organizationId: string, conversationId: string) =>
         [
           'organizations',

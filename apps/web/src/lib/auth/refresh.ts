@@ -179,26 +179,26 @@ async function perform(
     return { kind: 'error', error: toTransportError(error) };
   }
 
-  if (response.ok) {
-    return { kind: 'ok', status: response.status };
+  if (!response.ok) {
+    try {
+      const text = await response.text();
+      return {
+        kind: 'error',
+        error: toApiError(response.status, parseJsonOrUndefined(text)),
+      };
+    } catch (cause) {
+      return {
+        kind: 'error',
+        error: new ApiError({
+          status: response.status,
+          message: 'The API returned an unreadable error response.',
+          cause,
+        }),
+      };
+    }
   }
 
-  try {
-    const text = await response.text();
-    return {
-      kind: 'error',
-      error: toApiError(response.status, parseJsonOrUndefined(text)),
-    };
-  } catch (cause) {
-    return {
-      kind: 'error',
-      error: new ApiError({
-        status: response.status,
-        message: 'The API returned an unreadable error response.',
-        cause,
-      }),
-    };
-  }
+  return { kind: 'ok', status: response.status };
 }
 
 function getWebLocks(): LockManager | undefined {

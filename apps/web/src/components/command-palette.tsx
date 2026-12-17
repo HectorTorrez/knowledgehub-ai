@@ -1,7 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import type {
+  ConversationSummary,
+  DocumentSummary,
+} from '@knowledgehub/shared-types';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '~/components/ui/button';
 import { Badge } from '~/components/ui/badge';
 import {
@@ -20,9 +24,14 @@ import {
 } from '~/components/ui/dialog';
 import { conversationsApi } from '~/lib/api/conversations';
 import { documentsApi } from '~/lib/api/documents';
+import { queryKeys } from '~/lib/api/query-keys';
 import { shortcutLabel } from '~/lib/shortcut-label';
 import { writeAskDraft } from '~/lib/ask-draft';
 import { useT } from '~/lib/i18n/hooks';
+
+const noopSubscribe = () => () => {};
+const getServerShortcut = () => 'Ctrl K';
+const getClientShortcut = () => shortcutLabel(navigator.platform);
 
 export function CommandPalette({
   organizationId,
@@ -42,10 +51,12 @@ export function CommandPalette({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
-  const [shortcut, setShortcut] = useState('Ctrl K');
-  useEffect(() => {
-    setShortcut(shortcutLabel(navigator.platform));
-  }, []);
+  const shortcut = useSyncExternalStore(
+    noopSubscribe,
+    getClientShortcut,
+    getServerShortcut,
+  );
+
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (
@@ -61,29 +72,40 @@ export function CommandPalette({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(query.trim()), 250);
     return () => window.clearTimeout(timer);
   }, [query]);
+
   const documents = useQuery({
-    queryKey: ['palette-documents', organizationId, debounced],
+    queryKey: queryKeys.organizations.documents.palette(
+      organizationId ?? '',
+      debounced,
+    ),
     queryFn: ({ signal }) =>
       documentsApi.list(organizationId!, { q: debounced, limit: 8, signal }),
     enabled: open && !!organizationId && debounced.length >= 2,
+    placeholderData: keepPreviousData,
   });
   const conversations = useQuery({
-    queryKey: ['palette-conversations', organizationId],
+    queryKey: queryKeys.organizations.conversations.palette(
+      organizationId ?? '',
+    ),
     queryFn: ({ signal }) =>
       conversationsApi.list(organizationId!, { limit: 8, signal }),
     enabled: open && !!organizationId,
   });
+
   function go(href: string) {
     setOpen(false);
     setQuery('');
     void navigate({ href });
   }
+
   const base = `/organizations/${organizationId}`;
   const text = query.trim();
+
   return (
     <>
       <Button
@@ -118,150 +140,265 @@ export function CommandPalette({
             />
             <CommandList className="max-h-none flex-1 sm:max-h-[60dvh]">
               <CommandEmpty>{t('commandPalette.empty')}</CommandEmpty>
-              <CommandGroup heading={t('nav.navigation')}>
-                {organizationId &&
-                  [
-                    { label: t('nav.overview'), path: '' },
-                    { label: t('nav.documents'), path: '/documents' },
-                    { label: t('nav.ask'), path: '/ask' },
-                    { label: t('nav.search'), path: '/search' },
-                    ...(canViewInsights
-                      ? [{ label: t('nav.insights'), path: '/insights' }]
-                      : []),
-                    { label: t('nav.settings'), path: '/settings' },
-                  ].map((item) => (
-                    <CommandItem
-                      key={item.path}
-                      onSelect={() => go(base + item.path)}
-                    >
-                      {item.label}
-                    </CommandItem>
-                  ))}
-                <CommandItem onSelect={() => go('/settings')}>
-                  {t('nav.accountSettings')}
-                </CommandItem>
-              </CommandGroup>
-              <CommandGroup heading={t('nav.organizations')}>
-                {organizations.map((org) => (
-                  <CommandItem
-                    key={org.id}
-                    value={`organization ${org.name} ${org.id}`}
-                    onSelect={() => go(`/organizations/${org.id}`)}
-                  >
-                    {org.name}
-                  </CommandItem>
-                ))}
-                <CommandItem onSelect={() => go('/organizations#create')}>
-                  {t('nav.createOrganization')}
-                </CommandItem>
-              </CommandGroup>
-              {organizationId && debounced.length >= 2 && (
-                <CommandGroup heading={t('nav.documents')}>
-                  {documents.isFetching && (
-                    <p className="px-2 py-2 text-sm text-muted-foreground">
-                      {t('commandPalette.searchingDocuments')}
-                    </p>
-                  )}
-                  {documents.isError && (
-                    <p className="px-2 py-2 text-sm text-destructive">
-                      {t('commandPalette.documentsError')}
-                    </p>
-                  )}
-                  {documents.data?.documents.map((doc) => (
-                    <CommandItem
-                      key={doc.id}
-                      value={`document ${doc.title} ${doc.id}`}
-                      onSelect={() => go(`${base}/documents/${doc.id}`)}
-                    >
-                      {doc.title}
-                      <Badge variant="secondary" className="ml-auto">
-                        {t(`documentStatus.${doc.status}`)}
-                      </Badge>
-                    </CommandItem>
-                  ))}
-                  {documents.data?.documents.length === 0 && (
-                    <p className="px-2 py-2 text-sm text-muted-foreground">
-                      {t('commandPalette.noMatchingDocuments')}
-                    </p>
-                  )}
-                </CommandGroup>
-              )}
-              {organizationId && (
-                <CommandGroup heading={t('commandPalette.conversations')}>
-                  {conversations.isLoading && (
-                    <p className="px-2 py-2 text-sm text-muted-foreground">
-                      {t('commandPalette.loadingConversations')}
-                    </p>
-                  )}
-                  {conversations.isError && (
-                    <p className="px-2 py-2 text-sm text-destructive">
-                      {t('commandPalette.conversationsError')}
-                    </p>
-                  )}
-                  {conversations.data?.conversations.map((conversation) => (
-                    <CommandItem
-                      key={conversation.id}
-                      value={`conversation ${conversation.title ?? t('commandPalette.untitledConversation')} ${conversation.id}`}
-                      onSelect={() =>
-                        go(
-                          `${base}/ask?conversation=${encodeURIComponent(conversation.id)}`,
-                        )
-                      }
-                    >
-                      {conversation.title ??
-                        t('commandPalette.untitledConversation')}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              )}
-              <CommandGroup heading={t('commandPalette.actions')}>
-                {organizationId && text && (
-                  <>
-                    <CommandItem
-                      value={t('commandPalette.askQuestion', { text })}
-                      onSelect={() => {
-                        writeAskDraft(organizationId, undefined, text);
-                        go(`${base}/ask?q=${encodeURIComponent(text)}`);
-                      }}
-                    >
-                      {t('commandPalette.askQuestion', { text })}
-                    </CommandItem>
-                    <CommandItem
-                      value={t('commandPalette.searchDocumentsFor', { text })}
-                      onSelect={() =>
-                        go(`${base}/search?q=${encodeURIComponent(text)}`)
-                      }
-                    >
-                      {t('commandPalette.searchDocumentsFor', { text })}
-                    </CommandItem>
-                  </>
-                )}
-                {organizationId && (
-                  <CommandItem onSelect={() => go(`${base}/documents#upload`)}>
-                    {t('commandPalette.uploadDocuments')}
-                  </CommandItem>
-                )}
-                <CommandItem
-                  onSelect={() => {
-                    setOpen(false);
-                    toggleTheme();
-                  }}
-                >
-                  {t('commandPalette.toggleTheme')}
-                </CommandItem>
-                <CommandItem
-                  onSelect={() => {
-                    setOpen(false);
-                    logout();
-                  }}
-                >
-                  {t('commandPalette.logOut')}
-                </CommandItem>
-              </CommandGroup>
+              <NavigationGroup
+                organizationId={organizationId}
+                base={base}
+                canViewInsights={canViewInsights}
+                onSelect={go}
+              />
+              <OrganizationsGroup organizations={organizations} onSelect={go} />
+              {organizationId && debounced.length >= 2 ? (
+                <DocumentsGroup
+                  base={base}
+                  isFetching={documents.isFetching}
+                  isError={documents.isError}
+                  documents={documents.data?.documents}
+                  onSelect={go}
+                />
+              ) : null}
+              {organizationId ? (
+                <ConversationsGroup
+                  base={base}
+                  isLoading={conversations.isLoading}
+                  isError={conversations.isError}
+                  conversations={conversations.data?.conversations}
+                  onSelect={go}
+                />
+              ) : null}
+              <ActionsGroup
+                organizationId={organizationId}
+                base={base}
+                text={text}
+                onSelect={go}
+                onToggleTheme={() => {
+                  setOpen(false);
+                  toggleTheme();
+                }}
+                onLogout={() => {
+                  setOpen(false);
+                  logout();
+                }}
+              />
             </CommandList>
           </Command>
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function NavigationGroup({
+  organizationId,
+  base,
+  canViewInsights,
+  onSelect,
+}: Readonly<{
+  organizationId?: string;
+  base: string;
+  canViewInsights: boolean;
+  onSelect: (href: string) => void;
+}>) {
+  const t = useT();
+  const orgItems = organizationId
+    ? [
+        { label: t('nav.overview'), path: '' },
+        { label: t('nav.documents'), path: '/documents' },
+        { label: t('nav.ask'), path: '/ask' },
+        { label: t('nav.search'), path: '/search' },
+        ...(canViewInsights
+          ? [{ label: t('nav.insights'), path: '/insights' }]
+          : []),
+        { label: t('nav.settings'), path: '/settings' },
+      ]
+    : [];
+
+  return (
+    <CommandGroup heading={t('nav.navigation')}>
+      {orgItems.map((item) => (
+        <CommandItem
+          key={item.path}
+          onSelect={() => onSelect(base + item.path)}
+        >
+          {item.label}
+        </CommandItem>
+      ))}
+      <CommandItem onSelect={() => onSelect('/settings')}>
+        {t('nav.accountSettings')}
+      </CommandItem>
+    </CommandGroup>
+  );
+}
+
+function OrganizationsGroup({
+  organizations,
+  onSelect,
+}: Readonly<{
+  organizations: Array<{ id: string; name: string }>;
+  onSelect: (href: string) => void;
+}>) {
+  const t = useT();
+
+  return (
+    <CommandGroup heading={t('nav.organizations')}>
+      {organizations.map((org) => (
+        <CommandItem
+          key={org.id}
+          value={`organization ${org.name} ${org.id}`}
+          onSelect={() => onSelect(`/organizations/${org.id}`)}
+        >
+          {org.name}
+        </CommandItem>
+      ))}
+      <CommandItem onSelect={() => onSelect('/organizations#create')}>
+        {t('nav.createOrganization')}
+      </CommandItem>
+    </CommandGroup>
+  );
+}
+
+function DocumentsGroup({
+  base,
+  isFetching,
+  isError,
+  documents,
+  onSelect,
+}: Readonly<{
+  base: string;
+  isFetching: boolean;
+  isError: boolean;
+  documents: DocumentSummary[] | undefined;
+  onSelect: (href: string) => void;
+}>) {
+  const t = useT();
+
+  return (
+    <CommandGroup heading={t('nav.documents')}>
+      {isFetching ? (
+        <p className="px-2 py-2 text-sm text-muted-foreground">
+          {t('commandPalette.searchingDocuments')}
+        </p>
+      ) : null}
+      {isError ? (
+        <p className="px-2 py-2 text-sm text-destructive">
+          {t('commandPalette.documentsError')}
+        </p>
+      ) : null}
+      {documents?.map((doc) => (
+        <CommandItem
+          key={doc.id}
+          value={`document ${doc.title} ${doc.id}`}
+          onSelect={() => onSelect(`${base}/documents/${doc.id}`)}
+        >
+          {doc.title}
+          <Badge variant="secondary" className="ml-auto">
+            {t(`documentStatus.${doc.status}`)}
+          </Badge>
+        </CommandItem>
+      ))}
+      {documents?.length === 0 ? (
+        <p className="px-2 py-2 text-sm text-muted-foreground">
+          {t('commandPalette.noMatchingDocuments')}
+        </p>
+      ) : null}
+    </CommandGroup>
+  );
+}
+
+function ConversationsGroup({
+  base,
+  isLoading,
+  isError,
+  conversations,
+  onSelect,
+}: Readonly<{
+  base: string;
+  isLoading: boolean;
+  isError: boolean;
+  conversations: ConversationSummary[] | undefined;
+  onSelect: (href: string) => void;
+}>) {
+  const t = useT();
+
+  return (
+    <CommandGroup heading={t('commandPalette.conversations')}>
+      {isLoading ? (
+        <p className="px-2 py-2 text-sm text-muted-foreground">
+          {t('commandPalette.loadingConversations')}
+        </p>
+      ) : null}
+      {isError ? (
+        <p className="px-2 py-2 text-sm text-destructive">
+          {t('commandPalette.conversationsError')}
+        </p>
+      ) : null}
+      {conversations?.map((conversation) => (
+        <CommandItem
+          key={conversation.id}
+          value={`conversation ${conversation.title ?? t('commandPalette.untitledConversation')} ${conversation.id}`}
+          onSelect={() =>
+            onSelect(
+              `${base}/ask?conversation=${encodeURIComponent(conversation.id)}`,
+            )
+          }
+        >
+          {conversation.title ?? t('commandPalette.untitledConversation')}
+        </CommandItem>
+      ))}
+    </CommandGroup>
+  );
+}
+
+function ActionsGroup({
+  organizationId,
+  base,
+  text,
+  onSelect,
+  onToggleTheme,
+  onLogout,
+}: Readonly<{
+  organizationId?: string;
+  base: string;
+  text: string;
+  onSelect: (href: string) => void;
+  onToggleTheme: () => void;
+  onLogout: () => void;
+}>) {
+  const t = useT();
+
+  return (
+    <CommandGroup heading={t('commandPalette.actions')}>
+      {organizationId && text ? (
+        <>
+          <CommandItem
+            value={t('commandPalette.askQuestion', { text })}
+            onSelect={() => {
+              writeAskDraft(organizationId, undefined, text);
+              onSelect(`${base}/ask?q=${encodeURIComponent(text)}`);
+            }}
+          >
+            {t('commandPalette.askQuestion', { text })}
+          </CommandItem>
+          <CommandItem
+            value={t('commandPalette.searchDocumentsFor', { text })}
+            onSelect={() =>
+              onSelect(`${base}/search?q=${encodeURIComponent(text)}`)
+            }
+          >
+            {t('commandPalette.searchDocumentsFor', { text })}
+          </CommandItem>
+        </>
+      ) : null}
+      {organizationId ? (
+        <CommandItem onSelect={() => onSelect(`${base}/documents#upload`)}>
+          {t('commandPalette.uploadDocuments')}
+        </CommandItem>
+      ) : null}
+      <CommandItem onSelect={onToggleTheme}>
+        {t('commandPalette.toggleTheme')}
+      </CommandItem>
+      <CommandItem onSelect={onLogout}>
+        {t('commandPalette.logOut')}
+      </CommandItem>
+    </CommandGroup>
   );
 }

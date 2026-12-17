@@ -72,14 +72,6 @@ export function ConversationMessages({
   stream: StreamSnapshot;
   lastTurnActions?: LastTurnActions;
 }>) {
-  const t = useT();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const pinnedRef = useRef(true);
-  const lastScrollTopRef = useRef(0);
-  const pendingQuestionRef = useRef<string | null>(null);
-  const [showJump, setShowJump] = useState(false);
-
   const answers = useInfiniteQuery({
     queryKey: queryKeys.organizations.answers.list(
       organizationId,
@@ -113,6 +105,63 @@ export function ConversationMessages({
     (!persisted.has(pending.question) ||
       stream.status === 'streaming' ||
       (stream.status === 'error' && stream.text.length > 0));
+
+  return (
+    <ConversationMessagesFeed
+      key={conversationId}
+      organizationId={organizationId}
+      rows={rows}
+      isPending={answers.isPending}
+      hasNextPage={answers.hasNextPage}
+      isFetchingNextPage={answers.isFetchingNextPage}
+      onFetchNextPage={() => void answers.fetchNextPage()}
+      pending={pending}
+      pendingVisible={pendingVisible}
+      stream={stream}
+      lastTurnActions={lastTurnActions}
+    />
+  );
+}
+
+function ConversationMessagesFeed({
+  organizationId,
+  rows,
+  isPending,
+  hasNextPage,
+  isFetchingNextPage,
+  onFetchNextPage,
+  pending,
+  pendingVisible,
+  stream,
+  lastTurnActions,
+}: Readonly<{
+  organizationId: string;
+  rows: AnswerSummary[];
+  isPending: boolean;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  onFetchNextPage: () => void;
+  pending: AskedQuestion | null;
+  pendingVisible: boolean;
+  stream: StreamSnapshot;
+  lastTurnActions?: LastTurnActions;
+}>) {
+  const t = useT();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const pinnedRef = useRef(true);
+  const lastScrollTopRef = useRef(0);
+  const pendingQuestionRef = useRef<string | null>(null);
+  const currentPendingQuestion = pending?.question ?? null;
+  const [jumpState, setJumpState] = useState<{
+    visible: boolean;
+    pendingQuestion: string | null;
+  }>({ visible: false, pendingQuestion: currentPendingQuestion });
+
+  const showJump =
+    jumpState.visible &&
+    (currentPendingQuestion === null ||
+      jumpState.pendingQuestion === currentPendingQuestion);
 
   const scrollToEnd = useCallback((behavior: ScrollBehavior) => {
     const element = scrollRef.current;
@@ -171,15 +220,11 @@ export function ConversationMessages({
       pinnedRef.current = false;
     }
 
-    setShowJump(!pinnedRef.current && distance > 220);
+    setJumpState({
+      visible: !pinnedRef.current && distance > 220,
+      pendingQuestion: currentPendingQuestion,
+    });
   }
-
-  useEffect(() => {
-    pinnedRef.current = true;
-    lastScrollTopRef.current = 0;
-    setShowJump(false);
-    pinToEnd();
-  }, [conversationId, pinToEnd]);
 
   useEffect(() => {
     if (pending === null) {
@@ -193,7 +238,6 @@ export function ConversationMessages({
 
     pendingQuestionRef.current = pending.question;
     pinnedRef.current = true;
-    setShowJump(false);
     pinToEnd();
   }, [pending, pinToEnd]);
 
@@ -204,7 +248,6 @@ export function ConversationMessages({
 
     pinToEnd();
   }, [
-    conversationId,
     rows.length,
     pendingVisible,
     stream.text.length,
@@ -223,56 +266,18 @@ export function ConversationMessages({
           ref={contentRef}
           className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-4 py-6 sm:px-6"
         >
-          {answers.isPending && rows.length === 0 && !pendingVisible ? (
-            <div className="space-y-3">
-              <Skeleton className="ml-auto h-12 w-2/3 rounded-2xl" />
-              <AssistantFrame heading="KnowledgeHub">
-                <Skeleton className="h-24 w-full rounded-2xl" />
-              </AssistantFrame>
-            </div>
-          ) : null}
-
-          {answers.hasNextPage ? (
-            <div className="mb-6 flex justify-center">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => answers.fetchNextPage()}
-                disabled={answers.isFetchingNextPage}
-              >
-                {answers.isFetchingNextPage ? <Spinner /> : null}
-                {t('askMessages.loadEarlier')}
-              </Button>
-            </div>
-          ) : null}
-
-          {rows.length === 0 && !pendingVisible && !answers.isPending ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">
-              {t('askMessages.noQuestions')}
-            </p>
-          ) : null}
-
-          <ol className="flex flex-col gap-8">
-            {rows.map((answer, index) => (
-              <li key={answer.id}>
-                <PersistedTurn
-                  organizationId={organizationId}
-                  answer={answer}
-                  actions={
-                    index === rows.length - 1 && !pendingVisible
-                      ? lastTurnActions
-                      : undefined
-                  }
-                />
-              </li>
-            ))}
-
-            {pendingVisible && pending !== null ? (
-              <li>
-                <PendingTurn pending={pending} stream={stream} />
-              </li>
-            ) : null}
-          </ol>
+          <MessageList
+            organizationId={organizationId}
+            rows={rows}
+            isPending={isPending}
+            hasNextPage={hasNextPage}
+            isFetchingNextPage={isFetchingNextPage}
+            onFetchNextPage={onFetchNextPage}
+            pending={pending}
+            pendingVisible={pendingVisible}
+            stream={stream}
+            lastTurnActions={lastTurnActions}
+          />
         </div>
       </div>
 
@@ -284,7 +289,10 @@ export function ConversationMessages({
           className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-background shadow-md"
           onClick={() => {
             pinnedRef.current = true;
-            setShowJump(false);
+            setJumpState({
+              visible: false,
+              pendingQuestion: currentPendingQuestion,
+            });
             scrollToEnd('smooth');
           }}
         >
@@ -293,6 +301,87 @@ export function ConversationMessages({
         </Button>
       ) : null}
     </div>
+  );
+}
+
+function MessageList({
+  organizationId,
+  rows,
+  isPending,
+  hasNextPage,
+  isFetchingNextPage,
+  onFetchNextPage,
+  pending,
+  pendingVisible,
+  stream,
+  lastTurnActions,
+}: Readonly<{
+  organizationId: string;
+  rows: AnswerSummary[];
+  isPending: boolean;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  onFetchNextPage: () => void;
+  pending: AskedQuestion | null;
+  pendingVisible: boolean;
+  stream: StreamSnapshot;
+  lastTurnActions?: LastTurnActions;
+}>) {
+  const t = useT();
+
+  return (
+    <>
+      {isPending && rows.length === 0 && !pendingVisible ? (
+        <div className="space-y-3">
+          <Skeleton className="ml-auto h-12 w-2/3 rounded-2xl" />
+          <AssistantFrame heading="KnowledgeHub">
+            <Skeleton className="h-24 w-full rounded-2xl" />
+          </AssistantFrame>
+        </div>
+      ) : null}
+
+      {hasNextPage ? (
+        <div className="mb-6 flex justify-center">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onFetchNextPage}
+            disabled={isFetchingNextPage}
+          >
+            {isFetchingNextPage ? <Spinner /> : null}
+            {t('askMessages.loadEarlier')}
+          </Button>
+        </div>
+      ) : null}
+
+      {rows.length === 0 && !pendingVisible && !isPending ? (
+        <p className="py-12 text-center text-sm text-muted-foreground">
+          {t('askMessages.noQuestions')}
+        </p>
+      ) : null}
+
+      <ol className="flex flex-col gap-8">
+        {rows.map((answer, index) => (
+          <li key={answer.id}>
+            <PersistedTurn
+              organizationId={organizationId}
+              answer={answer}
+              actions={
+                index === rows.length - 1 && !pendingVisible
+                  ? lastTurnActions
+                  : undefined
+              }
+            />
+          </li>
+        ))}
+
+        {pendingVisible && pending !== null ? (
+          <li>
+            <PendingTurn pending={pending} stream={stream} />
+          </li>
+        ) : null}
+      </ol>
+    </>
   );
 }
 

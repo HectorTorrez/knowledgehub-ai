@@ -1,7 +1,7 @@
 import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group';
 import { cva, type VariantProps } from 'class-variance-authority';
 import type * as React from 'react';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { cn } from '~/lib/utils';
 
 const toggleGroupVariants = cva(
@@ -40,6 +40,8 @@ function ToggleGroup({
   ...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
   VariantProps<typeof toggleGroupVariants>) {
+  const contextValue = useMemo(() => ({ variant, size }), [variant, size]);
+
   return (
     <ToggleGroupPrimitive.Root
       data-slot="toggle-group"
@@ -48,7 +50,7 @@ function ToggleGroup({
       className={cn(toggleGroupVariants({ variant, size }), className)}
       {...props}
     >
-      <ToggleGroupContext.Provider value={{ variant, size }}>
+      <ToggleGroupContext.Provider value={contextValue}>
         {children}
       </ToggleGroupContext.Provider>
     </ToggleGroupPrimitive.Root>
@@ -85,4 +87,4 @@ function ToggleGroupItem({
   );
 }
 
-export { ToggleGroup, ToggleGroupItem, toggleGroupVariants };
+export { ToggleGroup, ToggleGroupItem };

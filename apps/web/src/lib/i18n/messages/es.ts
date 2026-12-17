@@ -969,6 +969,8 @@ export const es: Messages = {
   },
   states: {
     loading: 'Cargando',
+    refreshing: 'Actualizando…',
+    showingPrevious: 'Mostrando resultados anteriores mientras se actualiza…',
     unableToLoad: 'No se pudo cargar',
     pleaseRetry: 'Vuelve a intentarlo.',
     retry: 'Reintentar',

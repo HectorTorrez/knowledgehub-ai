@@ -1,109 +1,37 @@
-import { collectionsApi } from '~/lib/api/collections';
-import type {
-  AnswerListResponse,
-  AnswerSummary,
-  ConversationSummary,
-} from '@knowledgehub/shared-types';
-import {
-  useInfiniteQuery,
-  useMutation,
-  type InfiniteData,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import {
-  ArrowUpRight,
-  Download,
-  FileText,
-  MessageSquareText,
-  Printer,
-  PanelLeft,
-  SquarePen,
-} from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { AnswerActions, AnswerFeedback } from '~/components/answer-actions';
-import {
-  AnswerBody,
-  InsufficientEvidence,
-  PartialAnswerNotice,
-  SourcesList,
-} from '~/components/answer-content';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
 import { AskComposer } from '~/components/ask-composer';
+import { ConversationMessages } from '~/components/ask-messages';
+import { AskPageDialogs } from '~/components/ask-page-dialogs';
 import {
-  ConversationMessages,
-  type AskedQuestion,
-} from '~/components/ask-messages';
-import { AnswerThread } from '~/components/answer-thread';
+  AskEmptyConversation,
+  AskPermalinkAnswer,
+} from '~/components/ask-page-empty';
+import { AskPageHeader } from '~/components/ask-page-header';
+import { AskReadOnlyFooter } from '~/components/ask-page-readonly-footer';
 import { ConversationRail } from '~/components/conversation-rail';
-import { ConversationShare } from '~/components/conversation-share';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '~/components/ui/dropdown-menu';
-import { Spinner } from '~/components/ui/spinner';
-import { Button, buttonVariants } from '~/components/ui/button';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '~/components/ui/alert-dialog';
-import { Card, CardContent } from '~/components/ui/card';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '~/components/ui/dialog';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '~/components/ui/sheet';
-import { Skeleton } from '~/components/ui/skeleton';
 import { RouteError } from '~/components/route-states';
-import { Textarea } from '~/components/ui/textarea';
 import { useToast } from '~/components/ui/toast';
-import { useAnswerStream } from '~/hooks/use-answer-stream';
+import {
+  focusAskComposer,
+  useAskActions,
+  useAskQueries,
+} from '~/hooks/use-ask-page';
 import { useConversationPrint } from '~/hooks/use-conversation-print';
-import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
-import { useReadyDocuments } from '~/hooks/use-ready-documents';
-import { answersApi } from '~/lib/api/answers';
-import { clearAskDraft, readAskDraft, writeAskDraft } from '~/lib/ask-draft';
 import { conversationsApi } from '~/lib/api/conversations';
-import { queryKeys } from '~/lib/api/query-keys';
+import { readAskDraft, writeAskDraft } from '~/lib/ask-draft';
 import {
   ALL_DOCUMENTS,
   collectionSelection,
   selectedCollectionId,
-  resolveDocumentScope,
 } from '~/lib/document-scope';
-import { formatDateTime } from '~/lib/format';
-import { useLocale, useT } from '~/lib/i18n/hooks';
+import { useT } from '~/lib/i18n/hooks';
 import { createTranslator } from '~/lib/i18n/translate';
 import { pageHead } from '~/lib/seo';
-import { questionSchema } from '~/lib/validation';
 
 export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationId/ask',
 )({
-  head: ({ match }) => {
-    const t = createTranslator(match.context.locale);
-    return pageHead({
-      title: t('ask.pageTitle'),
-      description: t('ask.pageDescription'),
-    });
-  },
   validateSearch: (
     search: Record<string, unknown>,
   ): {
@@ -134,28 +62,28 @@ export const Route = createFileRoute(
         ? search.conversation
         : undefined,
   }),
+  head: ({ match }) => {
+    const t = createTranslator(match.context.locale);
+    return pageHead({
+      title: t('ask.pageTitle'),
+      description: t('ask.pageDescription'),
+    });
+  },
   component: AskPage,
 });
-
-const SUGGESTED_QUESTIONS = [
-  'ask.suggestions.summarize',
-  'ask.suggestions.policies',
-  'ask.suggestions.deadlines',
-] as const;
 
 function AskPage() {
   const t = useT();
   const { organizationId } = Route.useParams();
+  const search = Route.useSearch();
   const {
     answer: permalinkAnswerId,
     q: presetQuestion,
     documentId: presetDocumentId,
     collectionId: presetCollectionId,
     conversation: presetConversationId,
-  } = Route.useSearch();
-  const search = Route.useSearch();
+  } = search;
   const navigate = useNavigate();
-  const client = useQueryClient();
   const { toast } = useToast();
   const [question, setQuestion] = useState(
     () => presetQuestion ?? readAskDraft(organizationId, presetConversationId),
@@ -168,11 +96,6 @@ function AskPage() {
   const [activeConversationId, setActiveConversationId] = useState<
     string | null
   >(presetConversationId ?? null);
-  const [asked, setAsked] = useState<AskedQuestion | null>(null);
-  const [editing, setEditing] = useState<AnswerSummary | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<ConversationSummary | null>(
-    null,
-  );
   const [showConversations, setShowConversations] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [conversationScope, setConversationScope] = useState<
@@ -194,187 +117,7 @@ function AskPage() {
     );
   }, [organizationId, presetCollectionId, presetDocumentId]);
 
-  const ready = useReadyDocuments(organizationId);
-  const collections = useQuery({
-    queryKey: queryKeys.organizations.collections(organizationId),
-    queryFn: () => collectionsApi.list(organizationId),
-  });
-  const collectionId = selectedCollectionId(selection);
-  const selectedCollection = (collections.data ?? []).find(
-    (item) => item.id === collectionId,
-  );
-  const scope = selectedCollection
-    ? { documentId: undefined, label: `“${selectedCollection.name}”` }
-    : collectionId
-      ? { documentId: undefined, label: t('ask.scopeCollection') }
-      : resolveDocumentScope(
-          selection,
-          ready.documents,
-          t('ask.scopeAllDocuments'),
-        );
-  const stream = useAnswerStream(organizationId);
-  const reportError = useReportError();
-
-  const conversations = useInfiniteQuery({
-    queryKey: queryKeys.organizations.conversations.list(
-      organizationId,
-      conversationScope,
-    ),
-    queryFn: ({ pageParam }) =>
-      conversationsApi.list(organizationId, {
-        cursor: pageParam,
-        limit: 25,
-        scope: conversationScope,
-      }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-  });
-
-  const activeConversationDetail = useQuery({
-    queryKey: queryKeys.organizations.conversations.detail(
-      organizationId,
-      activeConversationId ?? '',
-    ),
-    queryFn: () =>
-      conversationsApi.detail(organizationId, activeConversationId ?? ''),
-    enabled: activeConversationId !== null,
-    staleTime: 30_000,
-  });
-  useQueryErrorToast(collections.error, () => void collections.refetch());
-  useQueryErrorToast(ready.query.error, () => void ready.query.refetch());
-  useQueryErrorToast(conversations.error, () => void conversations.refetch());
-  useQueryErrorToast(
-    activeConversationDetail.error,
-    () => void activeConversationDetail.refetch(),
-  );
-  useQueryErrorToast(stream.error);
-
-  const createConversation = useMutation({
-    mutationFn: () => conversationsApi.create(organizationId),
-    onSuccess: () =>
-      client.invalidateQueries({
-        queryKey: queryKeys.organizations.conversations.list(organizationId),
-      }),
-    onError: (error) => reportError(error),
-  });
-
-  const removeConversation = useMutation({
-    mutationFn: (conversationId: string) =>
-      conversationsApi.remove(organizationId, conversationId),
-    onSuccess: (_data, conversationId) => {
-      if (activeConversationId === conversationId) {
-        startNewConversation();
-      }
-
-      toast({ variant: 'success', title: t('ask.conversationDeleted') });
-
-      return client.invalidateQueries({
-        queryKey: queryKeys.organizations.conversations.all(organizationId),
-      });
-    },
-    onError: (error) => reportError(error),
-  });
-
-  useEffect(() => {
-    if (stream.status !== 'done' || activeConversationId === null) {
-      return;
-    }
-
-    void client.invalidateQueries({
-      queryKey: queryKeys.organizations.answers.list(
-        organizationId,
-        activeConversationId,
-      ),
-    });
-    void client.invalidateQueries({
-      queryKey: queryKeys.organizations.conversations.list(organizationId),
-    });
-  }, [stream.status, activeConversationId, client, organizationId]);
-
-  async function replaceAnswer(conversationId: string, answerId: string) {
-    await answersApi.remove(organizationId, answerId);
-    client.setQueryData<InfiniteData<AnswerListResponse>>(
-      queryKeys.organizations.answers.list(organizationId, conversationId),
-      (data) =>
-        data === undefined
-          ? data
-          : {
-              ...data,
-              pages: data.pages.map((page) => ({
-                ...page,
-                answers: page.answers.filter((row) => row.id !== answerId),
-              })),
-            },
-    );
-  }
-
-  async function submit(
-    revision?: Readonly<{ question: string; replaceAnswerId?: string }>,
-  ) {
-    if (stream.status === 'streaming') {
-      return;
-    }
-
-    const replaceAnswerId =
-      revision === undefined ? editing?.id : revision.replaceAnswerId;
-    const result = questionSchema(t).safeParse({
-      question: revision?.question ?? question,
-    });
-
-    if (!result.success) {
-      reportError(
-        new Error(
-          result.error.issues[0]?.message ?? t('validation.questionRequired'),
-        ),
-      );
-      return;
-    }
-
-    const questionText = result.data.question;
-    let conversationId = activeConversationId;
-
-    if (conversationId === null) {
-      try {
-        const created = await createConversation.mutateAsync();
-        conversationId = created.conversation.id;
-        setActiveConversationId(conversationId);
-        updateConversationSearch(conversationId);
-      } catch {
-        return;
-      }
-    }
-
-    if (replaceAnswerId !== undefined) {
-      try {
-        await replaceAnswer(conversationId, replaceAnswerId);
-      } catch (error) {
-        reportError(error);
-        return;
-      }
-    }
-
-    setEditing(null);
-    setAsked({
-      question: questionText,
-      documentId: scope.documentId,
-      scopeLabel: scope.label,
-    });
-
-    if (revision === undefined) {
-      clearAskDraft(organizationId, activeConversationId ?? undefined);
-      clearAskDraft(organizationId, conversationId);
-      setQuestion('');
-    }
-
-    await stream.ask(
-      questionText,
-      scope.documentId,
-      conversationId,
-      collectionId ? [collectionId] : undefined,
-    );
-  }
-
-  function updateConversationSearch(conversationId: string | undefined) {
+  function handleConversationSearchChange(conversationId: string | undefined) {
     void navigate({
       to: '/organizations/$organizationId/ask',
       params: { organizationId },
@@ -387,128 +130,78 @@ function AskPage() {
     });
   }
 
-  function focusComposer() {
-    window.requestAnimationFrame(() => {
-      document.getElementById('ask-question')?.focus();
+  function handleDocumentChange(value: string) {
+    setSelection(value);
+    void navigate({
+      to: '/organizations/$organizationId/ask',
+      params: { organizationId },
+      search: {
+        ...search,
+        documentId:
+          value !== ALL_DOCUMENTS && !selectedCollectionId(value)
+            ? value
+            : undefined,
+        collectionId: selectedCollectionId(value),
+      },
+      replace: true,
     });
   }
 
-  function editAnswer(answer: AnswerSummary) {
-    setEditing(answer);
-    setQuestion(answer.question);
-    focusComposer();
-  }
-
-  function cancelEdit() {
-    setEditing(null);
-    setQuestion(
-      readAskDraft(organizationId, activeConversationId ?? undefined),
-    );
-  }
-
-  function startNewConversation() {
-    stream.reset();
-    setAsked(null);
-    setEditing(null);
-    setActiveConversationId(null);
-    updateConversationSearch(undefined);
-    setQuestion(readAskDraft(organizationId));
-    setShowConversations(false);
-  }
-
-  function selectConversation(conversationId: string) {
-    if (conversationId === activeConversationId) {
-      setShowConversations(false);
-      return;
-    }
-
-    stream.reset();
-    setAsked(null);
-    setEditing(null);
-    setActiveConversationId(conversationId);
-    updateConversationSearch(conversationId);
-    setQuestion(readAskDraft(organizationId, conversationId));
-    setShowConversations(false);
-  }
-
-  function changeQuestion(value: string) {
-    setQuestion(value);
-
-    if (editing === null) {
-      writeAskDraft(organizationId, activeConversationId ?? undefined, value);
-    }
-  }
-
-  function applySuggestion(suggestion: string) {
-    changeQuestion(suggestion);
-    focusComposer();
-  }
-
-  async function handleDelete() {
-    if (deleteTarget === null) {
-      return;
-    }
-
-    try {
-      await removeConversation.mutateAsync(deleteTarget.id);
-      clearAskDraft(organizationId, deleteTarget.id);
-      setDeleteTarget(null);
-    } catch {
-      return;
-    }
-  }
-
-  const streaming = stream.status === 'streaming';
+  const queries = useAskQueries(
+    organizationId,
+    selection,
+    activeConversationId,
+    conversationScope,
+  );
+  const actions = useAskActions({
+    organizationId,
+    activeConversationId,
+    setActiveConversationId,
+    question,
+    setQuestion,
+    scope: queries.scope,
+    collectionId: queries.collectionId,
+    onConversationSearchChange: handleConversationSearchChange,
+    onCloseConversations: () => setShowConversations(false),
+  });
   const conversationPrint = useConversationPrint(organizationId);
 
-  function reportExportError() {
+  function handleExportError() {
     toast({ variant: 'error', title: t('ask.exportError') });
   }
 
-  const conversationRows = useMemo(
-    () => conversations.data?.pages.flatMap((page) => page.conversations) ?? [],
-    [conversations.data],
-  );
-  const activeConversation = useMemo(
-    () =>
-      conversationRows.find(
-        (conversation) => conversation.id === activeConversationId,
-      ),
-    [conversationRows, activeConversationId],
-  );
-  const conversationTitle =
-    activeConversation?.title?.trim() ||
-    activeConversationDetail.data?.conversation.title?.trim() ||
-    t('ask.newConversation');
+  const streaming = actions.stream.status === 'streaming';
   const heading =
-    activeConversationId === null ? t('ask.title') : conversationTitle;
+    activeConversationId === null ? t('ask.title') : queries.conversationTitle;
   const subtitle =
     activeConversationId === null
       ? t('ask.subtitleNew')
       : t('ask.subtitleFollowUp');
+  const activeConversation =
+    queries.activeConversationDetail.data?.conversation;
 
   return (
     <div className="space-y-6">
-      {collections.isError ? (
+      {queries.collections.isError ? (
         <RouteError
           title={t('documents.collectionsLoadError')}
-          onRetry={() => void collections.refetch()}
+          onRetry={() => void queries.collections.refetch()}
         />
       ) : null}
-      {ready.query.isError ? (
+      {queries.ready.query.isError ? (
         <RouteError
           title={t('documents.loadError')}
-          onRetry={() => void ready.query.refetch()}
+          onRetry={() => void queries.ready.query.refetch()}
         />
       ) : null}
-      {activeConversationDetail.isError ? (
+      {queries.activeConversationDetail.isError ? (
         <RouteError
           title={t('ask.conversationLoadError')}
-          onRetry={() => void activeConversationDetail.refetch()}
+          onRetry={() => void queries.activeConversationDetail.refetch()}
         />
       ) : null}
       {permalinkAnswerId !== undefined ? (
-        <PermalinkAnswer
+        <AskPermalinkAnswer
           organizationId={organizationId}
           answerId={permalinkAnswerId}
         />
@@ -517,178 +210,101 @@ function AskPage() {
       <div className="-mx-4 -mt-6 -mb-6 grid h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] grid-cols-1 overflow-hidden border-b bg-card sm:-mx-6 sm:-mt-8 sm:-mb-8 md:m-0 md:h-[calc(100dvh-14.5rem)] md:rounded-xl md:border md:shadow-sm lg:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className="hidden min-h-0 min-w-0 border-r bg-muted/20 lg:block">
           <ConversationRail
-            conversations={conversationRows}
+            conversations={queries.conversationRows}
             scope={conversationScope}
             onScopeChange={setConversationScope}
             activeConversationId={activeConversationId}
             listId="conversation-list"
-            isPending={conversations.isPending}
-            isError={conversations.isError}
-            onRetry={() => void conversations.refetch()}
-            hasNextPage={conversations.hasNextPage}
-            isFetchingNextPage={conversations.isFetchingNextPage}
-            onFetchNextPage={() => void conversations.fetchNextPage()}
-            onNew={startNewConversation}
-            onSelect={selectConversation}
+            isPending={queries.conversations.isPending}
+            isError={queries.conversations.isError}
+            onRetry={() => void queries.conversations.refetch()}
+            hasNextPage={queries.conversations.hasNextPage}
+            isFetchingNextPage={queries.conversations.isFetchingNextPage}
+            onFetchNextPage={() => void queries.conversations.fetchNextPage()}
+            onNew={actions.handleStartNewConversation}
+            onSelect={actions.handleSelectConversation}
             onDelete={(conversation) => {
-              removeConversation.reset();
-              setDeleteTarget(conversation);
+              actions.removeConversation.reset();
+              actions.setDeleteTarget(conversation);
             }}
             onOpenHistory={() => setShowHistory(true)}
           />
         </aside>
 
         <div className="flex min-h-0 min-w-0 flex-col">
-          <div className="flex shrink-0 items-center gap-1 border-b px-2 py-2 sm:px-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t('ask.conversations')}
-              className="lg:hidden"
-              onClick={() => setShowConversations(true)}
-            >
-              <PanelLeft className="size-4" />
-            </Button>
-
-            <div className="min-w-0 flex-1 px-1">
-              <h1 className="truncate text-sm font-semibold sm:text-base">
-                {heading}
-              </h1>
-              <p className="hidden truncate text-[11px] text-muted-foreground sm:block sm:text-xs">
-                {subtitle}
-              </p>
-            </div>
-
-            {activeConversationDetail.data?.conversation ? (
-              <ConversationShare
-                organizationId={organizationId}
-                conversation={activeConversationDetail.data.conversation}
-              />
-            ) : null}
-
-            {activeConversationId !== null && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    disabled={conversationPrint.preparing}
-                    aria-label={
-                      conversationPrint.preparing
-                        ? t('ask.exportPreparing')
-                        : t('ask.exportConversation')
-                    }
-                  >
-                    {conversationPrint.preparing ? (
-                      <Spinner />
-                    ) : (
-                      <Download className="size-4" />
-                    )}
-                    <span className="hidden sm:inline">
-                      {conversationPrint.preparing
-                        ? t('ask.exportPreparing')
-                        : t('ask.exportConversation')}
-                    </span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      void conversationsApi
-                        .export(organizationId, activeConversationId)
-                        .catch(reportExportError);
-                    }}
-                  >
-                    <FileText className="size-4" />
-                    {t('ask.exportMarkdown')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      void conversationPrint
-                        .print(activeConversationId, conversationTitle)
-                        .catch(reportExportError);
-                    }}
-                  >
-                    <Printer className="size-4" />
-                    {t('ask.exportPdf')}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t('ask.newConversation')}
-              className="lg:hidden"
-              onClick={startNewConversation}
-            >
-              <SquarePen className="size-4" />
-            </Button>
-          </div>
+          <AskPageHeader
+            organizationId={organizationId}
+            heading={heading}
+            subtitle={subtitle}
+            activeConversationId={activeConversationId}
+            activeConversation={activeConversation}
+            preparingPrint={conversationPrint.preparing}
+            onOpenConversations={() => setShowConversations(true)}
+            onExportMarkdown={() => {
+              if (activeConversationId === null) return;
+              void conversationsApi
+                .export(organizationId, activeConversationId)
+                .catch(handleExportError);
+            }}
+            onExportPdf={() => {
+              if (activeConversationId === null) return;
+              void conversationPrint
+                .print(activeConversationId, queries.conversationTitle)
+                .catch(handleExportError);
+            }}
+            onNewConversation={actions.handleStartNewConversation}
+          />
 
           {activeConversationId === null ? (
-            <EmptyConversation
+            <AskEmptyConversation
               organizationId={organizationId}
-              documentsCount={ready.documents.length}
-              documentsPending={ready.query.isPending}
-              onSuggestion={applySuggestion}
+              documentsCount={queries.ready.documents.length}
+              documentsPending={queries.ready.query.isPending}
+              onSuggestion={(suggestion) => {
+                actions.handleQuestionChange(suggestion);
+                focusAskComposer();
+              }}
             />
           ) : (
             <ConversationMessages
               organizationId={organizationId}
               conversationId={activeConversationId}
-              pending={asked}
+              pending={actions.asked}
               stream={{
-                status: stream.status,
-                answerStatus: stream.answerStatus,
-                text: stream.text,
-                missing: stream.missing,
-                citations: stream.citations,
+                status: actions.stream.status,
+                answerStatus: actions.stream.answerStatus,
+                text: actions.stream.text,
+                missing: actions.stream.missing,
+                citations: actions.stream.citations,
               }}
               lastTurnActions={
-                activeConversationDetail.data?.conversation.canEdit === true
+                activeConversation?.canEdit === true
                   ? {
-                      disabled: streaming || createConversation.isPending,
+                      disabled:
+                        streaming || actions.createConversation.isPending,
                       onRegenerate: (answer) =>
-                        void submit({
+                        void actions.handleSubmit({
                           question: answer.question,
                           replaceAnswerId: answer.id,
                         }),
-                      onEdit: editAnswer,
+                      onEdit: actions.handleEditAnswer,
                       onFollowUp: (followUp) =>
-                        void submit({ question: followUp }),
+                        void actions.handleSubmit({ question: followUp }),
                     }
                   : undefined
               }
             />
           )}
 
-          {activeConversationDetail.data?.conversation.canEdit === false ? (
-            <div className="space-y-2 border-t p-4 text-sm">
-              <Textarea
-                aria-label={t('ask.yourQuestion')}
-                disabled
-                placeholder={t('ask.readOnly')}
-              />
-              <p>
-                {t('ask.onlyCreator', {
-                  name:
-                    activeConversationDetail.data.conversation.createdBy
-                      ?.firstName ?? t('ask.theCreator'),
-                })}
-              </p>
-              <Button
-                onClick={() => {
-                  writeAskDraft(organizationId, undefined, question);
-                  startNewConversation();
-                  window.requestAnimationFrame(() =>
-                    document.getElementById('ask-question')?.focus(),
-                  );
-                }}
-              >
-                {t('ask.followUpNew')}
-              </Button>
-            </div>
+          {activeConversation?.canEdit === false ? (
+            <AskReadOnlyFooter
+              creatorName={activeConversation.createdBy?.firstName}
+              onFollowUpNew={() => {
+                writeAskDraft(organizationId, undefined, question);
+                actions.handleStartNewConversation();
+                focusAskComposer();
+              }}
+            />
           ) : (
             <AskComposer
               draftScope={JSON.stringify([
@@ -697,34 +313,19 @@ function AskPage() {
                 presetQuestion,
               ])}
               organizationId={organizationId}
-              documents={ready.documents}
+              documents={queries.ready.documents}
               selection={selection}
-              collections={collections.data ?? []}
+              collections={queries.collections.data ?? []}
               question={question}
-              onQuestionChange={changeQuestion}
-              onDocumentChange={(value) => {
-                setSelection(value);
-                void navigate({
-                  to: '/organizations/$organizationId/ask',
-                  params: { organizationId },
-                  search: {
-                    ...search,
-                    documentId:
-                      value !== ALL_DOCUMENTS && !selectedCollectionId(value)
-                        ? value
-                        : undefined,
-                    collectionId: selectedCollectionId(value),
-                  },
-                  replace: true,
-                });
-              }}
-              onSubmit={() => void submit()}
-              onStop={stream.cancel}
-              editing={editing !== null}
-              onCancelEdit={cancelEdit}
+              onQuestionChange={actions.handleQuestionChange}
+              onDocumentChange={handleDocumentChange}
+              onSubmit={() => void actions.handleSubmit()}
+              onStop={actions.handleStop}
+              editing={actions.editing !== null}
+              onCancelEdit={actions.handleCancelEdit}
               streaming={streaming}
-              submitting={createConversation.isPending}
-              documentsPending={ready.query.isPending}
+              submitting={actions.createConversation.isPending}
+              documentsPending={queries.ready.query.isPending}
             />
           )}
         </div>
@@ -732,269 +333,33 @@ function AskPage() {
 
       {conversationPrint.portal}
 
-      <Sheet open={showConversations} onOpenChange={setShowConversations}>
-        <SheetContent
-          side="left"
-          className="w-[85vw] gap-0 p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:max-w-sm"
-        >
-          <SheetHeader className="shrink-0 border-b px-4 py-3 pr-12">
-            <SheetTitle className="text-base">
-              {t('ask.conversations')}
-            </SheetTitle>
-            <SheetDescription className="sr-only">
-              {t('ask.switchConversation')}
-            </SheetDescription>
-          </SheetHeader>
-          <div className="min-h-0 flex-1">
-            <ConversationRail
-              conversations={conversationRows}
-              scope={conversationScope}
-              onScopeChange={setConversationScope}
-              activeConversationId={activeConversationId}
-              listId="conversation-list-mobile"
-              showHeading={false}
-              isPending={conversations.isPending}
-              isError={conversations.isError}
-              onRetry={() => void conversations.refetch()}
-              hasNextPage={conversations.hasNextPage}
-              isFetchingNextPage={conversations.isFetchingNextPage}
-              onFetchNextPage={() => void conversations.fetchNextPage()}
-              onNew={startNewConversation}
-              onSelect={selectConversation}
-              onDelete={(conversation) => {
-                removeConversation.reset();
-                setDeleteTarget(conversation);
-              }}
-              onOpenHistory={() => {
-                setShowConversations(false);
-                setShowHistory(true);
-              }}
-            />
-          </div>
-        </SheetContent>
-      </Sheet>
-
-      <Dialog open={showHistory} onOpenChange={setShowHistory}>
-        <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
-          <DialogHeader className="shrink-0 border-b px-4 py-3 pr-12 sm:px-6">
-            <DialogTitle className="text-base">{t('ask.history')}</DialogTitle>
-            <DialogDescription className="sr-only">
-              {t('ask.historyDescription')}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-            <AnswerThread organizationId={organizationId} />
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog
-        open={deleteTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDeleteTarget(null);
-          }
+      <AskPageDialogs
+        organizationId={organizationId}
+        conversations={queries.conversationRows}
+        conversationScope={conversationScope}
+        onScopeChange={setConversationScope}
+        activeConversationId={activeConversationId}
+        conversationsPending={queries.conversations.isPending}
+        conversationsError={queries.conversations.isError}
+        onRetryConversations={() => void queries.conversations.refetch()}
+        hasNextPage={queries.conversations.hasNextPage}
+        isFetchingNextPage={queries.conversations.isFetchingNextPage}
+        onFetchNextPage={() => void queries.conversations.fetchNextPage()}
+        onNewConversation={actions.handleStartNewConversation}
+        onSelectConversation={actions.handleSelectConversation}
+        onRequestDelete={(conversation) => {
+          actions.removeConversation.reset();
+          actions.setDeleteTarget(conversation);
         }}
-      >
-        <AlertDialogContent className="sm:max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('ask.deleteTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('ask.deleteDescription')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className={buttonVariants({ variant: 'destructive' })}
-              disabled={removeConversation.isPending}
-              onClick={(event) => {
-                event.preventDefault();
-                void handleDelete();
-              }}
-            >
-              {removeConversation.isPending
-                ? t('documents.deleting')
-                : t('documents.delete')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        showConversations={showConversations}
+        onShowConversationsChange={setShowConversations}
+        showHistory={showHistory}
+        onShowHistoryChange={setShowHistory}
+        deleteTarget={actions.deleteTarget}
+        onCloseDelete={() => actions.setDeleteTarget(null)}
+        onConfirmDelete={() => void actions.handleDelete()}
+        deleting={actions.removeConversation.isPending}
+      />
     </div>
-  );
-}
-
-function EmptyConversation({
-  organizationId,
-  documentsCount,
-  documentsPending,
-  onSuggestion,
-}: Readonly<{
-  organizationId: string;
-  documentsCount: number;
-  documentsPending: boolean;
-  onSuggestion: (suggestion: string) => void;
-}>) {
-  const t = useT();
-  const locale = useLocale();
-  const starters = useQuery({
-    queryKey: queryKeys.organizations.questionSuggestions(
-      organizationId,
-      locale,
-    ),
-    queryFn: () => answersApi.starters(organizationId, locale),
-    enabled: documentsCount > 0,
-    staleTime: 5 * 60_000,
-    retry: false,
-  });
-  const generated = starters.data?.questions ?? [];
-  const suggestions =
-    generated.length > 0
-      ? generated
-      : SUGGESTED_QUESTIONS.map((suggestionKey) => t(suggestionKey));
-
-  return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-4 py-8 sm:px-6">
-        <div className="my-auto max-w-xl">
-          <div className="flex size-10 items-center justify-center rounded-xl border border-brand/20 bg-brand/10">
-            <MessageSquareText className="size-5 text-brand" />
-          </div>
-          <h2 className="mt-4 text-lg font-semibold tracking-tight sm:text-xl">
-            {t('ask.emptyTitle')}
-          </h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-            {documentsCount > 0
-              ? t('ask.emptySearch', { count: documentsCount })
-              : t('ask.emptyUpload')}
-          </p>
-
-          {documentsPending || (documentsCount > 0 && starters.isPending) ? (
-            <Skeleton className="mt-6 h-24 w-full rounded-xl" />
-          ) : documentsCount > 0 ? (
-            <div className="mt-6 space-y-2">
-              <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                {generated.length > 0
-                  ? t('ask.basedOnDocuments')
-                  : t('ask.tryAsking')}
-              </p>
-              <div className="grid gap-2">
-                {suggestions.map((suggestion) => {
-                  return (
-                    <Button
-                      key={suggestion}
-                      type="button"
-                      variant="outline"
-                      onClick={() => onSuggestion(suggestion)}
-                      className="group h-auto sm:h-auto justify-between gap-3 rounded-lg px-3.5 py-3 text-left text-sm font-normal whitespace-normal"
-                    >
-                      <span>{suggestion}</span>
-                      <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                    </Button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <Button asChild variant="outline" className="mt-5">
-              <Link
-                to="/organizations/$organizationId/documents"
-                params={{ organizationId }}
-              >
-                {t('ask.uploadFirst')}
-              </Link>
-            </Button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PermalinkAnswer({
-  organizationId,
-  answerId,
-}: Readonly<{ organizationId: string; answerId: string }>) {
-  const t = useT();
-  const locale = useLocale();
-  const detail = useQuery({
-    queryKey: queryKeys.organizations.answers.detail(organizationId, answerId),
-    queryFn: () => answersApi.detail(organizationId, answerId),
-  });
-  useQueryErrorToast(detail.error, () => void detail.refetch());
-
-  return (
-    <Card className="border-primary/30">
-      <CardContent className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            {t('ask.sharedAnswer')}
-          </p>
-          <Button variant="ghost" size="sm" asChild>
-            <Link
-              to="/organizations/$organizationId/ask"
-              params={{ organizationId }}
-            >
-              {t('documents.close')}
-            </Link>
-          </Button>
-        </div>
-
-        {detail.isPending ? <Skeleton className="h-24 w-full" /> : null}
-        {detail.isError ? (
-          <RouteError
-            title={t('ask.answerLoadError')}
-            onRetry={() => void detail.refetch()}
-          />
-        ) : null}
-        {detail.data ? (
-          <>
-            <div className="space-y-1">
-              <p className="text-sm font-medium">
-                {detail.data.answer.question}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {formatDateTime(detail.data.answer.createdAt, locale)}
-              </p>
-            </div>
-            {detail.data.answer.status !== 'insufficient_evidence' ? (
-              <AnswerBody
-                text={detail.data.answer.answer ?? ''}
-                citations={detail.data.answer.citations}
-                sourceIdPrefix={`shared-${answerId}`}
-              />
-            ) : (
-              <InsufficientEvidence />
-            )}
-            {detail.data.answer.status === 'partial' ? (
-              <PartialAnswerNotice missing={detail.data.answer.missing ?? []} />
-            ) : null}
-            {detail.data.answer.citations.length > 0 ? (
-              <SourcesList
-                citations={detail.data.answer.citations}
-                organizationId={organizationId}
-                sourceIdPrefix={`shared-${answerId}`}
-              />
-            ) : null}
-            <div className="flex justify-end gap-1">
-              <AnswerFeedback
-                organizationId={organizationId}
-                answerId={detail.data.answer.id}
-                initial={detail.data.answer.feedback}
-              />
-              <AnswerActions
-                organizationId={organizationId}
-                answerId={detail.data.answer.id}
-                question={detail.data.answer.question}
-                answer={detail.data.answer.answer}
-                status={detail.data.answer.status}
-                citations={detail.data.answer.citations}
-                missing={detail.data.answer.missing ?? []}
-              />
-            </div>
-          </>
-        ) : null}
-      </CardContent>
-    </Card>
   );
 }

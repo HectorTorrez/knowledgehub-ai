@@ -84,7 +84,7 @@ export function CollectionsManager({
   });
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim() || !color) return;
+    if (mutation.isPending || !name.trim() || !color) return;
     try {
       await mutation.mutateAsync(() =>
         editing

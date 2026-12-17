@@ -71,6 +71,9 @@ function SidebarProvider({
   const [openMobile, setOpenMobile] = React.useState(false);
 
   const [_open, _setOpen] = React.useState(() => {
+    if (typeof document === 'undefined') {
+      return defaultOpen;
+    }
     try {
       return (
         document.cookie

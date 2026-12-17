@@ -30,27 +30,38 @@ export function AnswerBody({
   sourceIdPrefix?: string;
   onCitationSelect?: (marker: number) => void;
 }>) {
-  const parts = text.split(/(\[\d+\])/g);
+  const citationsByMarker = new Map(
+    citations.map((item) => [item.marker, item]),
+  );
+  const parts: Array<{ key: string; part: string; marker: number | null }> = [];
+  let offset = 0;
+  for (const part of text.split(/(\[\d+\])/g)) {
+    const match = /^\[(\d+)\]$/.exec(part);
+    const marker = match ? Number(match[1]) : null;
+    parts.push({
+      key: marker === null ? `text-${offset}` : `cite-${marker}-${offset}`,
+      part,
+      marker,
+    });
+    offset += part.length;
+  }
 
   return (
     <p className="text-base leading-relaxed break-words whitespace-pre-wrap sm:text-sm">
-      {parts.map((part, index) => {
-        const match = /^\[(\d+)\]$/.exec(part);
-
-        if (match) {
-          const marker = Number(match[1]);
+      {parts.map(({ key, part, marker }) => {
+        if (marker !== null) {
           return (
             <CitationMarker
-              key={index}
+              key={key}
               marker={marker}
-              citation={citations.find((item) => item.marker === marker)}
+              citation={citationsByMarker.get(marker)}
               sourceIdPrefix={sourceIdPrefix}
               onSelect={onCitationSelect}
             />
           );
         }
 
-        return <span key={index}>{part}</span>;
+        return <span key={key}>{part}</span>;
       })}
     </p>
   );

@@ -28,15 +28,10 @@ export function DocumentNotificationsProvider({
   const navigate = useNavigate();
   const { toast } = useToast();
   const t = useT();
-  const track = useCallback(
-    (id: string) =>
-      setPending((items) => {
-        if (items.includes(id)) return items;
-        setDelay(initialPollDelay);
-        return [...items, id];
-      }),
-    [],
-  );
+  const track = useCallback((id: string) => {
+    setPending((items) => (items.includes(id) ? items : [...items, id]));
+    setDelay(initialPollDelay);
+  }, []);
 
   useEffect(() => {
     writeTrackedDocuments(organizationId, pending);

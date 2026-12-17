@@ -34,6 +34,13 @@ export function DatePicker({
   const t = useT();
   const locale = useLocale();
   const [open, setOpen] = useState(false);
+  const [openedAt, setOpenedAt] = useState<Date | undefined>(undefined);
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen && max === undefined) {
+      setOpenedAt(new Date());
+    }
+    setOpen(nextOpen);
+  };
   const selected = value === '' ? undefined : parseISO(value);
   const formatDisplay = (date: Date) =>
     format(date, 'PP', { locale: dateFnsLocale(locale) });
@@ -44,7 +51,7 @@ export function DatePicker({
   ];
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <Button
           id={id}
@@ -73,7 +80,7 @@ export function DatePicker({
           selected={selected}
           defaultMonth={selected}
           startMonth={new Date(1970, 0, 1)}
-          endMonth={max ?? new Date()}
+          endMonth={max ?? openedAt}
           disabled={disabled}
           onSelect={(date) => {
             onChange(date === undefined ? '' : format(date, 'yyyy-MM-dd'));

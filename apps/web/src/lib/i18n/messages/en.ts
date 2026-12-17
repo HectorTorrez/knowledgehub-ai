@@ -947,6 +947,8 @@ export const en = {
   },
   states: {
     loading: 'Loading',
+    refreshing: 'Updating…',
+    showingPrevious: 'Showing previous results while updating…',
     unableToLoad: 'Unable to load',
     pleaseRetry: 'Please try again.',
     retry: 'Retry',

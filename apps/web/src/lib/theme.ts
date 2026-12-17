@@ -23,11 +23,15 @@ export function getInitialTheme(): Theme {
     : 'light';
 }
 
-export function applyTheme(theme: Theme): void {
+export function syncThemeDocument(theme: Theme): void {
   document.documentElement.classList.toggle(DARK_CLASS, theme === 'dark');
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute('content', THEME_COLORS[theme]);
+}
+
+export function applyTheme(theme: Theme): void {
+  syncThemeDocument(theme);
   window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   window.dispatchEvent(
     new CustomEvent<Theme>(THEME_CHANGE_EVENT, { detail: theme }),

@@ -444,12 +444,16 @@ export function DocumentField({
       drawFrame(context, scene, palette, labels, elapsed, cycle, pointer);
     };
 
+    let disposed = false;
+
     const loop = (now: number) => {
+      if (disposed) return;
       render(now);
       frame = visible && !document.hidden ? requestAnimationFrame(loop) : 0;
     };
 
     const start = () => {
+      if (disposed) return;
       if (reducedMotion) {
         render(performance.now());
         return;
@@ -505,7 +509,9 @@ export function DocumentField({
     start();
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(frame);
+      frame = 0;
       resizeObserver.disconnect();
       viewObserver.disconnect();
       themeObserver.disconnect();

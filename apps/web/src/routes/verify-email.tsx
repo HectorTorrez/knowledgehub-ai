@@ -20,6 +20,12 @@ import { createTranslator } from '~/lib/i18n/translate';
 type VerificationStatus = 'verifying' | 'verified' | 'invalid' | 'missing';
 
 export const Route = createFileRoute('/verify-email')({
+  validateSearch: (search: Record<string, unknown>): { token?: string } => ({
+    token:
+      typeof search.token === 'string' && search.token.trim().length > 0
+        ? search.token
+        : undefined,
+  }),
   ssr: false,
   head: ({ match }) => ({
     meta: [
@@ -28,12 +34,6 @@ export const Route = createFileRoute('/verify-email')({
       },
       { name: 'robots', content: 'noindex, nofollow' },
     ],
-  }),
-  validateSearch: (search: Record<string, unknown>): { token?: string } => ({
-    token:
-      typeof search.token === 'string' && search.token.trim().length > 0
-        ? search.token
-        : undefined,
   }),
   component: VerifyEmailPage,
 });

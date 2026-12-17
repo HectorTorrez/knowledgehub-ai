@@ -65,13 +65,20 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .turbo
+            node_modules/.cache/prettier
+          key: turbo-verify-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            turbo-verify-${{ runner.os }}-
 
-      - run: pnpm format:check
-      - run: pnpm lint
-      - run: pnpm check-types
-      - run: pnpm test
-      - run: pnpm build
+      - run: pnpm install --frozen-lockfile --prefer-offline
+
+      - run: pnpm exec prettier --check . --cache --cache-location node_modules/.cache/prettier/.prettiercache
+      - run: pnpm exec turbo run prisma:generate
+      - run: pnpm exec turbo run lint check-types test build
 
   e2e:
     name: E2E (Postgres + pgvector)
@@ -106,15 +113,64 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-api-e2e-${{ runner.os }}-${{ hashFiles('apps/api/prisma/schema.prisma', 'apps/api/prisma.config.ts') }}
+          restore-keys: |
+            turbo-api-e2e-${{ runner.os }}-
 
+      - run: pnpm install --frozen-lockfile --prefer-offline --filter @knowledgehub/api...
+
+      - run: pnpm exec turbo run prisma:generate --filter=@knowledgehub/api
       - run: pnpm db:migrate:deploy
 
       - run: pnpm --filter @knowledgehub/api test:e2e
 
+  web-build-e2e:
+    name: Build web for E2E
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VITE_API_BASE_URL: http://localhost:3001
+      VITE_SITE_URL: http://localhost:3100
+      VITE_DISABLE_DEVTOOLS: 'true'
+      VITE_DEMO_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.23.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-web-e2e-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            turbo-web-e2e-${{ runner.os }}-
+
+      - run: pnpm install --frozen-lockfile --prefer-offline --filter @knowledgehub/web...
+
+      - run: pnpm exec turbo run build --filter=@knowledgehub/web...
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-e2e-build
+          path: apps/web/.output
+          include-hidden-files: true
+          retention-days: 1
+          compression-level: 1
+
   web-e2e:
     name: Web E2E (Playwright ${{ matrix.shard }}/3)
-    needs: changes
+    needs: [changes, web-build-e2e]
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     container:
@@ -141,9 +197,12 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile --filter @knowledgehub/web...
+      - run: pnpm install --frozen-lockfile --prefer-offline --filter @knowledgehub/web...
 
-      - run: pnpm --filter @knowledgehub/web... build
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-e2e-build
+          path: apps/web/.output
 
       - run: pnpm exec playwright test --shard=${{ matrix.shard }}/3
         working-directory: apps/web

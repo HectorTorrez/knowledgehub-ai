@@ -21,7 +21,12 @@ import { cn } from '~/lib/utils';
 
 const sectionLinks = [
   { href: '/#features', id: 'features', index: '01', key: 'features' },
-  { href: '/#how-it-works', id: 'how-it-works', index: '02', key: 'howItWorks' },
+  {
+    href: '/#how-it-works',
+    id: 'how-it-works',
+    index: '02',
+    key: 'howItWorks',
+  },
   { href: '/#security', id: 'security', index: '03', key: 'security' },
   { href: '/#pricing', id: 'pricing', index: '04', key: 'pricing' },
   { href: '/#faq', id: 'faq', index: '05', key: 'faq' },
@@ -96,7 +101,10 @@ export function LandingHeader() {
                   active ? 'text-foreground' : 'text-muted-foreground',
                 )}
               >
-                <span className="font-geist-mono text-[0.68rem] font-medium text-brand">
+                <span
+                  aria-hidden="true"
+                  className="font-geist-mono text-[0.68rem] font-medium text-brand"
+                >
                   {index}
                 </span>
                 <span>{t(`landing.nav.${key}`)}</span>

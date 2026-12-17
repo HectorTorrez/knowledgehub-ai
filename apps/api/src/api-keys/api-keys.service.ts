@@ -258,7 +258,7 @@ export class ApiKeysService {
     if (shouldTouchLastUsed) {
       void this.prisma.organizationApiKey
         .updateMany({
-          where: { id: row.id },
+          where: { id: row.id, organizationId: row.organizationId },
           data: { lastUsedAt: now },
         })
         .catch(() => undefined);

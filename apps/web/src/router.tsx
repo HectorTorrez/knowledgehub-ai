@@ -19,6 +19,7 @@ export function getRouter() {
     defaultOptions: {
       queries: {
         staleTime: 60_000,
+        gcTime: 10 * 60_000,
         refetchOnWindowFocus: false,
       },
     },

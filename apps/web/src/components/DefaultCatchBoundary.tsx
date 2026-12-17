@@ -1,16 +1,16 @@
-import { captureException } from '@sentry/react';
 import { useEffect } from 'react';
 import type { ErrorComponentProps } from '@tanstack/react-router';
 import { TriangleAlert } from 'lucide-react';
 import { Brand } from '~/components/brand';
 import { Button } from '~/components/ui/button';
 import { useT } from '~/lib/i18n/hooks';
+import { captureClientException } from '~/lib/sentry';
 
 export function DefaultCatchBoundary({ error, reset }: ErrorComponentProps) {
   const t = useT();
 
   useEffect(() => {
-    captureException(error);
+    captureClientException(error);
   }, [error]);
 
   const message =

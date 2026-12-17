@@ -30,7 +30,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from './ui/alert-dialog';
-import { Button, buttonVariants } from './ui/button';
+import { Button } from './ui/button';
+import { buttonVariants } from './ui/button-variants';
 import { Card, CardContent } from './ui/card';
 import {
   Collapsible,
@@ -141,66 +142,21 @@ export function AnswerThread({
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          {scope === 'me'
-            ? t('answerThread.yourQuestionsDescription')
-            : t('answerThread.everyoneDescription')}
-        </p>
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          aria-label={t('answerThread.historyScope')}
-          value={scope}
-          onValueChange={(value) => {
-            if (value === 'me' || value === 'organization') {
-              setScope(value);
-            }
-          }}
-        >
-          <ToggleGroupItem value="me">
-            {t('answerThread.yourQuestions')}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="organization">
-            {t('answerThread.everyone')}
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </div>
+      <HistoryScopeBar scope={scope} onScopeChange={setScope} />
 
       {earlier.length > 0 ? (
-        <div className="space-y-3">
-          <h2 className="text-lg font-semibold">
-            {latest
-              ? t('answerThread.earlierQuestions')
-              : t('answerThread.history')}
-          </h2>
-          <Card>
-            <CardContent className="p-0">
-              <ul className="divide-y">
-                {earlier.map((answer) => (
-                  <HistoryRow
-                    key={answer.id}
-                    organizationId={organizationId}
-                    answer={answer}
-                    expanded={expandedId === answer.id}
-                    onToggle={() =>
-                      setExpandedId(expandedId === answer.id ? null : answer.id)
-                    }
-                    onRequestDelete={
-                      scope === 'me'
-                        ? () => {
-                            remove.reset();
-                            setDeleteTarget(answer);
-                          }
-                        : undefined
-                    }
-                  />
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        </div>
+        <EarlierAnswersList
+          organizationId={organizationId}
+          answers={earlier}
+          hasLatest={latest !== undefined}
+          expandedId={expandedId}
+          canDelete={scope === 'me'}
+          onToggle={(id) => setExpandedId(expandedId === id ? null : id)}
+          onRequestDelete={(answer) => {
+            remove.reset();
+            setDeleteTarget(answer);
+          }}
+        />
       ) : null}
 
       {history.hasNextPage ? (
@@ -216,39 +172,161 @@ export function AnswerThread({
         </div>
       ) : null}
 
-      <AlertDialog
+      <DeleteAnswerDialog
         open={deleteTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDeleteTarget(null);
+        isPending={remove.isPending}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => void handleDelete()}
+      />
+    </section>
+  );
+}
+
+function HistoryScopeBar({
+  scope,
+  onScopeChange,
+}: Readonly<{
+  scope: 'me' | 'organization';
+  onScopeChange: (scope: 'me' | 'organization') => void;
+}>) {
+  const t = useT();
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-sm text-muted-foreground">
+        {scope === 'me'
+          ? t('answerThread.yourQuestionsDescription')
+          : t('answerThread.everyoneDescription')}
+      </p>
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        size="sm"
+        aria-label={t('answerThread.historyScope')}
+        value={scope}
+        onValueChange={(value) => {
+          if (value === 'me' || value === 'organization') {
+            onScopeChange(value);
           }
         }}
       >
-        <AlertDialogContent className="sm:max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('answerThread.removeTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('answerThread.removeDescription')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className={buttonVariants({ variant: 'destructive' })}
-              disabled={remove.isPending}
-              onClick={(event) => {
-                event.preventDefault();
-                void handleDelete();
-              }}
-            >
-              {remove.isPending
-                ? t('answerThread.removing')
-                : t('answerThread.remove')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </section>
+        <ToggleGroupItem value="me">
+          {t('answerThread.yourQuestions')}
+        </ToggleGroupItem>
+        <ToggleGroupItem value="organization">
+          {t('answerThread.everyone')}
+        </ToggleGroupItem>
+      </ToggleGroup>
+    </div>
+  );
+}
+
+function EarlierAnswersList({
+  organizationId,
+  answers,
+  hasLatest,
+  expandedId,
+  canDelete,
+  onToggle,
+  onRequestDelete,
+}: Readonly<{
+  organizationId: string;
+  answers: AnswerSummary[];
+  hasLatest: boolean;
+  expandedId: string | null;
+  canDelete: boolean;
+  onToggle: (answerId: string) => void;
+  onRequestDelete: (answer: AnswerSummary) => void;
+}>) {
+  const t = useT();
+
+  return (
+    <div className="space-y-3">
+      <h2 className="text-lg font-semibold">
+        {hasLatest
+          ? t('answerThread.earlierQuestions')
+          : t('answerThread.history')}
+      </h2>
+      <Card>
+        <CardContent className="p-0">
+          <ul className="divide-y">
+            {answers.map((answer) => (
+              <HistoryRow
+                key={answer.id}
+                organizationId={organizationId}
+                answer={answer}
+                expanded={expandedId === answer.id}
+                onToggle={() => onToggle(answer.id)}
+                onRequestDelete={
+                  canDelete ? () => onRequestDelete(answer) : undefined
+                }
+              />
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function DeleteAnswerDialog({
+  open,
+  isPending,
+  onClose,
+  onConfirm,
+}: Readonly<{
+  open: boolean;
+  isPending: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}>) {
+  const t = useT();
+
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) {
+          onClose();
+        }
+      }}
+    >
+      <AlertDialogContent className="sm:max-w-md">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('answerThread.removeTitle')}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t('answerThread.removeDescription')}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <DeleteAnswerFooter isPending={isPending} onConfirm={onConfirm} />
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function DeleteAnswerFooter({
+  isPending,
+  onConfirm,
+}: Readonly<{
+  isPending: boolean;
+  onConfirm: () => void;
+}>) {
+  const t = useT();
+
+  return (
+    <AlertDialogFooter>
+      <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+      <AlertDialogAction
+        className={buttonVariants({ variant: 'destructive' })}
+        disabled={isPending}
+        onClick={(event) => {
+          event.preventDefault();
+          onConfirm();
+        }}
+      >
+        {isPending ? t('answerThread.removing') : t('answerThread.remove')}
+      </AlertDialogAction>
+    </AlertDialogFooter>
   );
 }
 

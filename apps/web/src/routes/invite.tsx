@@ -44,6 +44,12 @@ import { cn } from '~/lib/utils';
 import { inviteSignupFormSchema, PASSWORD_MIN_LENGTH } from '~/lib/validation';
 
 export const Route = createFileRoute('/invite')({
+  validateSearch: (search: Record<string, unknown>): { token?: string } => ({
+    token:
+      typeof search.token === 'string' && search.token.trim().length > 0
+        ? search.token
+        : undefined,
+  }),
   ssr: false,
   head: ({ match }) => ({
     meta: [
@@ -54,12 +60,6 @@ export const Route = createFileRoute('/invite')({
       },
       { name: 'robots', content: 'noindex, nofollow' },
     ],
-  }),
-  validateSearch: (search: Record<string, unknown>): { token?: string } => ({
-    token:
-      typeof search.token === 'string' && search.token.trim().length > 0
-        ? search.token
-        : undefined,
   }),
   component: InvitePage,
 });
@@ -218,27 +218,23 @@ function CreateAccountAndJoin({
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="firstName">{t('fields.firstName')}</Label>
-              <Input
-                readOnly={!isHydrated}
-                id="firstName"
-                autoComplete="given-name"
-                autoFocus
-                value={form.firstName}
-                onChange={(event) => update('firstName', event.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="lastName">{t('fields.lastName')}</Label>
-              <Input
-                readOnly={!isHydrated}
-                id="lastName"
-                autoComplete="family-name"
-                value={form.lastName}
-                onChange={(event) => update('lastName', event.target.value)}
-              />
-            </div>
+            <NameField
+              id="firstName"
+              label={t('fields.firstName')}
+              autoComplete="given-name"
+              autoFocus
+              readOnly={!isHydrated}
+              value={form.firstName}
+              onChange={(value) => update('firstName', value)}
+            />
+            <NameField
+              id="lastName"
+              label={t('fields.lastName')}
+              autoComplete="family-name"
+              readOnly={!isHydrated}
+              value={form.lastName}
+              onChange={(value) => update('lastName', value)}
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">
@@ -357,5 +353,37 @@ function LoadingInvitation() {
         />
       </CardContent>
     </Card>
+  );
+}
+
+function NameField({
+  id,
+  label,
+  autoComplete,
+  autoFocus,
+  readOnly,
+  value,
+  onChange,
+}: Readonly<{
+  id: string;
+  label: string;
+  autoComplete: string;
+  autoFocus?: boolean;
+  readOnly: boolean;
+  value: string;
+  onChange: (value: string) => void;
+}>) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        readOnly={readOnly}
+        id={id}
+        autoComplete={autoComplete}
+        autoFocus={autoFocus}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
   );
 }

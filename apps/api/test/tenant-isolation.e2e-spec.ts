@@ -101,6 +101,15 @@ describe('tenant isolation (e2e)', () => {
         expiresAt: new Date(Date.now() + 86400000),
       },
     });
+    const apiKey = await prisma.organizationApiKey.create({
+      data: {
+        organizationId: organizations[0],
+        createdById: users[0],
+        name: 'Private',
+        keyPrefix: 'kh_live_priv',
+        keyHash: randomUUID(),
+      },
+    });
     const vector = `[${Array(1536).fill(0).join(',')}]`;
     await prisma.$executeRaw`INSERT INTO "DocumentChunk" ("id", "documentId", "organizationId", "documentGeneration", "pageNumber", "chunkIndex", "content", "characterCount", "embedding", "createdAt", "updatedAt") VALUES (gen_random_uuid(), ${document.id}::uuid, ${organizations[0]}::uuid, 1, 1, 0, 'Private', 7, ${vector}::vector, now(), now())`;
     ids = [
@@ -111,6 +120,7 @@ describe('tenant isolation (e2e)', () => {
       conversation.id,
       answer.id,
       invitation.id,
+      apiKey.id,
     ];
     routes = [
       ['get', ''],
@@ -164,6 +174,9 @@ describe('tenant isolation (e2e)', () => {
       ['post', '/invitations'],
       ['get', '/invitations'],
       ['delete', `/invitations/${invitation.id}`],
+      ['get', '/api-keys'],
+      ['post', '/api-keys'],
+      ['delete', `/api-keys/${apiKey.id}`],
     ];
   });
 

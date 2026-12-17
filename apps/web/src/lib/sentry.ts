@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/react';
 import type { ErrorEvent } from '@sentry/react';
 
 const IDENTIFIER = /^[A-Za-z_$][\w$.]*$/;
@@ -41,11 +40,20 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
 let initialized = false;
 export function initializeSentry(dsn: string | undefined) {
   if (!dsn || initialized || typeof window === 'undefined') return;
-  Sentry.init({
-    dsn,
-    sendDefaultPii: false,
-    defaultIntegrations: false,
-    beforeSend: scrubEvent,
-  });
   initialized = true;
+  void import('@sentry/react').then((Sentry) => {
+    Sentry.init({
+      dsn,
+      sendDefaultPii: false,
+      defaultIntegrations: false,
+      beforeSend: scrubEvent,
+    });
+  });
+}
+
+export function captureClientException(error: unknown) {
+  if (!initialized) return;
+  void import('@sentry/react').then((Sentry) => {
+    Sentry.captureException(error);
+  });
 }

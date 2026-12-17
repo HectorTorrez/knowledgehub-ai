@@ -79,13 +79,18 @@ function SharePage() {
     }
   }, [organizationId, writable]);
 
-  async function discard() {
+  async function handleDiscard() {
     await clearSharedPayload();
     void navigate({ to: '/organizations' });
   }
 
-  async function add() {
-    if (payload === null || payload === undefined || organizationId === '') {
+  async function handleAdd() {
+    if (
+      adding ||
+      payload === null ||
+      payload === undefined ||
+      organizationId === ''
+    ) {
       return;
     }
 
@@ -108,26 +113,35 @@ function SharePage() {
       }
     }
 
-    for (const file of payload.files) {
-      const validation = await validateUploadFile(file);
+    const fileResults = await Promise.all(
+      payload.files.map(async (file) => {
+        const validation = await validateUploadFile(file);
 
-      if (!validation.ok) {
-        failed += 1;
-        continue;
-      }
+        if (!validation.ok) {
+          return false;
+        }
 
-      try {
-        const uploaded = await uploadFileToDocument(
-          organizationId,
-          title.trim() && payload.files.length === 1 && payload.url === null
-            ? title.trim()
-            : titleFromFileName(file.name, t('upload.untitled')),
-          file,
-          { contentType: validation.contentType },
-        );
-        trackDocument(uploaded.document.id);
+        try {
+          const uploaded = await uploadFileToDocument(
+            organizationId,
+            title.trim() && payload.files.length === 1 && payload.url === null
+              ? title.trim()
+              : titleFromFileName(file.name, t('upload.untitled')),
+            file,
+            { contentType: validation.contentType },
+          );
+          trackDocument(uploaded.document.id);
+          return true;
+        } catch {
+          return false;
+        }
+      }),
+    );
+
+    for (const ok of fileResults) {
+      if (ok) {
         added += 1;
-      } catch {
+      } else {
         failed += 1;
       }
     }
@@ -277,13 +291,13 @@ function SharePage() {
             <Button
               variant="outline"
               disabled={adding}
-              onClick={() => void discard()}
+              onClick={() => void handleDiscard()}
             >
               {t('shareTarget.discard')}
             </Button>
             <Button
               disabled={adding || organizationId === ''}
-              onClick={() => void add()}
+              onClick={() => void handleAdd()}
             >
               {adding ? <Spinner /> : null}
               {adding ? t('shareTarget.adding') : t('shareTarget.add')}
