@@ -71,6 +71,7 @@ async function bootstrap() {
   );
 
   app.enableCors(buildCorsOptions(corsOrigins));
+  app.enableShutdownHooks();
 
   await app.listen(port);
 }

@@ -27,4 +27,6 @@ FROM node:24.22.1-slim AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /app/apps/web/.output apps/web/.output
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT || 3000}/`).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
 CMD ["node", "--max-old-space-size=192", "apps/web/.output/server/index.mjs"]
