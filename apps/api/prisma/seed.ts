@@ -107,8 +107,8 @@ async function main(): Promise<void> {
     await seedMembers(prisma, organizationId);
     await prisma.membership.upsert({
       where: { userId_organizationId: { userId: user.id, organizationId } },
-      create: { userId: user.id, organizationId, role: MembershipRole.VIEWER },
-      update: { role: MembershipRole.VIEWER },
+      create: { userId: user.id, organizationId, role: MembershipRole.MEMBER },
+      update: { role: MembershipRole.MEMBER },
     });
     await seedDocuments(prisma, organizationId, user.id);
 
@@ -193,13 +193,11 @@ async function seedDocuments(
       const id = demoId(
         `knowledgehub-demo-document:${organizationId}:${document.slug}`,
       );
-      if (
-        await prisma.document.findUnique({
-          where: { id },
-          select: { id: true },
-        })
-      )
-        continue;
+      const existing = await prisma.document.updateMany({
+        where: { id },
+        data: { isSample: true },
+      });
+      if (existing.count > 0) continue;
       const key = createVerifiedStorageKey(organizationId, id);
       const body = Buffer.from(document.content, 'utf8');
       await storage.send(
@@ -216,6 +214,7 @@ async function seedDocuments(
           organizationId,
           uploadedById: userId,
           title: document.title,
+          isSample: true,
           status: 'PROCESSING',
           generation: 1,
           storageKey: key,

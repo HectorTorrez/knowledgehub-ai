@@ -8,6 +8,7 @@ const context: OrganizationContext = {
   organizationId: 'org',
   userId: 'user',
   role: 'OWNER',
+  isDemoAccount: false,
   organization: {
     id: 'org',
     name: 'Org',

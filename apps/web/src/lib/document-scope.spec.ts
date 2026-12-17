@@ -13,6 +13,7 @@ function document(
 ): DocumentSummary {
   return {
     collections: [],
+    isSample: false,
     id: overrides.id,
     title: overrides.title ?? 'Report',
     status: overrides.status ?? 'READY',

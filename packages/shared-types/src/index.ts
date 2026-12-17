@@ -443,6 +443,11 @@ export interface DocumentSummary {
   generation?: number;
   collections: CollectionSummary[];
   id: string;
+  /**
+   * A built-in example document of the shared demo organization. The demo
+   * account cannot rename, replace, reprocess, or delete it.
+   */
+  isSample: boolean;
   title: string;
   status: DocumentStatus;
   processingStage: DocumentProcessingStage;

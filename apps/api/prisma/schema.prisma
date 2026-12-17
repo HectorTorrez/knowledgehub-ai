@@ -265,6 +265,10 @@ model Document {
 
   title String
 
+  /// A built-in example document of the shared demo organization. The demo
+  /// account cannot change it, and the demo cleanup never removes it.
+  isSample Boolean @default(false)
+
   language String @default("unknown")
 
   status DocumentStatus @default(PENDING)

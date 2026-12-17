@@ -46,6 +46,7 @@ function organization(
 function document(id: string): DocumentSummary {
   return {
     collections: [],
+    isSample: false,
     id,
     title: `Document ${id}`,
     status: 'READY',

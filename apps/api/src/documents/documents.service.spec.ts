@@ -89,6 +89,7 @@ function organizationContext(
     organizationId: 'org-1',
     userId: 'uploader-1',
     role,
+    isDemoAccount: false,
     organization: {
       id: 'org-1',
       name: 'Acme',
@@ -291,6 +292,7 @@ const PUBLIC_DOCUMENT_FIELDS = [
   'status',
   'title',
   'updatedAt',
+  'isSample',
 ].sort();
 
 describe('DocumentsService.create', () => {
@@ -394,6 +396,7 @@ describe('DocumentsService.list', () => {
           },
         },
         id: true,
+        isSample: true,
         generation: true,
         title: true,
         status: true,

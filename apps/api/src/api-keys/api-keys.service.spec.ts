@@ -22,6 +22,7 @@ function makeContext(
     organizationId: ORG_A,
     userId: USER_A,
     role,
+    isDemoAccount: false,
     organization: {
       id: ORG_A,
       name: 'Acme',

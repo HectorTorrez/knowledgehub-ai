@@ -32,6 +32,7 @@ import {
   documentFailureMessage,
 } from '~/lib/document-display';
 import { formatBytes, formatDate } from '~/lib/format';
+import { useIsDemoAccount } from '~/hooks/use-auth';
 import { useLocale, useT } from '~/lib/i18n/hooks';
 import { cn } from '~/lib/utils';
 
@@ -79,6 +80,7 @@ export function DocumentsList({
   onDelete,
 }: Readonly<DocumentsListProps>) {
   const t = useT();
+  const isDemoAccount = useIsDemoAccount();
 
   return (
     <div className="space-y-4">
@@ -105,7 +107,7 @@ export function DocumentsList({
                 key={document.id}
                 organizationId={organizationId}
                 document={document}
-                canWrite={canWrite}
+                canWrite={canWrite && !(isDemoAccount && document.isSample)}
                 selected={selectedIds.has(document.id)}
                 reprocessing={reprocessing}
                 onToggleSelected={() => onToggleSelected(document.id)}

@@ -15,6 +15,7 @@ import {
 import { RouteError } from '~/components/route-states';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useToast } from '~/components/ui/toast';
+import { useIsDemoAccount } from '~/hooks/use-auth';
 import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
 import { documentsApi } from '~/lib/api/documents';
 import { queryKeys } from '~/lib/api/query-keys';
@@ -84,8 +85,8 @@ function DocumentDetailPage() {
 
   const organization = useQuery(organizationDetailQuery(organizationId));
   const capabilities = organization.data?.organization.capabilities ?? [];
-  const canWrite = capabilities.includes('documents.write');
-  const canDelete = capabilities.includes('documents.delete');
+  const canWriteDocuments = capabilities.includes('documents.write');
+  const canDeleteDocuments = capabilities.includes('documents.delete');
 
   const detailKey = queryKeys.organizations.documents.detail(
     organizationId,
@@ -101,6 +102,11 @@ function DocumentDetailPage() {
           window.document.visibilityState === 'visible',
       ),
   });
+  const isDemoAccount = useIsDemoAccount();
+  const isLockedSample =
+    isDemoAccount && document.data?.document.isSample === true;
+  const canWrite = canWriteDocuments && !isLockedSample;
+  const canDelete = canDeleteDocuments && !isLockedSample;
   useEffect(() => {
     if (document.data && ACTIVE_STATUSES.has(document.data.document.status)) {
       trackDocument(document.data.document.id);

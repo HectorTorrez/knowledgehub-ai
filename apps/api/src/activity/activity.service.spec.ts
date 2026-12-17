@@ -63,6 +63,7 @@ describe('ActivityService.list', () => {
       userId: 'user',
       organizationId: 'org',
       role: 'OWNER' as const,
+      isDemoAccount: false,
       organization: {
         id: 'org',
         name: 'Org',
@@ -89,6 +90,7 @@ describe('ActivityService.list', () => {
       userId: 'user',
       organizationId: 'org',
       role: 'ADMIN' as const,
+      isDemoAccount: false,
       organization: {
         id: 'org',
         name: 'Org',

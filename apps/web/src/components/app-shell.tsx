@@ -1,6 +1,7 @@
 import { CommandPalette } from '~/components/command-palette';
 import { KeyboardShortcuts } from '~/components/keyboard-shortcuts';
 import { MobileBottomNav } from '~/components/mobile-bottom-nav';
+import { DemoAccountBanner } from '~/components/demo-account-banner';
 import { EmailVerificationBanner } from '~/components/email-verification-banner';
 import { LanguageMenuItems } from '~/components/language-switcher';
 import { useQuery } from '@tanstack/react-query';
@@ -247,6 +248,7 @@ function ShellContent({ children }: Readonly<{ children: ReactNode }>) {
           {user !== undefined && !user.emailVerified ? (
             <EmailVerificationBanner user={user} />
           ) : null}
+          {user?.isDemoAccount ? <DemoAccountBanner /> : null}
           {children}
         </main>
         {organizationId ? (

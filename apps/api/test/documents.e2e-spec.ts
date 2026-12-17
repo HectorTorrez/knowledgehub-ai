@@ -428,6 +428,7 @@ describe('documents (e2e)', () => {
         document: {
           collections: [],
           id: expect.any(String),
+          isSample: false,
           title: 'Quarterly report',
           status: 'PENDING',
           generation: 0,
@@ -596,6 +597,7 @@ describe('documents (e2e)', () => {
           'sizeBytes',
           'sourceUrl',
           'status',
+          'isSample',
           'title',
           'updatedAt',
         ].sort(),
@@ -708,6 +710,7 @@ describe('documents (e2e)', () => {
           'sizeBytes',
           'sourceUrl',
           'status',
+          'isSample',
           'title',
           'updatedAt',
         ].sort(),
@@ -871,6 +874,7 @@ describe('documents (e2e)', () => {
         document: {
           collections: [],
           id: documentId,
+          isSample: false,
           title: 'Quarterly report',
           status: 'PENDING',
           generation: 0,
@@ -1483,6 +1487,7 @@ describe('documents (e2e)', () => {
       expect(response.body.document).toEqual({
         collections: [],
         id: documentId,
+        isSample: false,
         title: 'Report',
         status: 'PROCESSING',
         generation: 1,

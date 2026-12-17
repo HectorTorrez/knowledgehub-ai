@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -71,6 +72,7 @@ const DOCUMENT_PUBLIC_SELECT = {
     select: { collection: { select: { id: true, name: true, color: true } } },
   },
   id: true,
+  isSample: true,
   generation: true,
   title: true,
   status: true,
@@ -112,6 +114,7 @@ interface DocumentProjection {
     collection: { id: string; name: string; color: string };
   }>;
   id: string;
+  isSample: boolean;
   generation: number;
   title: string;
   status: DocumentStatus;
@@ -158,6 +161,7 @@ function toDocumentSummary(document: DocumentProjection): DocumentSummary {
         }
       : {}),
     id: document.id,
+    isSample: document.isSample,
     generation: document.generation,
     collections: document.collections.map(({ collection }) => collection),
     title: document.title,
@@ -548,6 +552,24 @@ export class DocumentsService {
       });
     });
     return this.readDocument(organizationId, documentId);
+  }
+
+  async assertDemoAccountMayChange(
+    context: OrganizationContext,
+    documentId: string,
+  ): Promise<void> {
+    if (!context.isDemoAccount) return;
+
+    const document = await this.prisma.document.findFirst({
+      where: { id: documentId, organizationId: context.organizationId },
+      select: { isSample: true },
+    });
+
+    if (document?.isSample) {
+      throw new ForbiddenException(
+        'The demo account cannot change sample documents',
+      );
+    }
   }
 
   async delete(

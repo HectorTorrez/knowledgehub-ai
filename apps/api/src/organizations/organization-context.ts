@@ -14,6 +14,7 @@ export interface OrganizationContext {
   organizationId: string;
   userId: string;
   role: OrganizationRole;
+  isDemoAccount: boolean;
 }
 
 export interface OrganizationRequest extends AuthenticatedRequest {

@@ -7,6 +7,7 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { isDemoAccountEmail } from '../auth/demo-account.js';
 import type { OrganizationRequest } from './organization-context.js';
 
 const UUID_PATTERN =
@@ -36,7 +37,7 @@ export class OrganizationMembershipGuard implements CanActivate {
       where: {
         userId_organizationId: { userId: auth.userId, organizationId },
       },
-      include: { organization: true },
+      include: { organization: true, user: { select: { email: true } } },
     });
 
     if (!membership) {
@@ -47,6 +48,7 @@ export class OrganizationMembershipGuard implements CanActivate {
       organizationId: membership.organizationId,
       userId: membership.userId,
       role: membership.role,
+      isDemoAccount: isDemoAccountEmail(membership.user.email),
       organization: {
         id: membership.organization.id,
         name: membership.organization.name,

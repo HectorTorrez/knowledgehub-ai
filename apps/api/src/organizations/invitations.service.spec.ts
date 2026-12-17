@@ -18,6 +18,7 @@ const OWNER: OrganizationContext = {
   organizationId: 'org-1',
   userId: 'owner-1',
   role: 'OWNER',
+  isDemoAccount: false,
   organization: {
     id: 'org-1',
     name: 'Acme',

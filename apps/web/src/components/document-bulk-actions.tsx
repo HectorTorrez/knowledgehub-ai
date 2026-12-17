@@ -27,6 +27,7 @@ import { collectionsApi } from '~/lib/api/collections';
 import { documentsApi } from '~/lib/api/documents';
 import { queryKeys } from '~/lib/api/query-keys';
 import { runBulk } from '~/lib/bulk';
+import { useIsDemoAccount } from '~/hooks/use-auth';
 import { useT } from '~/lib/i18n/hooks';
 
 export function DocumentBulkActions({
@@ -45,6 +46,7 @@ export function DocumentBulkActions({
   const { toast } = useToast();
   const [working, setWorking] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const canManageCollections = !useIsDemoAccount();
 
   async function apply(
     action: (document: DocumentSummary) => Promise<unknown>,
@@ -125,37 +127,39 @@ export function DocumentBulkActions({
         {t('bulkDocuments.selected', { count: selected.length })}
       </span>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={working}
-            aria-label={t('bulkDocuments.addToCollection')}
-          >
-            <FolderPlus />
-            <span className="hidden sm:inline">
-              {t('bulkDocuments.addToCollection')}
-            </span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="center" side="top">
-          {collections.length === 0 ? (
-            <DropdownMenuItem disabled>
-              {t('bulkDocuments.noCollections')}
-            </DropdownMenuItem>
-          ) : (
-            collections.map((collection) => (
-              <DropdownMenuItem
-                key={collection.id}
-                onSelect={() => addToCollection(collection.id)}
-              >
-                {collection.name}
+      {canManageCollections ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={working}
+              aria-label={t('bulkDocuments.addToCollection')}
+            >
+              <FolderPlus />
+              <span className="hidden sm:inline">
+                {t('bulkDocuments.addToCollection')}
+              </span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="center" side="top">
+            {collections.length === 0 ? (
+              <DropdownMenuItem disabled>
+                {t('bulkDocuments.noCollections')}
               </DropdownMenuItem>
-            ))
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            ) : (
+              collections.map((collection) => (
+                <DropdownMenuItem
+                  key={collection.id}
+                  onSelect={() => addToCollection(collection.id)}
+                >
+                  {collection.name}
+                </DropdownMenuItem>
+              ))
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
 
       <MemberPicker
         organizationId={organizationId}

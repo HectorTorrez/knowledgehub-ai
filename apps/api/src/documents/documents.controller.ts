@@ -77,6 +77,18 @@ const downloadQuerySchema = z
 export class DocumentsController {
   constructor(private readonly documents: DocumentsService) {}
 
+  private async requireDocumentChange(
+    request: OrganizationRequest,
+    capability: Capability,
+    documentId: string,
+  ): Promise<void> {
+    requireDocumentCapability(request, capability);
+    await this.documents.assertDemoAccountMayChange(
+      requireOrganizationContext(request),
+      documentId,
+    );
+  }
+
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(RateLimitGuard)
@@ -129,13 +141,13 @@ export class DocumentsController {
   }
 
   @Patch(':documentId/review')
-  updateReview(
+  async updateReview(
     @Param('documentId', ParseUUIDPipe) documentId: string,
     @Body(new ZodValidationPipe(updateDocumentReviewSchema))
     body: UpdateDocumentReviewInput,
     @Req() request: OrganizationRequest,
   ) {
-    requireDocumentCapability(request, 'documents.write');
+    await this.requireDocumentChange(request, 'documents.write', documentId);
     return this.documents.updateReview(
       requireOrganizationContext(request),
       documentId,
@@ -147,11 +159,11 @@ export class DocumentsController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(RateLimitGuard)
   @RateLimit('documentWriteUser')
-  refresh(
+  async refresh(
     @Param('documentId', ParseUUIDPipe) documentId: string,
     @Req() request: OrganizationRequest,
   ) {
-    requireDocumentCapability(request, 'documents.write');
+    await this.requireDocumentChange(request, 'documents.write', documentId);
     return this.documents.refreshFromUrl(
       requireOrganizationContext(request),
       documentId,
@@ -173,13 +185,13 @@ export class DocumentsController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(RateLimitGuard)
   @RateLimit('documentWriteUser')
-  replacement(
+  async replacement(
     @Param('documentId', ParseUUIDPipe) documentId: string,
     @Body(new ZodValidationPipe(createUploadUrlSchema))
     body: CreateUploadUrlInput,
     @Req() request: OrganizationRequest,
   ) {
-    requireDocumentCapability(request, 'documents.write');
+    await this.requireDocumentChange(request, 'documents.write', documentId);
     return this.documents.createUploadUrl(
       requireOrganizationContext(request),
       documentId,
@@ -203,13 +215,13 @@ export class DocumentsController {
   }
 
   @Patch(':documentId')
-  rename(
+  async rename(
     @Param('documentId', ParseUUIDPipe) documentId: string,
     @Body(new ZodValidationPipe(updateDocumentSchema))
     body: UpdateDocumentInput,
     @Req() request: OrganizationRequest,
   ): Promise<DocumentDetailResponse> {
-    requireDocumentCapability(request, 'documents.write');
+    await this.requireDocumentChange(request, 'documents.write', documentId);
     return this.documents.rename(
       requireOrganizationContext(request).organizationId,
       documentId,
@@ -220,11 +232,11 @@ export class DocumentsController {
 
   @Delete(':documentId')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(
+  async remove(
     @Param('documentId', ParseUUIDPipe) documentId: string,
     @Req() request: OrganizationRequest,
   ): Promise<void> {
-    requireDocumentCapability(request, 'documents.delete');
+    await this.requireDocumentChange(request, 'documents.delete', documentId);
     return this.documents.delete(
       requireOrganizationContext(request).organizationId,
       documentId,
@@ -236,11 +248,11 @@ export class DocumentsController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(RateLimitGuard)
   @RateLimit('documentWriteUser')
-  reprocess(
+  async reprocess(
     @Param('documentId', ParseUUIDPipe) documentId: string,
     @Req() request: OrganizationRequest,
   ): Promise<DocumentDetailResponse> {
-    requireDocumentCapability(request, 'documents.write');
+    await this.requireDocumentChange(request, 'documents.write', documentId);
     return this.documents.reprocess(
       requireOrganizationContext(request).organizationId,
       documentId,
@@ -250,13 +262,13 @@ export class DocumentsController {
 
   @Post(':documentId/upload-url')
   @HttpCode(HttpStatus.OK)
-  createUploadUrl(
+  async createUploadUrl(
     @Param('documentId', ParseUUIDPipe) documentId: string,
     @Body(new ZodValidationPipe(createUploadUrlSchema))
     body: CreateUploadUrlInput,
     @Req() request: OrganizationRequest,
   ): Promise<DocumentUploadUrlResponse> {
-    requireDocumentCapability(request, 'documents.write');
+    await this.requireDocumentChange(request, 'documents.write', documentId);
     return this.documents.createUploadUrl(
       requireOrganizationContext(request),
       documentId,
@@ -266,13 +278,13 @@ export class DocumentsController {
 
   @Post(':documentId/upload-complete')
   @HttpCode(HttpStatus.OK)
-  completeUpload(
+  async completeUpload(
     @Param('documentId', ParseUUIDPipe) documentId: string,
     @Body(new ZodValidationPipe(completeUploadSchema))
     body: CompleteUploadInput,
     @Req() request: OrganizationRequest,
   ): Promise<DocumentDetailResponse> {
-    requireDocumentCapability(request, 'documents.write');
+    await this.requireDocumentChange(request, 'documents.write', documentId);
     return this.documents.completeUpload(
       requireOrganizationContext(request),
       documentId,

@@ -486,6 +486,7 @@ describe('OrganizationsService.getDetail', () => {
       organizationId: 'org-1',
       userId: 'user-1',
       role: 'MEMBER',
+      isDemoAccount: false,
       organization: {
         id: 'org-1',
         name: 'Acme',
@@ -513,6 +514,7 @@ describe('OrganizationsService.getDetail', () => {
       organizationId: 'org-1',
       userId: 'user-1',
       role: 'OWNER',
+      isDemoAccount: false,
       organization: {
         id: 'org-1',
         name: 'Acme',
@@ -675,6 +677,7 @@ function organizationContext(
     organizationId: 'org-1',
     userId: 'owner-1',
     role,
+    isDemoAccount: false,
     organization: {
       id: 'org-1',
       name: 'Acme',

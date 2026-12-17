@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CollectionBadges } from '~/components/collections-manager';
 import { DocumentDetailSection } from '~/components/document-detail-section';
 import { DocumentMultiSelect } from '~/components/document-multi-select';
+import { useIsDemoAccount } from '~/hooks/use-auth';
 import { useReportError } from '~/hooks/use-error-toast';
 import { collectionsApi } from '~/lib/api/collections';
 import { queryKeys } from '~/lib/api/query-keys';
@@ -14,13 +15,15 @@ import { useT } from '~/lib/i18n/hooks';
 export function DocumentCollections({
   organizationId,
   document,
-  canWrite,
+  canWrite: canWriteDocument,
 }: Readonly<{
   organizationId: string;
   document: DocumentSummary;
   canWrite: boolean;
 }>) {
   const t = useT();
+  const isDemoAccount = useIsDemoAccount();
+  const canWrite = canWriteDocument && !isDemoAccount;
   const client = useQueryClient();
   const reportError = useReportError();
   const detailKey = queryKeys.organizations.documents.detail(

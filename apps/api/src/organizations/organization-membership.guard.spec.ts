@@ -5,6 +5,7 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
+import { DEMO_ACCOUNT_EMAIL } from '../auth/demo-account.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { OrganizationContext } from './organization-context.js';
 import { OrganizationMembershipGuard } from './organization-membership.guard.js';
@@ -36,7 +37,10 @@ function context(request: FakeRequest): ExecutionContext {
   } as unknown as ExecutionContext;
 }
 
-function membershipRow(role: 'OWNER' | 'MEMBER' = 'OWNER') {
+function membershipRow(
+  role: 'OWNER' | 'MEMBER' = 'OWNER',
+  email = 'ada@example.com',
+) {
   return {
     id: 'membership-1',
     userId: 'user-1',
@@ -44,6 +48,7 @@ function membershipRow(role: 'OWNER' | 'MEMBER' = 'OWNER') {
     role,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     updatedAt: new Date('2026-01-02T00:00:00.000Z'),
+    user: { email },
     organization: {
       id: ORGANIZATION_ID,
       name: 'Acme Inc.',
@@ -122,7 +127,7 @@ describe('OrganizationMembershipGuard', () => {
           organizationId: ORGANIZATION_ID,
         },
       },
-      include: { organization: true },
+      include: { organization: true, user: { select: { email: true } } },
     });
   });
 
@@ -145,6 +150,7 @@ describe('OrganizationMembershipGuard', () => {
       organizationId: ORGANIZATION_ID,
       userId: 'user-1',
       role: 'OWNER',
+      isDemoAccount: false,
       organization: {
         id: ORGANIZATION_ID,
         name: 'Acme Inc.',
@@ -152,6 +158,17 @@ describe('OrganizationMembershipGuard', () => {
         updatedAt: new Date('2026-01-02T00:00:00.000Z'),
       },
     });
+  });
+
+  it('flags the shared demo account', async () => {
+    const { guard } = buildGuard({
+      membership: membershipRow('MEMBER', DEMO_ACCOUNT_EMAIL),
+    });
+    const request = authenticatedRequest();
+
+    await guard.canActivate(context(request));
+
+    expect(request.organizationContext?.isDemoAccount).toBe(true);
   });
 
   it('attaches the actual role from the membership row', async () => {

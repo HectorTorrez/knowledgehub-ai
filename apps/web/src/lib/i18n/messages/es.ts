@@ -926,6 +926,10 @@ export const es: Messages = {
     deleteDialogDescription:
       'Esto elimina de forma permanente “{name}”, incluidos todos los documentos, respuestas y membresías. No se puede deshacer.',
   },
+  demoBanner: {
+    message:
+      'Estás usando la demo compartida. Los documentos de ejemplo se mantienen; los documentos que subas y tus conversaciones se eliminan después de 8 horas.',
+  },
   account: {
     pageTitle: 'Configuración de la cuenta · KnowledgeHub AI',
     pageDescription:

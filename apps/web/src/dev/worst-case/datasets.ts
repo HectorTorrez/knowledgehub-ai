@@ -171,6 +171,7 @@ function document(
 ): DocumentSummary {
   return {
     id: id(1, index),
+    isSample: false,
     status: 'READY',
     processingStage: 'READY',
     retry: null,

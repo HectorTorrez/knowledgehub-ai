@@ -907,6 +907,10 @@ export const en = {
     deleteDialogDescription:
       'This permanently deletes “{name}”, including every document, answer, and membership. This cannot be undone.',
   },
+  demoBanner: {
+    message:
+      'You are using the shared demo. Sample documents stay; documents you upload and your conversations are deleted after 8 hours.',
+  },
   account: {
     pageTitle: 'Account settings · KnowledgeHub AI',
     pageDescription: 'Update your profile, password, and active sessions.',

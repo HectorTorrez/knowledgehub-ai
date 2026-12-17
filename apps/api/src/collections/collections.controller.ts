@@ -38,6 +38,8 @@ const setSchema = z
 function writable(request: OrganizationRequest) {
   const context = requireOrganizationContext(request);
   if (!can(context.role, 'documents.write')) throw new ForbiddenException();
+  if (context.isDemoAccount)
+    throw new ForbiddenException('The demo account cannot manage collections');
   return context;
 }
 

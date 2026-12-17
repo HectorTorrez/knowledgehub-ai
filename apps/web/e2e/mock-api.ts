@@ -38,6 +38,7 @@ const ORGANIZATION = {
 
 const DOCUMENT = {
   collections: [],
+  isSample: false,
   id: 'doc-1',
   title: 'Handbook',
   status: 'READY',

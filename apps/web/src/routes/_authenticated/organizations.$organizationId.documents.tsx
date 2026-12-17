@@ -22,6 +22,7 @@ import {
   useDocumentsMutations,
   useDocumentsQueries,
 } from '~/hooks/use-documents-page';
+import { useIsDemoAccount } from '~/hooks/use-auth';
 import { useDocumentsUpload } from '~/hooks/use-documents-upload';
 import { useT } from '~/lib/i18n/hooks';
 import { createTranslator } from '~/lib/i18n/translate';
@@ -60,6 +61,7 @@ function DocumentsPage() {
   }, [hash, navigate, setUploadOpen]);
 
   const collections = state.collections.data ?? [];
+  const isDemoAccount = useIsDemoAccount();
 
   return (
     <>
@@ -73,7 +75,7 @@ function DocumentsPage() {
             description={t('documents.description')}
             action={
               <div className="flex flex-wrap items-center gap-2">
-                {state.canWrite ? (
+                {state.canWrite && !isDemoAccount ? (
                   <CollectionsManager
                     organizationId={organizationId}
                     collections={collections}

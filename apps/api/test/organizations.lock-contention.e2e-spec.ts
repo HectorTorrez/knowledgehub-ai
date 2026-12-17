@@ -100,6 +100,7 @@ describe('organization membership lock contention (e2e)', () => {
       organizationId,
       userId: ownerId,
       role: 'OWNER',
+      isDemoAccount: false,
       organization: {
         id: organization.id,
         name: organization.name,
