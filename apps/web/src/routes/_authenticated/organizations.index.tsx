@@ -33,6 +33,7 @@ import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useToast } from '~/components/ui/toast';
+import { useIsDemoAccount } from '~/hooks/use-auth';
 import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
 import { organizationsApi } from '~/lib/api/organizations';
 import { queryKeys } from '~/lib/api/query-keys';
@@ -62,10 +63,11 @@ function OrganizationsPage() {
   const reportError = useReportError();
   const [name, setName] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
+  const canCreateOrganization = !useIsDemoAccount();
   const hash = useRouterState({ select: (state) => state.location.hash });
   useEffect(() => {
-    if (hash === 'create') setCreateOpen(true);
-  }, [hash]);
+    if (hash === 'create' && canCreateOrganization) setCreateOpen(true);
+  }, [hash, canCreateOrganization]);
 
   const organizations = useQuery({
     queryKey: queryKeys.organizations.list(),
@@ -131,12 +133,14 @@ function OrganizationsPage() {
           title={t('orgs.title')}
           description={t('orgs.description')}
           action={
-            <DialogTrigger asChild>
-              <Button>
-                <Plus />
-                {t('orgs.newOrganization')}
-              </Button>
-            </DialogTrigger>
+            canCreateOrganization ? (
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus />
+                  {t('orgs.newOrganization')}
+                </Button>
+              </DialogTrigger>
+            ) : undefined
           }
         />
 
@@ -161,12 +165,14 @@ function OrganizationsPage() {
             title={t('orgs.emptyTitle')}
             description={t('orgs.emptyDescription')}
             action={
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus />
-                  {t('orgs.createOrganization')}
-                </Button>
-              </DialogTrigger>
+              canCreateOrganization ? (
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus />
+                    {t('orgs.createOrganization')}
+                  </Button>
+                </DialogTrigger>
+              ) : undefined
             }
           />
         ) : null}

@@ -933,6 +933,9 @@ export const es: Messages = {
     title: 'Configuración de la cuenta',
     description:
       'Administra tu perfil, tu contraseña y los dispositivos con sesión iniciada.',
+    demoTitle: 'Esta es una cuenta de demostración compartida',
+    demoDescription:
+      'Todas las personas que exploran KnowledgeHub entran con ella, así que el perfil, la contraseña, las sesiones, las API keys, la exportación de datos y la eliminación de la cuenta están desactivados. Crea tu propia cuenta para administrar esta configuración.',
     profile: 'Perfil',
     profileDescription: 'Así aparece tu nombre en tus organizaciones.',
     saveProfile: 'Guardar perfil',

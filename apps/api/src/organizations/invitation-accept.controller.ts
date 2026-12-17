@@ -22,6 +22,7 @@ import {
   SessionGuard,
   type AuthenticatedRequest,
 } from '../auth/session.guard.js';
+import { DemoAccountGuard } from '../auth/demo-account.guard.js';
 import { ZodValidationPipe } from '../auth/zod-validation.pipe.js';
 import { RateLimit, RateLimitGuard } from '../rate-limit/rate-limit.guard.js';
 import {
@@ -53,7 +54,7 @@ export class InvitationAcceptController {
 
   @Post('accept')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(SessionGuard)
+  @UseGuards(SessionGuard, DemoAccountGuard)
   accept(
     @Body(new ZodValidationPipe(acceptInvitationSchema))
     body: AcceptInvitationInput,

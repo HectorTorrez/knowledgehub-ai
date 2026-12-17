@@ -24,6 +24,7 @@ import type { Request, Response } from 'express';
 import { RateLimit, RateLimitGuard } from '../rate-limit/rate-limit.guard.js';
 import { AuthConfig } from './auth.config.js';
 import { AuthService } from './auth.service.js';
+import { DemoAccountGuard } from './demo-account.guard.js';
 import { EmailVerificationService } from './email-verification.service.js';
 import { PasswordResetService } from './password-reset.service.js';
 import { PersonalDataService } from './personal-data.service.js';
@@ -145,7 +146,7 @@ export class AuthController {
 
   @Post('verify-email/resend')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(SessionGuard, RateLimitGuard)
+  @UseGuards(SessionGuard, DemoAccountGuard, RateLimitGuard)
   @RateLimit('verificationEmailUser')
   async resendVerification(
     @Body(new ZodValidationPipe(resendVerificationSchema))
@@ -160,7 +161,7 @@ export class AuthController {
   }
 
   @Get('me/export')
-  @UseGuards(SessionGuard)
+  @UseGuards(SessionGuard, DemoAccountGuard)
   async exportPersonalData(
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
@@ -177,7 +178,7 @@ export class AuthController {
 
   @Delete('me')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(SessionGuard)
+  @UseGuards(SessionGuard, DemoAccountGuard)
   async deleteAccount(
     @Body(new ZodValidationPipe(deleteAccountSchema)) body: DeleteAccountInput,
     @Req() request: AuthenticatedRequest,
@@ -191,7 +192,7 @@ export class AuthController {
   }
 
   @Patch('profile')
-  @UseGuards(SessionGuard)
+  @UseGuards(SessionGuard, DemoAccountGuard)
   updateProfile(
     @Body(new ZodValidationPipe(updateProfileSchema))
     body: UpdateProfileInput,
@@ -208,7 +209,7 @@ export class AuthController {
 
   @Post('change-password')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(SessionGuard)
+  @UseGuards(SessionGuard, DemoAccountGuard)
   async changePassword(
     @Body(new ZodValidationPipe(changePasswordSchema))
     body: ChangePasswordInput,
@@ -224,7 +225,7 @@ export class AuthController {
   }
 
   @Get('sessions')
-  @UseGuards(SessionGuard)
+  @UseGuards(SessionGuard, DemoAccountGuard)
   listSessions(@Req() request: AuthenticatedRequest) {
     const auth = request.auth;
 
@@ -237,7 +238,7 @@ export class AuthController {
 
   @Delete('sessions/:sessionId')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(SessionGuard)
+  @UseGuards(SessionGuard, DemoAccountGuard)
   async revokeSession(
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
     @Req() request: AuthenticatedRequest,

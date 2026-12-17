@@ -50,7 +50,7 @@ import {
   useSidebar,
 } from '~/components/ui/sidebar';
 import { useToast } from '~/components/ui/toast';
-import { useLogout, useSession } from '~/hooks/use-auth';
+import { useIsDemoAccount, useLogout, useSession } from '~/hooks/use-auth';
 import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
 import { useTheme } from '~/hooks/use-theme';
 import { useWebMcpTools } from '~/hooks/use-webmcp-tools';
@@ -269,6 +269,7 @@ function OrganizationSwitcher({
   onSelectOrganization: (id: string) => void;
 }>) {
   const t = useT();
+  const canCreateOrganization = !useIsDemoAccount();
 
   return (
     <SidebarHeader>
@@ -309,11 +310,17 @@ function OrganizationSwitcher({
                   {t('nav.allOrganizations')}
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/organizations" hash="create" onClick={onCloseMobile}>
-                  {t('nav.createOrganization')}
-                </Link>
-              </DropdownMenuItem>
+              {canCreateOrganization ? (
+                <DropdownMenuItem asChild>
+                  <Link
+                    to="/organizations"
+                    hash="create"
+                    onClick={onCloseMobile}
+                  >
+                    {t('nav.createOrganization')}
+                  </Link>
+                </DropdownMenuItem>
+              ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
         </SidebarMenuItem>

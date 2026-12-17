@@ -229,6 +229,7 @@ function demoDataset(): Dataset {
     firstName: 'Jane',
     lastName: 'Doe',
     emailVerified: true,
+    isDemoAccount: false,
     createdAt: ago(200 * DAY),
     updatedAt: ago(2 * DAY),
   };
@@ -583,6 +584,7 @@ function worstDataset(): Dataset {
     firstName: self.firstName,
     lastName: self.lastName,
     emailVerified: false,
+    isDemoAccount: false,
   };
   const collections: Collection[] = [
     {

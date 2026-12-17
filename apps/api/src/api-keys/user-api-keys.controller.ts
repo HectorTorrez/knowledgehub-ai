@@ -21,6 +21,7 @@ import {
   SessionGuard,
   type AuthenticatedRequest,
 } from '../auth/session.guard.js';
+import { DemoAccountGuard } from '../auth/demo-account.guard.js';
 import { ZodValidationPipe } from '../auth/zod-validation.pipe.js';
 import {
   listPageSchema,
@@ -40,7 +41,7 @@ function requireUserId(request: AuthenticatedRequest): string {
 }
 
 @Controller('auth/api-keys')
-@UseGuards(SessionGuard)
+@UseGuards(SessionGuard, DemoAccountGuard)
 export class UserApiKeysController {
   constructor(private readonly apiKeys: UserApiKeysService) {}
 

@@ -22,6 +22,7 @@ function publicUser(): PublicUser {
     firstName: 'Hector',
     lastName: 'Torrez',
     emailVerified: true,
+    isDemoAccount: false,
     createdAt: TIMESTAMP,
     updatedAt: TIMESTAMP,
   };

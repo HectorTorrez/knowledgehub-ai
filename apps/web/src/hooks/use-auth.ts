@@ -20,6 +20,13 @@ export function useSession() {
   return useQuery(sessionQuery);
 }
 
+export function useIsDemoAccount(): boolean {
+  const session = useSession();
+  return (
+    session.data?.status === 'authenticated' && session.data.user.isDemoAccount
+  );
+}
+
 export function useLogin() {
   const client = useQueryClient();
 

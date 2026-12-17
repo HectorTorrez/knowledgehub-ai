@@ -696,6 +696,7 @@ describe('organizations (e2e)', () => {
           role: entry.role,
           createdAt: entry.createdAt.toISOString(),
         })),
+        nextCursor: null,
       };
 
       for (const token of [owner.token, member.token]) {

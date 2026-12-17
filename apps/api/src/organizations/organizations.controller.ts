@@ -16,6 +16,7 @@ import {
   SessionGuard,
   type AuthenticatedRequest,
 } from '../auth/session.guard.js';
+import { DemoAccountGuard } from '../auth/demo-account.guard.js';
 import { ZodValidationPipe } from '../auth/zod-validation.pipe.js';
 import { RateLimit, RateLimitGuard } from '../rate-limit/rate-limit.guard.js';
 import {
@@ -31,7 +32,7 @@ export class OrganizationsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @UseGuards(RateLimitGuard)
+  @UseGuards(DemoAccountGuard, RateLimitGuard)
   @RateLimit('organizationCreateUser')
   create(
     @Body(new ZodValidationPipe(createOrganizationSchema))

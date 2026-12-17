@@ -27,6 +27,7 @@ import { documentsApi } from '~/lib/api/documents';
 import { queryKeys } from '~/lib/api/query-keys';
 import { shortcutLabel } from '~/lib/shortcut-label';
 import { writeAskDraft } from '~/lib/ask-draft';
+import { useIsDemoAccount } from '~/hooks/use-auth';
 import { useT } from '~/lib/i18n/hooks';
 
 const noopSubscribe = () => () => {};
@@ -240,6 +241,7 @@ function OrganizationsGroup({
   onSelect: (href: string) => void;
 }>) {
   const t = useT();
+  const canCreateOrganization = !useIsDemoAccount();
 
   return (
     <CommandGroup heading={t('nav.organizations')}>
@@ -252,9 +254,11 @@ function OrganizationsGroup({
           {org.name}
         </CommandItem>
       ))}
-      <CommandItem onSelect={() => onSelect('/organizations#create')}>
-        {t('nav.createOrganization')}
-      </CommandItem>
+      {canCreateOrganization ? (
+        <CommandItem onSelect={() => onSelect('/organizations#create')}>
+          {t('nav.createOrganization')}
+        </CommandItem>
+      ) : null}
     </CommandGroup>
   );
 }

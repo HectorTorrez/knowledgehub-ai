@@ -10,10 +10,11 @@ import {
 } from '../src/generated/prisma/client.js';
 import { PROCESSING_MAX_ATTEMPTS } from '../src/documents/processing-policy.js';
 import { createVerifiedStorageKey } from '../src/documents/upload-key.js';
+import { DEMO_ACCOUNT_EMAIL } from '../src/auth/demo-account.js';
 import { demoDocuments } from './demo-documents.js';
 
 const DEMO_ACCOUNT = {
-  email: 'demo@knowledgehub.ai',
+  email: DEMO_ACCOUNT_EMAIL,
   password: 'DemoKnowledge2026!',
   firstName: 'Demo',
   lastName: 'User',
@@ -27,7 +28,7 @@ const DEMO_MEMBERS = [
     email: 'maya.chen@northwind.example',
     firstName: 'Maya',
     lastName: 'Chen',
-    role: MembershipRole.ADMIN,
+    role: MembershipRole.OWNER,
   },
   {
     email: 'alex.rivera@northwind.example',
@@ -90,7 +91,6 @@ async function main(): Promise<void> {
     const membership = await prisma.membership.findFirst({
       where: {
         userId: user.id,
-        role: MembershipRole.OWNER,
         organization: { name: DEMO_ACCOUNT.organizationName },
       },
       select: { organizationId: true },
@@ -100,19 +100,16 @@ async function main(): Promise<void> {
       membership?.organizationId ??
       (
         await prisma.organization.create({
-          data: {
-            name: DEMO_ACCOUNT.organizationName,
-            memberships: {
-              create: {
-                userId: user.id,
-                role: MembershipRole.OWNER,
-              },
-            },
-          },
+          data: { name: DEMO_ACCOUNT.organizationName },
         })
       ).id;
 
     await seedMembers(prisma, organizationId);
+    await prisma.membership.upsert({
+      where: { userId_organizationId: { userId: user.id, organizationId } },
+      create: { userId: user.id, organizationId, role: MembershipRole.VIEWER },
+      update: { role: MembershipRole.VIEWER },
+    });
     await seedDocuments(prisma, organizationId, user.id);
 
     console.log(`Demo account ready: ${DEMO_ACCOUNT.email}`);
@@ -157,7 +154,7 @@ async function seedMembers(
     await prisma.membership.upsert({
       where: { userId_organizationId: { userId: id, organizationId } },
       create: { userId: id, organizationId, role: member.role },
-      update: {},
+      update: { role: member.role },
     });
   }
 }

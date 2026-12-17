@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
-import { KeyRound, Laptop, UserRound } from 'lucide-react';
+import { Info, KeyRound, Laptop, UserRound } from 'lucide-react';
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { PageHeader } from '~/components/page-header';
 import { PersonalApiKeys } from '~/components/personal-api-keys';
@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '~/components/ui/alert-dialog';
+import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import {
@@ -89,13 +90,31 @@ function AccountSettingsPage() {
       />
 
       <BrowserNotificationsCard />
-      <ProfileSettingsCard user={user} />
-      <PasswordSettingsCard />
-      <ActiveSessionsCard />
-      <PersonalApiKeys />
-      <ExportDataCard />
-      <DeleteAccountCard />
+      {user?.isDemoAccount ? (
+        <DemoAccountNotice />
+      ) : (
+        <>
+          <ProfileSettingsCard user={user} />
+          <PasswordSettingsCard />
+          <ActiveSessionsCard />
+          <PersonalApiKeys />
+          <ExportDataCard />
+          <DeleteAccountCard />
+        </>
+      )}
     </div>
+  );
+}
+
+function DemoAccountNotice() {
+  const t = useT();
+
+  return (
+    <Alert>
+      <Info />
+      <AlertTitle>{t('account.demoTitle')}</AlertTitle>
+      <AlertDescription>{t('account.demoDescription')}</AlertDescription>
+    </Alert>
   );
 }
 

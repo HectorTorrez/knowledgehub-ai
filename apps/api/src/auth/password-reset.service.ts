@@ -7,6 +7,7 @@ import { EMAIL_SENDER, type EmailSender } from '../email/email-sender.port.js';
 import { passwordResetEmail } from '../email/templates.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { normalizeEmail } from '../users/email.js';
+import { isDemoAccountEmail } from './demo-account.js';
 import { PasswordService } from './password.service.js';
 
 const RESET_TOKEN_BYTES = 32;
@@ -36,7 +37,7 @@ export class PasswordResetService {
       select: { id: true, email: true, firstName: true },
     });
 
-    if (!user) {
+    if (!user || isDemoAccountEmail(user.email)) {
       return;
     }
 

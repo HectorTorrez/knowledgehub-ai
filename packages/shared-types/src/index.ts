@@ -29,6 +29,11 @@ export interface PublicUser {
   firstName: string;
   lastName: string;
   emailVerified: boolean;
+  /**
+   * True for the shared public demo account. The API rejects account
+   * management and organization creation for it with `403`.
+   */
+  isDemoAccount: boolean;
   createdAt: string;
   updatedAt: string;
 }

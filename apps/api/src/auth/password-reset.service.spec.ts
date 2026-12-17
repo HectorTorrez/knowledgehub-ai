@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SecurityAuditService } from '../audit/security-audit.service.js';
 import type { EmailMessage, EmailSender } from '../email/email-sender.port.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import { DEMO_ACCOUNT_EMAIL } from './demo-account.js';
 import { PasswordResetService } from './password-reset.service.js';
 import type { PasswordService } from './password.service.js';
 
@@ -17,6 +18,7 @@ function sha256(value: string): string {
 function buildService(
   options: {
     userExists?: boolean;
+    userEmail?: string;
     emailFails?: boolean;
     storedToken?: { userId: string } | null;
     consumedCount?: number;
@@ -38,7 +40,9 @@ function buildService(
   const prisma = {
     user: {
       findUnique: vi.fn(async () =>
-        options.userExists === false ? null : user,
+        options.userExists === false
+          ? null
+          : { ...user, email: options.userEmail ?? user.email },
       ),
     },
     passwordResetToken: {
@@ -113,6 +117,17 @@ describe('PasswordResetService.request', () => {
     const { service, prisma, email } = buildService({ userExists: false });
 
     await service.request('nobody@example.com', 'en');
+
+    expect(prisma.passwordResetToken.create).not.toHaveBeenCalled();
+    expect(email.send).not.toHaveBeenCalled();
+  });
+
+  it('never issues a reset link for the shared demo account', async () => {
+    const { service, prisma, email } = buildService({
+      userEmail: DEMO_ACCOUNT_EMAIL,
+    });
+
+    await service.request(DEMO_ACCOUNT_EMAIL, 'en');
 
     expect(prisma.passwordResetToken.create).not.toHaveBeenCalled();
     expect(email.send).not.toHaveBeenCalled();

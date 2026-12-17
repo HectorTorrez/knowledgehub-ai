@@ -912,6 +912,9 @@ export const en = {
     pageDescription: 'Update your profile, password, and active sessions.',
     title: 'Account settings',
     description: 'Manage your profile, password, and signed-in devices.',
+    demoTitle: 'This is a shared demo account',
+    demoDescription:
+      'Everyone exploring KnowledgeHub signs in with it, so profile, password, sessions, API keys, data export, and account deletion are turned off. Create your own account to manage these settings.',
     profile: 'Profile',
     profileDescription: 'This is how your name appears to your organizations.',
     saveProfile: 'Save profile',

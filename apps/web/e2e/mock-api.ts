@@ -10,6 +10,7 @@ export const USER = {
   firstName: 'Ada',
   lastName: 'Lovelace',
   emailVerified: true,
+  isDemoAccount: false,
   createdAt: CREATED_AT,
   updatedAt: CREATED_AT,
 };

@@ -9,6 +9,7 @@ import type {
   PublicUser,
   UpdateProfileResponse,
 } from '@knowledgehub/shared-types';
+import { isDemoAccountEmail } from './demo-account.js';
 import { createHash } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client.js';
 import { SecurityAuditService } from '../audit/security-audit.service.js';
@@ -600,6 +601,7 @@ function toPublicUser(user: PersistedUser): PublicUser {
     firstName: user.firstName,
     lastName: user.lastName,
     emailVerified: user.emailVerifiedAt !== null,
+    isDemoAccount: isDemoAccountEmail(user.email),
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   };

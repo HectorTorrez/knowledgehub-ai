@@ -51,6 +51,7 @@ function publicUser(id = 'user-1'): PublicUser {
     firstName: 'Hector',
     lastName: 'Torrez',
     emailVerified: true,
+    isDemoAccount: false,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
