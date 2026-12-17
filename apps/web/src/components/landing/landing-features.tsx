@@ -315,10 +315,7 @@ function AuditVisual() {
   return (
     <ol className="divide-y rounded-lg border bg-background text-sm">
       {AUDIT_EVENTS.map((event) => (
-        <li
-          key={event}
-          className="flex items-center gap-3 px-3 py-2.5"
-        >
+        <li key={event} className="flex items-center gap-3 px-3 py-2.5">
           <span className="size-1.5 shrink-0 rounded-full bg-brand" />
           <span className="min-w-0 flex-1 truncate">
             {t(`security.audit.events.${event}`)}

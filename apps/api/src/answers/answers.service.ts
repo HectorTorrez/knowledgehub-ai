@@ -532,9 +532,7 @@ export class AnswersService {
     const where = {
       organizationId,
       ...(input.askedBy === 'me' ? { askedById: userId } : {}),
-      ...(input.conversationId
-        ? { conversationId: input.conversationId }
-        : {}),
+      ...(input.conversationId ? { conversationId: input.conversationId } : {}),
       AND: [
         readableAnswerWhere(userId),
         ...(cursor ? [listCursorFilter(cursor)] : []),
