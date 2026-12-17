@@ -15,6 +15,15 @@ import { useT } from '~/lib/i18n/hooks';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Label } from './ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './ui/select';
+
+const NONE_OPTION = '__none__';
 
 export function CreateKnowledgeGap({
   organizationId,
@@ -159,13 +168,14 @@ function KnowledgeGapEditor({
     },
     onSettled: () => client.invalidateQueries({ queryKey: gapsKey }),
   });
-  const selectClass =
-    'h-11 w-full rounded-md border bg-background px-3 text-sm';
   return (
     <form
       className="space-y-3 rounded-lg border p-4"
       onSubmit={(event) => {
         event.preventDefault();
+        if (status === 'RESOLVED' && !documentId) {
+          return;
+        }
         mutation.mutate();
       }}
     >
@@ -175,68 +185,91 @@ function KnowledgeGapEditor({
           <Label htmlFor={`${task.id}-status`}>
             {t('knowledgeGaps.status')}
           </Label>
-          <select
-            id={`${task.id}-status`}
-            className={selectClass}
+          <Select
             value={status}
-            onChange={(event) =>
+            onValueChange={(value) =>
               setDraft((current) => ({
                 ...current,
-                status: event.target.value as KnowledgeGapTask['status'],
+                status: value as KnowledgeGapTask['status'],
               }))
             }
           >
-            <option value="OPEN">{t('knowledgeGaps.open')}</option>
-            <option value="IN_PROGRESS">{t('knowledgeGaps.inProgress')}</option>
-            <option value="RESOLVED">{t('knowledgeGaps.resolved')}</option>
-          </select>
+            <SelectTrigger id={`${task.id}-status`} className="w-full sm:h-11">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="OPEN">{t('knowledgeGaps.open')}</SelectItem>
+              <SelectItem value="IN_PROGRESS">
+                {t('knowledgeGaps.inProgress')}
+              </SelectItem>
+              <SelectItem value="RESOLVED">
+                {t('knowledgeGaps.resolved')}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div className="space-y-1">
           <Label htmlFor={`${task.id}-assignee`}>
             {t('knowledgeGaps.assignee')}
           </Label>
-          <select
-            id={`${task.id}-assignee`}
-            className={selectClass}
-            value={assigneeId}
-            onChange={(event) =>
+          <Select
+            value={assigneeId || NONE_OPTION}
+            onValueChange={(value) =>
               setDraft((current) => ({
                 ...current,
-                assigneeId: event.target.value,
+                assigneeId: value === NONE_OPTION ? '' : value,
               }))
             }
           >
-            <option value="">{t('knowledgeGaps.unassigned')}</option>
-            {members.data?.members.map((member) => (
-              <option key={member.userId} value={member.userId}>
-                {member.firstName} {member.lastName}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              id={`${task.id}-assignee`}
+              className="w-full sm:h-11"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NONE_OPTION}>
+                {t('knowledgeGaps.unassigned')}
+              </SelectItem>
+              {members.data?.members.map((member) => (
+                <SelectItem key={member.userId} value={member.userId}>
+                  {member.firstName} {member.lastName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="space-y-1">
           <Label htmlFor={`${task.id}-document`}>
             {t('knowledgeGaps.document')}
           </Label>
-          <select
-            id={`${task.id}-document`}
-            className={selectClass}
-            value={documentId}
+          <Select
+            value={documentId || NONE_OPTION}
             required={status === 'RESOLVED'}
-            onChange={(event) =>
+            onValueChange={(value) =>
               setDraft((current) => ({
                 ...current,
-                documentId: event.target.value,
+                documentId: value === NONE_OPTION ? '' : value,
               }))
             }
           >
-            <option value="">{t('knowledgeGaps.noDocument')}</option>
-            {documents.data?.documents.map((document) => (
-              <option key={document.id} value={document.id}>
-                {document.title}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              id={`${task.id}-document`}
+              className="w-full sm:h-11"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NONE_OPTION}>
+                {t('knowledgeGaps.noDocument')}
+              </SelectItem>
+              {documents.data?.documents.map((document) => (
+                <SelectItem key={document.id} value={document.id}>
+                  {document.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">

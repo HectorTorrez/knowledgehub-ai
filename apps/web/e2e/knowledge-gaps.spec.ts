@@ -43,11 +43,12 @@ test('track, assign, and resolve an unanswered question', async ({ page }) => {
   await page.goto('/organizations/org-1/insights');
   await page.getByRole('button', { name: 'Track knowledge gap' }).click();
   await expect(page.getByRole('button', { name: 'Tracked' })).toBeDisabled();
-  await page.getByLabel('Status', { exact: true }).selectOption('RESOLVED');
-  await page.getByLabel('Owner', { exact: true }).selectOption('user-1');
-  await page
-    .getByLabel('Resolving document', { exact: true })
-    .selectOption('doc-1');
+  await page.getByLabel('Status', { exact: true }).click();
+  await page.getByRole('option', { name: 'Resolved' }).click();
+  await page.getByLabel('Owner', { exact: true }).click();
+  await page.getByRole('option', { name: 'Ada Lovelace' }).click();
+  await page.getByLabel('Resolving document', { exact: true }).click();
+  await page.getByRole('option', { name: 'Handbook' }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(
     page.getByRole('link', { name: 'View resolving document' }),

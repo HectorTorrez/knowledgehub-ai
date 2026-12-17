@@ -10,14 +10,23 @@ import { queryKeys } from '~/lib/api/query-keys';
 import { formatDateTime } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
 import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
+import { DatePicker } from './date-picker';
 import {
   DocumentDetailRow,
   DocumentDetailSection,
 } from './document-detail-section';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
-import { Input } from './ui/input';
 import { Label } from './ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './ui/select';
+
+const UNASSIGNED_OWNER = '__unassigned__';
 
 export function DocumentReviewBadge({ review }: { review?: DocumentReview }) {
   const t = useT();
@@ -93,28 +102,36 @@ export function DocumentReviewEditor({
         >
           <div className="space-y-1.5">
             <Label htmlFor={`${id}-owner`}>{t('documentReview.owner')}</Label>
-            <select
-              id={`${id}-owner`}
-              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-              value={ownerId}
-              onChange={(event) => setOwnerId(event.target.value)}
+            <Select
+              value={ownerId || UNASSIGNED_OWNER}
+              onValueChange={(value) =>
+                setOwnerId(value === UNASSIGNED_OWNER ? '' : value)
+              }
             >
-              <option value="">{t('documentReview.unassigned')}</option>
-              {members.data?.members.map((member) => (
-                <option key={member.userId} value={member.userId}>
-                  {member.firstName} {member.lastName}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id={`${id}-owner`} className="w-full sm:h-10">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={UNASSIGNED_OWNER}>
+                  {t('documentReview.unassigned')}
+                </SelectItem>
+                {members.data?.members.map((member) => (
+                  <SelectItem key={member.userId} value={member.userId}>
+                    {member.firstName} {member.lastName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor={`${id}-date`}>{t('documentReview.dueDate')}</Label>
-            <Input
+            <DatePicker
               id={`${id}-date`}
-              type="date"
-              className="h-10"
+              ariaLabel={t('documentReview.dueDate')}
               value={dueDate}
-              onChange={(event) => setDueDate(event.target.value)}
+              onChange={setDueDate}
+              max={new Date(new Date().getFullYear() + 10, 11, 31)}
+              className="h-10 sm:w-full"
             />
           </div>
           <div className="flex flex-wrap gap-2">

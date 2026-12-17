@@ -45,12 +45,15 @@ test('assigns document ownership, schedules a review, and marks it reviewed', as
     return route.fulfill({ json: { document: document() } });
   });
   await page.goto('/organizations/org-1/documents/doc-1');
+  await page.getByLabel('Document owner', { exact: true }).click();
+  await page.getByRole('option', { name: 'Ada Lovelace' }).click();
   await page
-    .getByLabel('Document owner', { exact: true })
-    .selectOption('user-1');
+    .getByRole('button', { name: /^Review date \(UTC\):/ })
+    .click();
   await page
-    .getByLabel('Review date (UTC)', { exact: true })
-    .fill('2000-01-01');
+    .locator('[data-slot="calendar"] button[data-day]')
+    .first()
+    .click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Review overdue', { exact: true })).toBeVisible();
   await page

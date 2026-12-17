@@ -18,6 +18,7 @@ import { DocumentStatusBadge } from '~/components/document-status-badge';
 import { EmptyState } from '~/components/empty-state';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent } from '~/components/ui/card';
+import { Checkbox } from '~/components/ui/checkbox';
 import { DialogTrigger } from '~/components/ui/dialog';
 import {
   DropdownMenu,
@@ -282,20 +283,11 @@ function SelectionCheckbox({
   className?: string;
 }>) {
   return (
-    <input
-      type="checkbox"
-      ref={(element) => {
-        if (element !== null) {
-          element.indeterminate = indeterminate;
-        }
-      }}
-      checked={checked}
+    <Checkbox
+      checked={indeterminate ? 'indeterminate' : checked}
       aria-label={label}
-      onChange={onChange}
-      className={cn(
-        'size-5 shrink-0 cursor-pointer rounded border-input accent-brand sm:size-4',
-        className,
-      )}
+      onCheckedChange={() => onChange()}
+      className={cn('size-5 sm:size-4', className)}
     />
   );
 }

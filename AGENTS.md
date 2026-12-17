@@ -24,6 +24,7 @@ This section is project-specific and authoritative. It lives outside the Turbore
 - Never trust client-provided organization IDs without verifying the user's membership.
 - Organization data must be isolated across tenants.
 - Do not expose internal database models as public API contracts by default.
+- Always use shadcn/ui components from `apps/web/src/components/ui/*` (and `DatePicker` from `apps/web/src/components/date-picker.tsx`) instead of native browser-painted form controls (`<input>`, `<select>`, `<textarea>`, `<progress>`, `<meter>`, or `<Input type="checkbox|radio|date|...">`). If a required shadcn/ui component does not exist yet, add it to `apps/web/src/components/ui/` first.
 
 ## Engineering practices
 

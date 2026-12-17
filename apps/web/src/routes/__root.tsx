@@ -53,7 +53,6 @@ export const Route = createRootRouteWithContext<{
           media: '(prefers-color-scheme: dark)',
           content: '#171717',
         },
-        { name: 'color-scheme', content: 'light dark' },
         { name: 'application-name', content: SITE_NAME },
         { name: 'apple-mobile-web-app-title', content: SITE_NAME },
         { name: 'robots', content: 'index, follow' },

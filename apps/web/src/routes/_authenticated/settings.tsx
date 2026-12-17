@@ -23,6 +23,7 @@ import {
   CardHeader,
   CardTitle,
 } from '~/components/ui/card';
+import { Checkbox } from '~/components/ui/checkbox';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -105,13 +106,16 @@ function BrowserNotificationsCard() {
   return (
     <Card>
       <CardContent className="pt-6">
-        <label className="flex items-center gap-3">
-          <input
-            type="checkbox"
+        <label
+          htmlFor="browser-notifications"
+          className="flex cursor-pointer items-center gap-3"
+        >
+          <Checkbox
+            id="browser-notifications"
             checked={browserNotifications}
-            onChange={async (event) => {
+            onCheckedChange={async (checked) => {
               const enabled =
-                event.target.checked &&
+                checked === true &&
                 'Notification' in window &&
                 (await Notification.requestPermission()) === 'granted';
               setBrowserNotificationsEnabled(enabled);

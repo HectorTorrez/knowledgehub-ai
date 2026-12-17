@@ -25,9 +25,10 @@ export function getInitialTheme(): Theme {
 
 export function syncThemeDocument(theme: Theme): void {
   document.documentElement.classList.toggle(DARK_CLASS, theme === 'dark');
-  document
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', THEME_COLORS[theme]);
+  document.documentElement.style.colorScheme = theme;
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+    meta.setAttribute('content', THEME_COLORS[theme]);
+  }
 }
 
 export function applyTheme(theme: Theme): void {
@@ -38,4 +39,4 @@ export function applyTheme(theme: Theme): void {
   );
 }
 
-export const themeBootstrapScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);}catch(e){}})();`;
+export const themeBootstrapScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var s=d?"dark":"light";document.documentElement.classList.toggle("dark",d);document.documentElement.style.colorScheme=s;}catch(e){}})();`;
