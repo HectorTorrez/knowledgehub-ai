@@ -278,6 +278,7 @@ function OrganizationSwitcher({
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton
                 size="lg"
+                className="group-data-[collapsible=icon]:p-2!"
                 tooltip={activeName ?? t('nav.organizations')}
               >
                 <Building2 />
