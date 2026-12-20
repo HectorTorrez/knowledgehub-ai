@@ -1,4 +1,4 @@
-import { createFileRoute, useLocation } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import {
   LandingFeatures,
   LandingFormats,
@@ -13,7 +13,6 @@ import {
   LandingPricing,
   LandingSecurity,
 } from '~/components/landing/landing-sections';
-import { useRedirectSignedInVisitor } from '~/hooks/use-redirect-signed-in-visitor';
 import { createTranslator } from '~/lib/i18n/translate';
 import { pageHead } from '~/lib/seo';
 
@@ -30,9 +29,6 @@ export const Route = createFileRoute('/')({
 });
 
 function LandingPage() {
-  const hash = useLocation({ select: (location) => location.hash });
-  useRedirectSignedInVisitor(hash === 'pricing' ? null : '/organizations');
-
   return (
     <div className="marketing min-h-svh">
       <LandingHeader />

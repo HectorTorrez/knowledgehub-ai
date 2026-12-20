@@ -16,10 +16,11 @@ test('landing shows the configured demo and opens its workspace', async ({
   }
 });
 
-test('signed-in visitors are redirected', async ({ page }) => {
+test('signed-in visitors stay on the landing page', async ({ page }) => {
   await mockApi(page, { authenticated: true });
   await page.goto('/');
-  await expect(page).toHaveURL(/\/organizations\/?$/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('signed-in visitors on the login page continue to their redirect', async ({
