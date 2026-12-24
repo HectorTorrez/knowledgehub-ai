@@ -10,7 +10,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { Suspense, lazy, useCallback, useEffect, type ReactNode } from 'react';
 import { ToastProvider } from '~/components/ui/toast';
 import { useTheme } from '~/hooks/use-theme';
-import { type Locale } from '~/lib/i18n/locale';
+import type { Locale } from '~/lib/i18n/locale';
 import { getRequestLocale, writeLocaleCookie } from '~/lib/i18n/request-locale';
 import { I18nProvider } from '~/lib/i18n/provider';
 import { useLocale } from '~/lib/i18n/hooks';

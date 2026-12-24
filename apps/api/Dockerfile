@@ -8,7 +8,7 @@ FROM base AS build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc .nvmrc ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
-COPY packages/eslint-config/package.json packages/eslint-config/
+COPY packages/oxlint-config/package.json packages/oxlint-config/
 COPY packages/shared-types/package.json packages/shared-types/
 COPY packages/tsconfig/package.json packages/tsconfig/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \

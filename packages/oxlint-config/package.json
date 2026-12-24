@@ -1,0 +1,29 @@
+{
+  "name": "@knowledgehub/oxlint-config",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    "./base": {
+      "types": "./config.d.ts",
+      "default": "./base.js"
+    },
+    "./react": {
+      "types": "./config.d.ts",
+      "default": "./react.js"
+    },
+    "./nest": {
+      "types": "./config.d.ts",
+      "default": "./nest.js"
+    },
+    "./restricted-syntax-plugin": "./restricted-syntax-plugin.js"
+  },
+  "dependencies": {
+    "@cloudflare/oxlint-config": "^0.4.0"
+  },
+  "peerDependencies": {
+    "oxlint": "^1.99.0",
+    "tsrs": "^7.1.0"
+  }
+}

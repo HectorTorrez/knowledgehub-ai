@@ -61,7 +61,9 @@ async function waitForOrganizationLockWaiter(
     if (Number(waiters[0].count) >= expected) {
       return;
     }
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
   }
   throw new Error(
     'Timed out waiting for a competing transaction to block on the organization lock',
@@ -1348,7 +1350,9 @@ describe('organizations (e2e)', () => {
         release.resolve();
 
         const [first, second] = await Promise.all([demoteSecond, demoteOwner]);
-        expect([first.status, second.status].sort()).toEqual([200, 403]);
+        expect([first.status, second.status].sort((a, b) => a - b)).toEqual([
+          200, 403,
+        ]);
       } finally {
         release.resolve();
         await holder.catch(() => undefined);
@@ -1401,7 +1405,9 @@ describe('organizations (e2e)', () => {
           demoteSelf,
           demoteOtherSelf,
         ]);
-        expect([first.status, second.status].sort()).toEqual([200, 409]);
+        expect([first.status, second.status].sort((a, b) => a - b)).toEqual([
+          200, 409,
+        ]);
       } finally {
         release.resolve();
         await holder.catch(() => undefined);
@@ -1635,7 +1641,9 @@ describe('organizations (e2e)', () => {
           removeSelf,
           removeOtherSelf,
         ]);
-        expect([first.status, second.status].sort()).toEqual([204, 409]);
+        expect([first.status, second.status].sort((a, b) => a - b)).toEqual([
+          204, 409,
+        ]);
       } finally {
         release.resolve();
         await holder.catch(() => undefined);
@@ -1681,7 +1689,9 @@ describe('organizations (e2e)', () => {
         release.resolve();
 
         const [first, second] = await Promise.all([removeSecond, removeOwner]);
-        expect([first.status, second.status].sort()).toEqual([204, 403]);
+        expect([first.status, second.status].sort((a, b) => a - b)).toEqual([
+          204, 403,
+        ]);
       } finally {
         release.resolve();
         await holder.catch(() => undefined);

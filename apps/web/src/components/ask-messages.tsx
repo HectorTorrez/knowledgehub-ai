@@ -327,6 +327,8 @@ function MessageList({
   stream: StreamSnapshot;
   lastTurnActions?: LastTurnActions;
 }>) {
+  'use memo';
+
   const t = useT();
 
   return (
@@ -394,6 +396,8 @@ function PersistedTurn({
   answer: AnswerSummary;
   actions?: LastTurnActions;
 }>) {
+  'use memo';
+
   const locale = useLocale();
   const detail = useQuery({
     queryKey: queryKeys.organizations.answers.detail(organizationId, answer.id),
@@ -568,6 +572,8 @@ function AssistantAnswer({
   feedback: AnswerFeedbackSummary | null;
   sourceIdPrefix: string;
 }>) {
+  'use memo';
+
   const t = useT();
   const locale = useLocale();
   const [sourcesOpen, setSourcesOpen] = useState(false);

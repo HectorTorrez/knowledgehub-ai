@@ -1,5 +1,8 @@
 export type EvalKind =
-  'single_source' | 'multi_source' | 'distractor' | 'unanswerable';
+  | 'single_source'
+  | 'multi_source'
+  | 'distractor'
+  | 'unanswerable';
 
 export interface CitationRef {
   documentTitle: string;
@@ -16,7 +19,10 @@ export interface EvalQuestion {
 }
 
 export type OutcomeStatus =
-  'answered' | 'partial' | 'insufficient_evidence' | 'error';
+  | 'answered'
+  | 'partial'
+  | 'insufficient_evidence'
+  | 'error';
 
 export interface QuestionOutcome {
   id: string;

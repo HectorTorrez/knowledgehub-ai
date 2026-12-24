@@ -281,7 +281,7 @@ describe('OpenAiAnswerProvider', () => {
       );
 
       const error = await generate(createProvider(fetchImpl)).catch(
-        (thrown) => thrown,
+        (thrown: unknown) => thrown,
       );
 
       expect(error).toBeInstanceOf(AnswerRejectedError);
@@ -297,7 +297,7 @@ describe('OpenAiAnswerProvider', () => {
       );
 
       const error = await generate(createProvider(fetchImpl)).catch(
-        (thrown) => thrown,
+        (thrown: unknown) => thrown,
       );
 
       expect(error).toBeInstanceOf(AnswerRejectedError);
@@ -358,7 +358,7 @@ describe('OpenAiAnswerProvider', () => {
     );
 
     const error = (await generate(createProvider(fetchImpl)).catch(
-      (thrown) => thrown,
+      (thrown: unknown) => thrown,
     )) as Error;
 
     expect(error).toBeInstanceOf(AnswerRejectedError);

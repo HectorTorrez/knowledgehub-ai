@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   clearRecentSearches,
   readRecentSearches,
@@ -15,6 +15,10 @@ function memoryStorage() {
   };
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('recent searches', () => {
   it('returns an empty list without a browser', () => {
     expect(readRecentSearches('org-1')).toEqual([]);
@@ -22,33 +26,22 @@ describe('recent searches', () => {
 
   it('deduplicates case-insensitively and caps the list', () => {
     const storage = memoryStorage();
-    const originalWindow = globalThis.window;
-    Object.defineProperty(globalThis, 'window', {
-      value: { localStorage: storage },
-      configurable: true,
-    });
+    vi.stubGlobal('window', { localStorage: storage });
 
-    try {
-      rememberSearch('org-1', 'Alpha');
-      rememberSearch('org-1', 'beta');
-      rememberSearch('org-1', 'ALPHA');
+    rememberSearch('org-1', 'Alpha');
+    rememberSearch('org-1', 'beta');
+    rememberSearch('org-1', 'ALPHA');
 
-      expect(readRecentSearches('org-1')).toEqual(['ALPHA', 'beta']);
+    expect(readRecentSearches('org-1')).toEqual(['ALPHA', 'beta']);
 
-      for (const query of ['one', 'two', 'three', 'four', 'five']) {
-        rememberSearch('org-1', query);
-      }
-
-      expect(readRecentSearches('org-1')).toHaveLength(5);
-      expect(readRecentSearches('org-1')[0]).toBe('five');
-
-      clearRecentSearches('org-1');
-      expect(readRecentSearches('org-1')).toEqual([]);
-    } finally {
-      Object.defineProperty(globalThis, 'window', {
-        value: originalWindow,
-        configurable: true,
-      });
+    for (const query of ['one', 'two', 'three', 'four', 'five']) {
+      rememberSearch('org-1', query);
     }
+
+    expect(readRecentSearches('org-1')).toHaveLength(5);
+    expect(readRecentSearches('org-1')[0]).toBe('five');
+
+    clearRecentSearches('org-1');
+    expect(readRecentSearches('org-1')).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { ConfigModule } from '@nestjs/config';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { validateEnv } from '../config/env.validation.js';
 import { SecurityAuditModule } from '../audit/security-audit.module.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
@@ -11,9 +11,12 @@ import { AnswersModule } from './answers.module.js';
 import { OpenAiAnswerProvider } from './openai-answer-provider.js';
 
 describe('AnswersModule wiring', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('resolves the provider token to the OpenAI adapter', async () => {
-    process.env.DATABASE_URL ??= 'postgresql://user:pass@127.0.0.1:5432/db';
-    process.env.JWT_ACCESS_SECRET ??= 'a'.repeat(32);
+    vi.stubEnv('DATABASE_URL', 'postgresql://user:pass@127.0.0.1:5432/db');
 
     const moduleRef = await Test.createTestingModule({
       imports: [

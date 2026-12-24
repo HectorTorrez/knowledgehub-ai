@@ -18,13 +18,14 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "lint": "eslint .",
-    "check-types": "tsc -p tsconfig.json --noEmit"
+    "lint": "oxlint .",
+    "check-types": "tsrs -p tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "@knowledgehub/eslint-config": "workspace:*",
+    "@knowledgehub/oxlint-config": "workspace:*",
     "@knowledgehub/tsconfig": "workspace:*",
-    "eslint": "^10.12.0",
+    "oxlint": "^1.99.0",
+    "tsrs": "^7.1.0",
     "typescript": "^6.0.3"
   }
 }

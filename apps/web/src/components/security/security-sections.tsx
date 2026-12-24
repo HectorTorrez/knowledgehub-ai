@@ -31,7 +31,12 @@ type Role = (typeof ROLES)[number];
 
 const roleRows: readonly {
   key:
-    'view' | 'conversations' | 'write' | 'members' | 'organization' | 'owners';
+    | 'view'
+    | 'conversations'
+    | 'write'
+    | 'members'
+    | 'organization'
+    | 'owners';
   roles: readonly Role[];
 }[] = [
   { key: 'view', roles: ROLES },

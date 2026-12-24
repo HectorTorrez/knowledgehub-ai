@@ -179,11 +179,9 @@ function toAnswerDetail(row: AnswerProjection): AnswerDetail {
     status: row.status,
     answer: row.answer,
     citations: toCitations(row.citations),
-    ...{
-      missing: Array.isArray(row.missing)
-        ? row.missing.filter((item): item is string => typeof item === 'string')
-        : [],
-    },
+    missing: Array.isArray(row.missing)
+      ? row.missing.filter((item): item is string => typeof item === 'string')
+      : [],
     conversationId: row.conversationId,
     createdAt: row.createdAt.toISOString(),
     feedback: row.feedback?.[0] ?? null,
@@ -373,9 +371,9 @@ export class AnswersService {
     event: AnswerLogEvent,
     signal?: AbortSignal,
   ): AsyncGenerator<AnswerStreamEvent, AnswerResponse, void> {
-    const stream = this.provider.stream;
+    const { provider } = this;
 
-    if (!stream) {
+    if (!provider.stream) {
       throw new ServiceUnavailableException(SERVICE_UNAVAILABLE_MESSAGE);
     }
 
@@ -387,8 +385,7 @@ export class AnswersService {
     let lastCitations = '';
 
     try {
-      for await (const chunk of stream.call(
-        this.provider,
+      for await (const chunk of provider.stream(
         plan.prompt,
         { maxOutputTokens: this.config.maxOutputTokens },
         signal,

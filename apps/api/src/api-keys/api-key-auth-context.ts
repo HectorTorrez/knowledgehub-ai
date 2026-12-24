@@ -14,4 +14,5 @@ export interface UserApiKeyAuthContext {
 }
 
 export type ApiKeyAuthContext =
-  OrganizationApiKeyAuthContext | UserApiKeyAuthContext;
+  | OrganizationApiKeyAuthContext
+  | UserApiKeyAuthContext;

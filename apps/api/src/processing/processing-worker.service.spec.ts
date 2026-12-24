@@ -332,7 +332,9 @@ describe('ProcessingWorkerService', () => {
       });
       jobs.renewLease.mockResolvedValue(false);
       extractor.extract.mockImplementation(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await new Promise((resolve) => {
+          setTimeout(resolve, 20);
+        });
         return {
           pages: [{ pageNumber: 1, content: 'Hello world' }],
           pageCount: 1,

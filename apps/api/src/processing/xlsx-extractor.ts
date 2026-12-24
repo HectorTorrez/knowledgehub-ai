@@ -102,7 +102,7 @@ function sheetContent(xml: string, name: string, strings: string[]): string {
     if (!reference) throw new Error('Invalid cell reference');
     const row = Number(reference[2]);
     if (row > 1000) continue;
-    const column = [...reference[1]!].reduce(
+    const column = Array.from(reference[1]!).reduce(
       (value, letter) => value * 26 + letter.charCodeAt(0) - 64,
       0,
     );

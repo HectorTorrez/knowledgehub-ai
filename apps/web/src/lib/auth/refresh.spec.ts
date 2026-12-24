@@ -14,10 +14,20 @@ const USER = {
 const CSRF_VALUE = 'csrf-token-1';
 
 type ProbeMode =
-  'auto' | 'valid' | 'expired' | 'forbidden' | 'network' | 'server-error';
+  | 'auto'
+  | 'valid'
+  | 'expired'
+  | 'forbidden'
+  | 'network'
+  | 'server-error';
 
 type RefreshMode =
-  'auto' | 'ok' | 'unauthorized' | 'forbidden' | 'network' | 'server-error';
+  | 'auto'
+  | 'ok'
+  | 'unauthorized'
+  | 'forbidden'
+  | 'network'
+  | 'server-error';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {

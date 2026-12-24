@@ -617,7 +617,8 @@ export function isUniqueEmailViolation(error: unknown): boolean {
   }
 
   const meta = error.meta as
-    { modelName?: string; target?: unknown } | undefined;
+    | { modelName?: string; target?: unknown }
+    | undefined;
 
   if (meta?.modelName === 'User') {
     return true;

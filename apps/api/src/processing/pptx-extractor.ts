@@ -20,8 +20,8 @@ function decodeEntities(text: string): string {
       if (name[0] !== '#') return entities[name] ?? entity;
       const value =
         name[1]?.toLowerCase() === 'x'
-          ? parseInt(name.slice(2), 16)
-          : parseInt(name.slice(1), 10);
+          ? Number.parseInt(name.slice(2), 16)
+          : Number.parseInt(name.slice(1), 10);
       return value > 0 &&
         value <= 0x10ffff &&
         !(value >= 0xd800 && value <= 0xdfff)

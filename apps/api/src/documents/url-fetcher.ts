@@ -78,7 +78,10 @@ const FETCH_TIMEOUT_MS = 10_000;
 function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise<T>((resolvePromise, reject) => {
     const onAbort = () => reject(new UrlFetchError('URL_FETCH_FAILED'));
-    if (signal.aborted) return onAbort();
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
     signal.addEventListener('abort', onAbort, { once: true });
     promise
       .then(resolvePromise, reject)

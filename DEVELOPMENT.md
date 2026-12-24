@@ -182,7 +182,11 @@ pnpm test
 pnpm build
 ```
 
-Formatting is enforced by Prettier (`.prettierrc.json`), and CI runs
+`pnpm lint` runs Oxlint with type-aware rules and reports TypeScript compiler
+errors, so CI does not run `pnpm check-types` separately. The shared rules live
+in `packages/oxlint-config`.
+
+Formatting is enforced by Oxfmt (`.oxfmtrc.json`), and CI runs
 `pnpm format:check`. Run `pnpm format` before committing. The repository-wide
 formatting commit is listed in `.git-blame-ignore-revs`, so run this once to
 keep `git blame` pointing at the real authors:
@@ -192,7 +196,8 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
 
 The Prisma client is generated into `apps/api/src/generated/prisma` (git-ignored)
-and is recreated automatically before `dev`, `build`, `check-types`, and `test`.
+and is recreated automatically before `dev`, `build`, `lint`, `check-types`, and
+`test`.
 
 The API's end-to-end suite runs against the local PostgreSQL instance:
 

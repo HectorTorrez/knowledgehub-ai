@@ -425,7 +425,11 @@ export type DocumentFailureKind = 'VERIFICATION' | 'PROCESSING';
  * diagnostics.
  */
 export type DocumentProcessingStage =
-  'UPLOADING' | 'QUEUED' | 'PROCESSING' | 'READY' | 'FAILED';
+  | 'UPLOADING'
+  | 'QUEUED'
+  | 'PROCESSING'
+  | 'READY'
+  | 'FAILED';
 
 export interface CollectionSummary {
   id: string;

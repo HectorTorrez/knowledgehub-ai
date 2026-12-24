@@ -11,6 +11,24 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            codeSplitting: {
+              groups: [
+                {
+                  name: 'react',
+                  test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
   plugins: [
     tailwindcss(),
     tanstackStart(),
@@ -55,6 +73,6 @@ export default defineConfig({
       },
     }),
     // React's Vite plugin must come after TanStack Start's plugin.
-    viteReact(),
+    viteReact({ compiler: { compilationMode: 'annotation' } }),
   ],
 });

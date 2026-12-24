@@ -9,6 +9,9 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
+    "e2e/**/*.ts",
+    "oxlint.config.ts",
+    "playwright.config.ts",
     "vite.config.ts",
     "vitest.config.ts"
   ],

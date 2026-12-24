@@ -581,7 +581,9 @@ describe('document processing worker (e2e)', () => {
     const claimed = await jobs.claimNextDueJob('worker-a');
     const before = await loadJob(job.id);
 
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5);
+    });
 
     expect(
       await jobs.renewLease({ jobId: job.id, leaseId: claimed!.leaseId }),

@@ -9,8 +9,8 @@ describe('runBulk', () => {
       }
     });
 
-    expect(result.succeeded.sort()).toEqual([1, 3]);
-    expect(result.failed.sort()).toEqual([2, 4]);
+    expect(result.succeeded.sort((a, b) => a - b)).toEqual([1, 3]);
+    expect(result.failed.sort((a, b) => a - b)).toEqual([2, 4]);
   });
 
   it('never runs more actions at once than the concurrency limit', async () => {
@@ -22,7 +22,9 @@ describe('runBulk', () => {
       async () => {
         running += 1;
         peak = Math.max(peak, running);
-        await new Promise((resolve) => setTimeout(resolve, 1));
+        await new Promise((resolve) => {
+          setTimeout(resolve, 1);
+        });
         running -= 1;
       },
       3,

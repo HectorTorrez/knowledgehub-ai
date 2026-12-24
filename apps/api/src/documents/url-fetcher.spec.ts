@@ -48,8 +48,7 @@ describe('URL address validation', () => {
     ).rejects.toMatchObject({ code: 'URL_NOT_ALLOWED' });
   });
   it('gives up when DNS resolution exceeds the deadline', async () => {
-    const resolve = (() =>
-      new Promise(() => undefined)) as unknown as Parameters<
+    const resolve = (() => new Promise(() => {})) as unknown as Parameters<
       typeof fetchDocumentUrl
     >[1];
     await expect(

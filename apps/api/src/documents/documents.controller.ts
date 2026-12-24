@@ -17,6 +17,7 @@ import {
   Query,
   Req,
   UseGuards,
+  ForbiddenException,
 } from '@nestjs/common';
 import type {
   DocumentDetailResponse,
@@ -24,7 +25,6 @@ import type {
   DocumentListResponse,
   DocumentUploadUrlResponse,
 } from '@knowledgehub/shared-types';
-import { ForbiddenException } from '@nestjs/common';
 import { can, type Capability } from '../organizations/permissions.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import { ZodValidationPipe } from '../auth/zod-validation.pipe.js';

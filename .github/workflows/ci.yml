@@ -67,18 +67,16 @@ jobs:
 
       - uses: actions/cache@v6
         with:
-          path: |
-            .turbo
-            node_modules/.cache/prettier
+          path: .turbo
           key: turbo-verify-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
             turbo-verify-${{ runner.os }}-
 
       - run: pnpm install --frozen-lockfile --prefer-offline
 
-      - run: pnpm exec prettier --check . --cache --cache-location node_modules/.cache/prettier/.prettiercache
+      - run: pnpm format:check
       - run: pnpm exec turbo run prisma:generate
-      - run: pnpm exec turbo run lint check-types test build
+      - run: pnpm exec turbo run lint test build
 
   e2e:
     name: E2E (Postgres + pgvector)

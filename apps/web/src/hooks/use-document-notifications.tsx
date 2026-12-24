@@ -40,7 +40,7 @@ export function DocumentNotificationsProvider({
   useEffect(() => {
     if (pending.length === 0) return;
     let cancelled = false;
-    const timer = window.setTimeout(async () => {
+    const notifyCompletedDocuments = async () => {
       const results = await Promise.allSettled(
         pending.map((id) => documentsApi.detail(organizationId, id)),
       );
@@ -111,7 +111,11 @@ export function DocumentNotificationsProvider({
       }
       setPending((items) => items.filter((id) => !completed.has(id)));
       setDelay((current) => Math.min(current * 2, 30000));
-    }, delay);
+    };
+    const timer = window.setTimeout(
+      () => void notifyCompletedDocuments(),
+      delay,
+    );
     return () => {
       cancelled = true;
       window.clearTimeout(timer);

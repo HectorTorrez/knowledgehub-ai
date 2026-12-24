@@ -14,9 +14,9 @@ export function PersonalApiKeys() {
         t('apiKeys.personalRevokeDescription', { name })
       }
       queryKey={queryKeys.account.apiKeys()}
-      list={userApiKeysApi.list}
-      create={userApiKeysApi.create}
-      revoke={userApiKeysApi.revoke}
+      list={(query) => userApiKeysApi.list(query)}
+      create={(input) => userApiKeysApi.create(input)}
+      revoke={(apiKeyId) => userApiKeysApi.revoke(apiKeyId)}
     />
   );
 }

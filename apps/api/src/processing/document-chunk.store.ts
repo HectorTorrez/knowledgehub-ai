@@ -7,7 +7,7 @@ import {
   type EmbeddingProvider,
 } from '../embeddings/embedding-provider.port.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { type DocumentChunkDraft } from './chunking.policy.js';
+import type { DocumentChunkDraft } from './chunking.policy.js';
 import { detectLanguage } from './language.policy.js';
 import type { ProcessingOwnership } from './processing-job.service.js';
 

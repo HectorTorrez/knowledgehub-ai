@@ -36,6 +36,15 @@ This section is project-specific and authoritative. It lives outside the Turbore
 - Explain architectural trade-offs before introducing significant complexity.
 - Do not scaffold unrelated features or proceed beyond the requested task.
 
+## Fast feedback
+
+Run these from the package you changed (`apps/web` or `apps/api`):
+
+- After each edit: `pnpm exec oxlint . --format agent` reports lint and type errors together, then `pnpm exec vitest run --since-last-run` runs only the tests the edit affects.
+- Use `--last-failed` only to retry known failures, never to choose tests after a new edit.
+
+Before finishing, run from the repository root: `pnpm format`, `pnpm lint`, `pnpm test` and `pnpm build`.
+
 ## Comments
 
 - Comments are banned by default. This codebase treats a comment as a red flag: agents reach for prose to justify a workaround, a bandaid, or an unhandled edge instead of fixing the root cause. Do not add one.

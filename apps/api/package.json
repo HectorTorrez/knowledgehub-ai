@@ -13,9 +13,10 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main.js",
-    "lint": "eslint .",
+    "prelint": "node scripts/ensure-prisma.mjs",
+    "lint": "oxlint .",
     "precheck-types": "node scripts/ensure-prisma.mjs",
-    "check-types": "tsc -p tsconfig.json --noEmit",
+    "check-types": "tsrs -p tsconfig.json --noEmit",
     "pretest": "node scripts/ensure-prisma.mjs",
     "test": "vitest run",
     "pretest:watch": "node scripts/ensure-prisma.mjs",
@@ -71,7 +72,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@knowledgehub/eslint-config": "workspace:*",
+    "@knowledgehub/oxlint-config": "workspace:*",
     "@knowledgehub/tsconfig": "workspace:*",
     "@nestjs/cli": "^12.0.8",
     "@nestjs/schematics": "^12.0.7",
@@ -83,13 +84,14 @@
     "@types/supertest": "^7.2.1",
     "@types/turndown": "^5.0.6",
     "@types/yauzl": "^3.4.0",
-    "@vitest/coverage-v8": "^4.1.2",
-    "eslint": "^10.12.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "oxlint": "^1.99.0",
+    "tsrs": "^7.1.0",
     "jszip": "^3.10.2",
     "supertest": "^7.3.1",
     "tsx": "^4.21.0",
     "typescript": "^6.0.3",
-    "vite": "^8.3.4",
-    "vitest": "^4.1.2"
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   }
 }

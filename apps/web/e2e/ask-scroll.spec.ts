@@ -37,7 +37,9 @@ async function mockLongConversation(page: Page): Promise<void> {
       if (match !== null) {
         const index = Number(match[1]!.replace('answer-', ''));
 
-        await new Promise((resolve) => setTimeout(resolve, 400));
+        await new Promise((resolve) => {
+          setTimeout(resolve, 400);
+        });
         await route.fulfill({
           status: 200,
           contentType: 'application/json',

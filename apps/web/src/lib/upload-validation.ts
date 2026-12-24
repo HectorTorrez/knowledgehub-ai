@@ -1,8 +1,8 @@
 import type { Locale } from '~/lib/i18n/locale';
 import type { Translator } from '~/lib/i18n/translate';
 import { formatBytes } from './format';
-import { DOCUMENT_TITLE_MAX_LENGTH } from './validation';
 import {
+  DOCUMENT_TITLE_MAX_LENGTH,
   DOCX_CONTENT_TYPE,
   PPTX_CONTENT_TYPE,
   XLSX_CONTENT_TYPE,
@@ -46,7 +46,8 @@ export interface UploadValidationFailure {
 }
 
 export type UploadValidationResult =
-  UploadValidationSuccess | UploadValidationFailure;
+  | UploadValidationSuccess
+  | UploadValidationFailure;
 
 export function uploadRejectionMessage(
   reason: UploadRejectionReason,
