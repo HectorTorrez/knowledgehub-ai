@@ -13,7 +13,6 @@ import {
 } from '~/lib/upload-validation';
 import { useReportError } from '~/hooks/use-error-toast';
 import { DocumentDetailSection } from './document-detail-section';
-import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { cn } from '~/lib/utils';
 
@@ -70,6 +69,8 @@ export function DocumentVersions({
       ]),
     onError: (error) => reportError(error),
   });
+  if (versions.length === 0 && !canReplace) return null;
+
   return (
     <DocumentDetailSection title={t('documentDetail.versions')}>
       {versions.length > 0 ? (
@@ -98,31 +99,27 @@ export function DocumentVersions({
                     })}
                   </Link>
                   {isCurrent ? (
-                    <Badge variant="secondary">
+                    <span className="text-xs font-normal text-muted-foreground">
                       {t('documentDetail.currentVersion')}
-                    </Badge>
+                    </span>
                   ) : null}
                 </span>
-                <span
-                  className="block truncate text-xs text-muted-foreground"
-                  title={version.originalFileName ?? undefined}
-                >
-                  {[
-                    version.originalFileName,
-                    formatDateTime(version.createdAt, locale),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
+                {version.originalFileName ? (
+                  <span
+                    className="block truncate text-xs text-muted-foreground"
+                    title={version.originalFileName}
+                  >
+                    {version.originalFileName}
+                  </span>
+                ) : null}
+                <span className="block text-xs text-muted-foreground">
+                  {formatDateTime(version.createdAt, locale)}
                 </span>
               </li>
             );
           })}
         </ol>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {t('documentDetail.noVersions')}
-        </p>
-      )}
+      ) : null}
       {canReplace ? (
         <>
           <input
@@ -153,9 +150,6 @@ export function DocumentVersions({
           </Button>
         </>
       ) : null}
-      <p className="text-xs text-muted-foreground">
-        {t('documentVersions.retention')}
-      </p>
     </DocumentDetailSection>
   );
 }

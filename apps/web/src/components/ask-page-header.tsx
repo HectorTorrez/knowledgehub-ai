@@ -24,7 +24,6 @@ type ShareConversation = ComponentProps<
 export interface AskPageHeaderProps {
   organizationId: string;
   heading: string;
-  subtitle: string;
   activeConversationId: string | null;
   activeConversation?: ShareConversation;
   preparingPrint: boolean;
@@ -37,7 +36,6 @@ export interface AskPageHeaderProps {
 export function AskPageHeader({
   organizationId,
   heading,
-  subtitle,
   activeConversationId,
   activeConversation,
   preparingPrint,
@@ -64,9 +62,6 @@ export function AskPageHeader({
         <h1 className="truncate text-sm font-semibold sm:text-base">
           {heading}
         </h1>
-        <p className="hidden truncate text-[11px] text-muted-foreground sm:block sm:text-xs">
-          {subtitle}
-        </p>
       </div>
 
       {activeConversation ? (

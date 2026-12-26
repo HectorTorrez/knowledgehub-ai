@@ -10,8 +10,8 @@ export const es: Messages = {
     mainNavigation: 'Navegación principal',
     showPassword: 'Mostrar contraseña',
     hidePassword: 'Ocultar contraseña',
-    showMore_one: 'Mostrar más · queda {remaining}',
-    showMore_other: 'Mostrar más · quedan {remaining}',
+    showMore_one: 'Mostrar {remaining} más',
+    showMore_other: 'Mostrar {remaining} más',
     tryAgain: 'Intentar de nuevo',
     saving: 'Guardando…',
     changing: 'Cambiando…',
@@ -26,7 +26,6 @@ export const es: Messages = {
   },
   shortcuts: {
     title: 'Atajos de teclado',
-    description: 'Muévete por KnowledgeHub sin soltar el teclado.',
     menuItem: 'Atajos de teclado',
     then: 'luego',
     groups: {
@@ -75,7 +74,6 @@ export const es: Messages = {
   shareTarget: {
     pageTitle: 'Agregar a KnowledgeHub · KnowledgeHub AI',
     title: 'Agregar a KnowledgeHub',
-    description: 'Elige dónde guardar lo que compartiste.',
     loading: 'Leyendo lo que compartiste…',
     emptyTitle: 'No hay nada para agregar',
     emptyDescription:
@@ -105,8 +103,6 @@ export const es: Messages = {
     auditLog: 'Registro de auditoría',
     settings: 'Configuración',
     organizations: 'Organizaciones',
-    workspace: 'Espacio de trabajo',
-    navigation: 'Navegación',
     allOrganizations: 'Todas las organizaciones',
     createOrganization: 'Crear organización',
     skipToContent: 'Ir al contenido',
@@ -124,11 +120,7 @@ export const es: Messages = {
       pageDescription:
         'Inicia sesión en KnowledgeHub AI para buscar y hacer preguntas sobre los documentos de tu organización.',
       title: 'Iniciar sesión',
-      description: 'Usa tu cuenta de KnowledgeHub AI para continuar.',
-      exploringTitle: '¿Solo estás explorando?',
-      exploringDescription:
-        'Usa la cuenta de demostración compartida para conocer la plataforma.',
-      useDemoCredentials: 'Usar credenciales de demostración',
+      useDemoCredentials: 'Usar la cuenta demo',
       submit: 'Iniciar sesión',
       submitting: 'Iniciando sesión…',
       noAccount: '¿No tienes cuenta?',
@@ -141,8 +133,6 @@ export const es: Messages = {
       pageDescription:
         'Crea una cuenta de KnowledgeHub AI para subir documentos y obtener respuestas fundamentadas con citas.',
       title: 'Crea tu cuenta',
-      description:
-        'Empieza a hacer preguntas sobre los documentos de tu organización.',
       passwordMet: 'Cumple con la longitud mínima de la contraseña.',
       passwordHint: 'Al menos {min} caracteres.',
       submit: 'Crear cuenta',
@@ -152,11 +142,7 @@ export const es: Messages = {
       createdDescription: 'Te enviamos un enlace de confirmación a {email}.',
     },
     layout: {
-      title: 'Respuestas fundamentadas en los documentos de tu equipo',
-      upload:
-        'Sube archivos PDF, Word, PowerPoint, Excel, HTML, de texto y Markdown',
-      ask: 'Haz preguntas y obtén respuestas con citas',
-      isolation: 'Mantén separados los datos de cada organización',
+      title: 'Haz preguntas sobre los documentos de tu equipo',
     },
   },
   commandPalette: {
@@ -182,7 +168,7 @@ export const es: Messages = {
   documentStatus: {
     PENDING: 'Pendiente',
     PROCESSING: 'Procesando',
-    READY: 'Lista',
+    READY: 'Listo',
     FAILED: 'Fallido',
   },
   seo: {
@@ -240,33 +226,27 @@ export const es: Messages = {
     hero: {
       titleLead: 'Pregúntale lo que sea a tus documentos.',
       titleTail: 'Cada respuesta muestra de dónde salió.',
-      description:
-        'Sube PDF, archivos de Word y notas. KnowledgeHub AI responde en lenguaje natural y enlaza cada frase con la página y el pasaje exactos de tus archivos.',
       openingDemo: 'Abriendo demostración…',
       tryDemo: 'Prueba la demostración en vivo',
       createFreeAccount: 'Crea una cuenta gratis',
-      seeHow: 'Mira cómo funciona',
-      sampleNote: 'Espacio de trabajo de ejemplo con documentos ficticios',
+      sampleNote: 'Ejemplo con documentos ficticios',
     },
     sample: {
       label:
-        'Espacio de trabajo de KnowledgeHub AI con documentos, una respuesta con citas y su fuente',
+        'KnowledgeHub AI con documentos, una respuesta con citas y su fuente',
       workspace: 'Northwind Labs',
       navDocuments: 'Documentos',
       navAsk: 'Preguntar',
       navSearch: 'Buscar',
       navCollections: 'Colecciones',
       documents: 'Documentos',
-      ready: 'Listo',
-      processing: 'Indexando',
+      processing: 'Procesando',
       pageOf: 'Página {page}',
       ask: 'Preguntar',
-      answer: 'Respuesta',
       sources: 'Fuentes',
       showSource: 'Mostrar la fuente {number}',
       tryQuestion: 'Prueba otra pregunta',
       searching: 'Buscando en 5 documentos…',
-      grounded: 'Basada en 2 fuentes',
       placeholder: 'Haz una pregunta sobre tus documentos…',
       questions: {
         onboarding: {
@@ -333,26 +313,18 @@ export const es: Messages = {
       },
     },
     formats: {
-      title: 'Funciona con los archivos que tu equipo ya tiene',
+      title: 'Archivos compatibles',
       limit: 'Hasta 10 MB por archivo',
     },
     features: {
-      title: 'Pensado para tus documentos',
-      description:
-        'Desde la primera subida hasta una respuesta compartida, cada paso mantiene la fuente a la vista.',
+      title: 'Funciones',
       upload: {
-        title: 'Súbelo y ya puedes preguntar',
-        text: 'El texto se extrae, se divide en pasajes y se indexa. Puedes ver cada archivo avanzar por los pasos.',
-        steps: {
-          uploaded: 'Subido',
-          extracting: 'Extrayendo texto',
-          indexing: 'Indexando pasajes',
-          ready: 'Listo para preguntar',
-        },
+        title: 'Sube documentos',
+        text: 'Mira cuándo está listo cada archivo para recibir preguntas.',
       },
       search: {
-        title: 'Busca por significado y por palabra clave',
-        text: 'La búsqueda híbrida ordena los pasajes por lo que significan y por las palabras exactas que usan.',
+        title: 'Búsqueda',
+        text: 'Encuentra pasajes por su significado o por palabras exactas.',
         query: 'plazo de aviso de renovación',
         result1:
           'Las renovaciones se revisan 60 días antes de la fecha de fin del contrato.',
@@ -365,72 +337,56 @@ export const es: Messages = {
         sales: 'Ventas',
         support: 'Soporte',
         legal: 'Legal',
-        documents: '{count} documentos',
       },
 
       insights: {
         title: 'Análisis',
-        text: 'Mira qué pregunta tu equipo y qué preguntas quedaron sin respuesta.',
-        asked: 'Preguntas hechas',
-        unanswered: 'Sin respuesta',
-        helpful: 'Marcadas como útiles',
+        text: 'Mira qué preguntas no pudieron responder tus documentos.',
+        question1: '¿Puede un cliente pausar su contrato?',
+        question2: '¿Quién aprueba los descuentos?',
+        question3: '¿Cuál es el presupuesto de viajes?',
       },
       roles: {
-        title: 'Roles y compartir',
-        text: 'Owner, Admin, Member y Viewer. Las conversaciones son privadas hasta que las compartes.',
+        title: 'Roles',
+        text: 'Elige quién gestiona personas, quién gestiona documentos y quién solo lee.',
       },
       audit: {
         title: 'Registro de auditoría',
-        text: 'Admins y Owners ven quién cambió miembros y documentos, y cuándo.',
+        text: 'Mira quién cambió miembros y documentos, y cuándo.',
       },
     },
     howItWorks: {
-      title: 'De una carpeta a una respuesta',
-      createTitle: 'Crea un espacio de trabajo',
-      createText:
-        'Ponle nombre a tu organización e invita a quienes deben tener acceso.',
+      title: 'Cómo funciona',
+      createTitle: 'Crea una organización',
+      createText: 'Invita a quienes deben tener acceso.',
       uploadTitle: 'Sube documentos',
-      uploadText:
-        'Agrega archivos PDF, Word, PowerPoint, Excel, HTML, Markdown o de texto. Se indexan en segundo plano.',
-      askTitle: 'Pregunta y comprueba',
-      askText:
-        'Pregunta en lenguaje natural y abre cualquier cita para leer el pasaje original.',
+      uploadText: 'Podrás hacer preguntas cuando termine el procesamiento.',
+      askTitle: 'Haz una pregunta',
+      askText: 'Abre cualquier cita para leer el pasaje original.',
     },
     isolation: {
-      title: 'Tu espacio de trabajo, tus datos',
-      text: 'Las organizaciones están aisladas entre sí. Antes de leer un solo documento, la API comprueba quién eres, que perteneces a la organización y qué permite tu rol.',
-      points: {
-        membership:
-          'Cada solicitud se verifica contra la membresía de la organización',
-        roles: 'Los roles Owner, Admin, Member y Viewer controlan el acceso',
-        files: 'Los archivos se sirven mediante enlaces de corta duración',
-        audit:
-          'Un registro de auditoría guarda los cambios de miembros y documentos',
-      },
-      learnMore: 'Cómo protegemos tu espacio de trabajo',
+      title: 'Solo los miembros pueden leer tus documentos',
+      text: 'Cada solicitud pasa por estas comprobaciones antes de leer un documento.',
+      learnMore: 'Leer sobre seguridad',
     },
     pricing: {
       title: 'Precios',
-      description:
-        'Empieza con el plan Free. Los planes para equipos están en camino.',
       freePrice: '$0',
-      period: 'Sin tarjeta',
       getStarted: 'Crea una cuenta gratis',
       waitlistText:
-        'Los planes Team y Enterprise todavía no están disponibles. ¿Quieres saber cuando lo estén?',
+        'Aún no están disponibles. Podemos avisarte por correo cuando lo estén.',
       waitlistAction: 'Únete a la lista de espera',
-      soon: 'Próximamente',
       plans: {
         free: 'Free',
         team: 'Team y Enterprise',
       },
       summaries: {
-        free: 'Para personas y equipos pequeños que están empezando.',
+        free: 'Para personas y equipos pequeños. Sin tarjeta.',
       },
       features: {
         citedAnswers: 'Respuestas con citas',
-        documentSearch: 'Búsqueda híbrida de documentos',
-        organizationWorkspace: 'Un espacio de trabajo con roles',
+        documentSearch: 'Búsqueda de documentos',
+        organizationWorkspace: 'Miembros y roles de la organización',
       },
     },
     faq: {
@@ -458,18 +414,14 @@ export const es: Messages = {
       price: {
         question: '¿Es gratis?',
         answer:
-          'Sí. El plan Free incluye respuestas con citas, búsqueda de documentos y un espacio de trabajo para tu organización. Los planes Team y Enterprise llegarán pronto.',
+          'Sí. El plan Free incluye respuestas con citas, búsqueda de documentos y roles en la organización. Los planes Team y Enterprise aún no están disponibles.',
       },
     },
     cta: {
-      title: 'Pon tus documentos a trabajar',
-      description:
-        'Crea un espacio de trabajo, sube un archivo y haz tu primera pregunta.',
+      title: 'Sube un documento y haz tu primera pregunta',
       getStarted: 'Crea una cuenta gratis',
-      logIn: 'Iniciar sesión',
     },
     footer: {
-      tagline: 'El conocimiento de tu equipo, en un solo lugar.',
       product: 'Producto',
       account: 'Cuenta',
       logIn: 'Iniciar sesión',
@@ -480,14 +432,12 @@ export const es: Messages = {
   },
   security: {
     pageTitle: 'Seguridad',
-    title: 'Seguridad que se aplica en cada solicitud',
+    title: 'Cómo protegemos tus documentos',
     description:
-      'KnowledgeHub AI verifica quién eres, a qué organización perteneces y qué permite tu rol antes de leer un solo registro. Así es exactamente como se protege tu espacio de trabajo.',
-    primaryAction: 'Crear cuenta gratis',
+      'Qué comprueba KnowledgeHub AI antes de que alguien lea un archivo y cómo se protegen las cuentas.',
     reportAction: 'Reportar un problema de seguridad',
     checkpoints: {
-      label: 'Cómo se verifica una solicitud a tu espacio de trabajo',
-      request: 'Solicitud para listar documentos',
+      label: 'Comprobaciones en cada solicitud',
       session: {
         title: 'Sesión iniciada',
         detail: 'Cookie de sesión HttpOnly y token CSRF en los cambios',
@@ -501,24 +451,17 @@ export const es: Messages = {
         detail: 'Propietario, Administrador, Miembro o Lector',
       },
       scope: {
-        title: 'Consulta limitada al espacio',
+        title: 'Consulta limitada a la organización',
         detail: 'Solo lee los registros de esta organización',
       },
-      result: 'Solo se devuelven los documentos de tu organización',
-      blocked: 'Bloqueado',
-      passed: 'Verificado',
     },
     isolation: {
-      title: 'Cada organización es su propia bóveda',
-      text: 'Un ID de organización en la URL nunca se acepta por sí solo. La API confirma tu membresía y luego limita cada consulta de documentos, búsqueda, respuestas y conversaciones a esa organización.',
-      ownWorkspace: 'Tu espacio de trabajo',
-      otherWorkspace: 'Otra organización',
-      ownDocuments: '128 documentos',
-      denied: 'Acceso denegado: no eres miembro',
+      title: 'Las organizaciones están separadas',
+      text: 'Cada solicitud de documentos, búsqueda, respuestas o conversaciones pasa por estas comprobaciones.',
     },
     roles: {
-      title: 'Los roles deciden qué puede hacer cada persona',
-      text: 'Da a cada persona el acceso mínimo que necesita. Los Lectores pueden leer y preguntar, los Miembros gestionan documentos, los Administradores gestionan personas y los Propietarios controlan la organización.',
+      title: 'Roles',
+      text: 'Cada miembro tiene un rol que define lo que puede hacer.',
       caption: 'Permisos por rol',
       capability: 'Capacidad',
       allowed: 'Permitido',
@@ -533,8 +476,8 @@ export const es: Messages = {
       },
     },
     files: {
-      title: 'Los archivos nunca quedan detrás de un enlace público',
-      text: 'Los documentos se guardan en almacenamiento privado. Tu navegador recibe un enlace firmado que sirve para un solo archivo y caduca poco después, y cada carga se verifica antes de procesarse.',
+      title: 'Almacenamiento de archivos',
+      text: 'Los archivos se guardan en privado y cada carga se comprueba antes de procesarse.',
       steps: {
         request: {
           title: 'Enlace de carga firmado',
@@ -556,7 +499,7 @@ export const es: Messages = {
     },
     accounts: {
       title: 'Cuentas y sesiones',
-      text: 'El inicio de sesión está diseñado para resistir cookies robadas, intentos de adivinar contraseñas y solicitudes entre sitios.',
+      text: 'Protección contra cookies robadas, intentos de adivinar contraseñas y solicitudes entre sitios.',
       points: {
         passwords: {
           title: 'Contraseñas con Argon2id',
@@ -585,8 +528,8 @@ export const es: Messages = {
       },
     },
     audit: {
-      title: 'Un registro de quién cambió qué',
-      text: 'Administradores y Propietarios pueden revisar un registro de auditoría de los cambios de miembros y documentos, para que nada importante pase desapercibido.',
+      title: 'Registro de auditoría',
+      text: 'Administradores y Propietarios pueden ver los cambios de miembros y documentos.',
       label: 'Ejemplo de registro de auditoría',
       events: {
         roleChanged: 'Cambió a Dana Ortiz a Administrador',
@@ -602,18 +545,13 @@ export const es: Messages = {
       },
     },
     ai: {
-      title: 'Las respuestas de IA se basan en tu espacio de trabajo',
+      title: 'Respuestas de IA',
       text: 'Cuando haces una pregunta, KnowledgeHub AI recupera fragmentos solo de tu organización y envía esos fragmentos a OpenAI para generar la respuesta.',
       points: {
-        scoped:
-          'La recuperación se limita a la organización en la que trabajas',
+        scoped: 'Solo se usan documentos de la organización en la que trabajas',
         cited: 'Cada respuesta enlaza a los fragmentos que utilizó',
         private: 'Las conversaciones son privadas para quien las inició',
       },
-    },
-    report: {
-      title: '¿Encontraste un problema de seguridad?',
-      text: 'Avísanos en privado y lo revisaremos de inmediato. Incluye los pasos para reproducirlo.',
     },
   },
   errors: {
@@ -637,8 +575,6 @@ export const es: Messages = {
     pageDescription:
       'Administra las organizaciones a las que perteneces y abre sus documentos.',
     title: 'Organizaciones',
-    description:
-      'Los documentos y las respuestas se mantienen separados para cada organización.',
     newOrganization: 'Nueva organización',
     created: 'Organización creada',
     createdDescription: '“{name}” está lista para recibir documentos.',
@@ -647,10 +583,9 @@ export const es: Messages = {
     emptyDescription:
       'Crea tu primera organización para empezar a subir documentos y hacer preguntas.',
     createOrganization: 'Crear organización',
-    createdOn: 'Creada el {date}',
     createTitle: 'Crear una organización',
     createDescription:
-      'Las organizaciones mantienen los documentos y las respuestas aislados por equipo.',
+      'Cada organización tiene sus propios documentos y miembros.',
     nameLabel: 'Nombre',
     namePlaceholder: 'Acme Inc.',
     creating: 'Creando…',
@@ -659,13 +594,11 @@ export const es: Messages = {
     pageTitle: 'Aceptar invitación · KnowledgeHub AI',
     pageDescription: 'Únete a una organización en KnowledgeHub AI.',
     missingToken:
-      'Este enlace de invitación no tiene su token. Pide a un propietario de la organización un enlace nuevo.',
+      'Este enlace de invitación está incompleto. Pide uno nuevo a un propietario de la organización.',
     accepted: 'Invitación aceptada',
     acceptedDescription: 'Ahora tienes acceso a esta organización.',
-    title: 'Invitación a una organización',
+    title: 'Unirte a esta organización',
     opening: 'Abriendo la organización…',
-    description:
-      'Acepta esta invitación para unirte a la organización y acceder a sus documentos.',
     accepting: 'Aceptando…',
     accept: 'Aceptar invitación',
     expiry: 'Las invitaciones caducan y solo se pueden usar una vez.',
@@ -676,10 +609,7 @@ export const es: Messages = {
       pageTitle: 'Únete a tu equipo · KnowledgeHub AI',
       title: 'Únete a {organization}',
       description: 'Te invitaron a unirte a {organization} como {role}.',
-      autoAccountTitle: 'Crearemos tu cuenta automáticamente',
-      autoAccountDescription:
-        'Todavía no hay una cuenta de KnowledgeHub para {email}. Al aceptar, la creamos por ti, confirmamos tu email y entras directo a {organization}.',
-      emailHint: 'La invitación es para este email.',
+      autoAccountTitle: 'Crearemos tu cuenta automáticamente cuando te unas.',
       passwordLabel: 'Elige una contraseña',
       submit: 'Crear mi cuenta y unirme',
       submitting: 'Creando tu cuenta…',
@@ -728,8 +658,6 @@ export const es: Messages = {
   },
   verifyEmail: {
     pageTitle: 'Confirmar email · KnowledgeHub AI',
-    pageDescription:
-      'Confirma la dirección de email de tu cuenta de KnowledgeHub AI.',
     title: 'Confirma tu email',
     verifying: 'Confirmando tu email…',
     verified: 'Email confirmado',
@@ -807,21 +735,18 @@ export const es: Messages = {
   },
   apiKeys: {
     clientOther: 'Otro',
-    locationGeneric:
-      'La mayoría de los clientes MCP aceptan este formato. Agrégalo a la configuración MCP de tu cliente:',
-    personalTitle: 'MCP personal',
+    locationGeneric: 'Añade esto a la configuración MCP de tu herramienta:',
+    personalTitle: 'Claves de API personales',
     personalDescription:
-      'Una sola clave para todas las organizaciones a las que perteneces. Solo lee lo que ya puedes ver y pierde el acceso a una organización en cuanto sales de ella.',
-    personalEmpty:
-      'Aún no hay claves personales. Crea una para conectar un cliente MCP a todas tus organizaciones.',
+      'Permite que herramientas como Claude Desktop o Cursor busquen en todas tus organizaciones. Solo ven lo que tú puedes ver.',
+    personalEmpty: 'Aún no hay claves de API',
     personalRevokeDescription:
-      'Los clientes que usan “{name}” perderán de inmediato el acceso a todas tus organizaciones.',
-    setupTitle: 'Conecta tu cliente MCP',
-    setupWithoutKey:
-      'Elige tu cliente y copia la configuración. Crea una clave API abajo y se completará automáticamente.',
+      'Las herramientas que usan “{name}” perderán el acceso a todas tus organizaciones de inmediato.',
+    setupTitle: 'Conectar una herramienta',
+    setupWithoutKey: 'Crea primero una clave y aparecerá aquí.',
     setupWithKey:
-      'Esta configuración ya incluye tu nueva clave. Cópiala ahora: la clave no volverá a mostrarse.',
-    clientLabel: 'Cliente MCP',
+      'Tu nueva clave ya está incluida. Cópiala ahora, porque no se volverá a mostrar.',
+    clientLabel: 'Herramienta',
     locationTerminal: 'Ejecuta esto en tu terminal:',
     locationFile: 'Pega esto en {file}:',
     copyConfig: 'Copiar configuración',
@@ -830,13 +755,13 @@ export const es: Messages = {
       'Requiere Node.js. Abre el archivo desde Ajustes → Desarrollador → Editar configuración y reinicia Claude Desktop.',
     otherClients:
       'Otros clientes: envía Authorization: Bearer <tu-clave-api> a',
-    title: 'MCP y claves API',
+    title: 'Claves de API',
     description:
-      'Conecta clientes MCP externos (como Claude Desktop o Cursor) a la base de conocimiento de esta organización.',
+      'Permite que herramientas como Claude Desktop o Cursor busquen en los documentos de esta organización.',
     copyEndpoint: 'Copiar URL',
-    endpointCopied: 'Endpoint MCP copiado',
+    endpointCopied: 'URL copiada',
     nameLabel: 'Nombre de la clave',
-    namePlaceholder: 'ej. Claude Desktop — Operaciones',
+    namePlaceholder: 'Claude Desktop',
     expirationLabel: 'Expiración',
     expirationNever: 'Nunca',
     expiration30Days: '30 días',
@@ -850,8 +775,7 @@ export const es: Messages = {
     copyKey: 'Copiar clave',
     keyCopied: 'Clave API copiada',
     dismiss: 'Listo',
-    empty: 'Aún no hay claves API. Crea una para conectar un cliente MCP.',
-    statusActive: 'Activa',
+    empty: 'Aún no hay claves de API',
     statusExpired: 'Expirada',
     statusRevoked: 'Revocada',
     lastUsed: 'Último uso {date}',
@@ -861,7 +785,7 @@ export const es: Messages = {
     revoke: 'Revocar',
     revokeTitle: '¿Revocar clave API?',
     revokeDescription:
-      'Los clientes que usen “{name}” perderán acceso inmediato al endpoint MCP de esta organización.',
+      'Las herramientas que usan “{name}” perderán el acceso a esta organización de inmediato.',
     revokeConfirm: 'Revocar clave',
     revoking: 'Revocando…',
     revoked: 'Clave API revocada',
@@ -871,8 +795,6 @@ export const es: Messages = {
     pageDescription:
       'Administra los miembros, el nombre y el uso de esta organización.',
     title: 'Configuración',
-    description:
-      'Administra los miembros, el nombre de esta organización y tu pertenencia a ella.',
     loadError: 'No se pudo cargar la configuración',
     renamed: 'Organización renombrada',
     renamedDescription: 'Ahora se llama “{name}”.',
@@ -881,8 +803,6 @@ export const es: Messages = {
     deletedDescription:
       'Se eliminaron sus documentos, respuestas y membresías.',
     details: 'Detalles de la organización',
-    renameHintManage:
-      'Los propietarios y administradores pueden cambiar el nombre de la organización.',
     renameHintMember:
       'Solo los propietarios y administradores pueden cambiar el nombre de la organización. Tu rol es {role}.',
     saving: 'Guardando…',
@@ -890,14 +810,12 @@ export const es: Messages = {
     currentPlan: 'Plan actual: {plan}',
     planFree: 'Gratis',
     dailyAnswers: 'Respuestas diarias',
-    storage: 'Almacenamiento (bytes)',
+    storage: 'Almacenamiento',
     members: 'Miembros',
-    unlimited: 'Ilimitado',
     usageLoadError: 'No se pudo cargar el uso',
     resetsAt: 'Las respuestas diarias se restablecen el {date}',
     upgrade: 'Mejorar plan',
     activity: 'Actividad',
-    activityDescription: 'Actividad reciente de la organización.',
     activityLoadError: 'No se pudo cargar la actividad',
     noActivity: 'Aún no hay actividad',
     loadMore: 'Cargar más',
@@ -905,8 +823,7 @@ export const es: Messages = {
     activityPreviousPage: 'Página anterior',
     activityNextPage: 'Página siguiente',
     activityPage: 'Página {page}',
-    dangerZone: 'Zona de peligro',
-    dangerDescription: 'Estas acciones afectan tu acceso de inmediato.',
+    dangerZone: 'Salir o eliminar',
     leaveTitle: 'Salir de esta organización',
     leaveLastOwner:
       'Si eres el último propietario, transfiere la propiedad o elimina la organización.',
@@ -925,23 +842,21 @@ export const es: Messages = {
     deleteDialogTitle: 'Eliminar organización',
     deleteDialogDescription:
       'Esto elimina de forma permanente “{name}”, incluidos todos los documentos, respuestas y membresías. No se puede deshacer.',
+    usedOfLimit: '{used} de {limit}',
   },
   demoBanner: {
     message:
-      'Estás usando la demo compartida. Los documentos de ejemplo se mantienen; los documentos que subas y tus conversaciones se eliminan después de 8 horas.',
+      'Esta cuenta demo es compartida. Tus documentos subidos y conversaciones se eliminan tras 8 horas.',
   },
   account: {
     pageTitle: 'Configuración de la cuenta · KnowledgeHub AI',
     pageDescription:
       'Actualiza tu perfil, tu contraseña y tus sesiones activas.',
     title: 'Configuración de la cuenta',
-    description:
-      'Administra tu perfil, tu contraseña y los dispositivos con sesión iniciada.',
-    demoTitle: 'Esta es una cuenta de demostración compartida',
+    demoTitle: 'Esta es una cuenta demo compartida',
     demoDescription:
-      'Todas las personas que exploran KnowledgeHub entran con ella, así que el perfil, la contraseña, las sesiones, las API keys, la exportación de datos y la eliminación de la cuenta están desactivados. Crea tu propia cuenta para administrar esta configuración.',
+      'Crea tu propia cuenta para cambiar tu perfil, contraseña y claves de API.',
     profile: 'Perfil',
-    profileDescription: 'Así aparece tu nombre en tus organizaciones.',
     saveProfile: 'Guardar perfil',
     profileUpdated: 'Perfil actualizado',
     passwordTitle: 'Contraseña',
@@ -954,20 +869,16 @@ export const es: Messages = {
     passwordChanged: 'Contraseña cambiada',
     passwordChangedDescription: 'Se cerraron tus otras sesiones.',
     devices: 'Dispositivos con sesión iniciada',
-    devicesDescription: 'Revoca cualquier sesión que ya no reconozcas.',
     devicesLoadError: 'No se pudieron cargar los dispositivos',
     unknownDevice: 'Dispositivo desconocido',
     thisDevice: 'Este dispositivo',
     started: 'Iniciada el {date}',
     lastUsed: 'Último uso: {date}',
-    revoke: 'Revocar',
+    revoke: 'Cerrar sesión',
     sessionSignedOut: 'Sesión cerrada',
     yourData: 'Tus datos',
-    yourDataDescription: 'Descarga una copia de tus datos personales.',
     downloadData: 'Descargar mis datos',
     dataDownloaded: 'Tus datos se descargaron',
-    dangerZone: 'Zona de peligro',
-    dangerDescription: 'Elimina tu cuenta de forma permanente.',
     deleteAccount: 'Eliminar cuenta',
     deleteDescription:
       'Tu cuenta y las organizaciones en las que eres el único miembro se eliminarán de forma permanente. Se cerrará tu sesión en todos los dispositivos.',
@@ -976,7 +887,6 @@ export const es: Messages = {
     accountDeleted: 'Cuenta eliminada',
   },
   auditLog: {
-    description: 'Revisa la actividad de tu espacio de trabajo.',
     notAllowedTitle: 'No permitido',
     notAllowedDescription:
       'No tienes permiso para ver el registro de auditoría.',
@@ -993,14 +903,14 @@ export const es: Messages = {
     noActivityDescription:
       'Ninguna actividad coincide con los filtros seleccionados.',
     clearFilters: 'Borrar filtros',
-    time: 'Fecha',
     target: 'Objetivo',
     details: 'Detalles',
+    time: 'Fecha y hora',
+    activity: 'Actividad',
+    selectedMember: 'Miembro seleccionado',
   },
   states: {
     loading: 'Cargando',
-    refreshing: 'Actualizando…',
-    showingPrevious: 'Mostrando resultados anteriores mientras se actualiza…',
     unableToLoad: 'No se pudo cargar',
     pleaseRetry: 'Vuelve a intentarlo.',
     retry: 'Reintentar',
@@ -1019,34 +929,23 @@ export const es: Messages = {
     pageDescription:
       'Consulta los documentos recientes, los miembros y el uso de respuestas de esta organización.',
     defaultTitle: 'Organización',
-    description:
-      'Tu organización de un vistazo: documentos, miembros y uso de respuestas de hoy.',
     getStarted: 'Primeros pasos',
-    getStartedDescription: 'Configura tu espacio de trabajo en unos pasos.',
     dismiss: 'Descartar',
     complete: 'Completado',
     notComplete: 'Pendiente',
     onboarding: {
       upload: 'Sube tu primer documento',
-      ready: 'Espera a que esté listo',
+      ready: 'Espera a que termine de procesarse',
       ask: 'Haz tu primera pregunta',
       invite: 'Invita a un compañero',
     },
-    statReadyDocuments: 'Documentos listos',
-    statMembers: 'Miembros',
-    statYourRole: 'Tu rol',
     uploadDocument: 'Subir un documento',
     askQuestion: 'Haz una pregunta',
-    searchDocuments: 'Buscar documentos',
     dailyUsage: 'Uso diario de respuestas',
-    dailyUsageDescription:
-      'Las respuestas se restablecen a medianoche UTC. El límite es compartido por todos los miembros de esta organización.',
     answersOf_one: '{used} de {limit} respuesta',
     answersOf_other: '{used} de {limit} respuestas',
     resetsOn: 'Se restablece el {date}',
     recentDocuments: 'Documentos recientes',
-    recentDocumentsDescription:
-      'Las últimas subidas y en qué punto del procesamiento están.',
     recentDocumentsLoadError: 'No se pudieron cargar los documentos',
     noRecentDocuments: 'Aún no hay documentos',
     noRecentDocumentsDescription:
@@ -1055,8 +954,6 @@ export const es: Messages = {
   },
   members: {
     membersTitle: 'Miembros',
-    membersDescription:
-      'Personas que pueden acceder a esta organización. Si alguien aún no tiene cuenta, al agregarlo se creará una invitación para compartir.',
     addMember: 'Agregar miembro',
     membersLoadError: 'No se pudieron cargar los miembros',
     noMembers: 'Aún no hay miembros',
@@ -1066,14 +963,14 @@ export const es: Messages = {
     roleFor: 'Rol de {email}',
     removeMemberLabel: 'Quitar a {email}',
     roleOptions: {
-      OWNER: 'Propietario — acceso completo',
-      ADMIN: 'Administrador — administra la organización y los miembros',
-      MEMBER: 'Miembro — administra documentos',
-      VIEWER: 'Lector — lee y hace preguntas',
+      OWNER: 'Propietario: acceso total',
+      ADMIN: 'Administrador: gestiona la organización y los miembros',
+      MEMBER: 'Miembro: gestiona documentos',
+      VIEWER: 'Lector: lee y hace preguntas',
     },
     addMemberTitle: 'Agregar un miembro',
     addMemberDescription:
-      'Los miembros con una cuenta existente se unen de inmediato. Para los demás se crea una invitación que puedes compartir.',
+      'Las personas con cuenta se unen al momento. Las demás reciben un enlace de invitación.',
     inviteReady: 'Invitación lista para {email}',
     inviteEmailed: 'Invitación enviada por email a {email}',
     inviteEmailedExpires:
@@ -1086,10 +983,7 @@ export const es: Messages = {
     role: 'Rol',
     adding: 'Agregando…',
     pendingInvitations: 'Invitaciones pendientes',
-    pendingDescription: 'Invitaciones que aún no se han aceptado.',
     invitationsLoadError: 'No se pudieron cargar las invitaciones',
-    noInvitations: 'No hay invitaciones pendientes',
-    noInvitationsDescription: 'Agrega un correo arriba para crear una.',
     expires: 'Vence el {date}',
     revoke: 'Revocar',
     removeTitle: 'Quitar miembro',
@@ -1111,9 +1005,6 @@ export const es: Messages = {
     copyFailed: 'No se pudo copiar el enlace',
     copyFailedDescription: 'Selecciona el enlace y cópialo manualmente.',
     createInvitation: 'Crear invitación',
-    roleHintMember:
-      'Las personas con cuenta se unen de inmediato. Las demás reciben un enlace de invitación.',
-    roleHintInvite: 'Esto crea un enlace de invitación que puedes compartir.',
     changeRoleTitle: '¿Cambiar el rol?',
     changeRoleDescription: '{name} pasará de {from} a {to}.',
     changeRoleOwnerDescription:
@@ -1179,11 +1070,6 @@ export const es: Messages = {
       title: 'El documento falló',
       description: 'Elimina este documento y vuelve a subirlo.',
     },
-    actions: {
-      reprocess: 'Volver a procesar',
-      replace: 'Reemplazar archivo',
-      delete: 'Eliminar',
-    },
   },
   failureReasons: {
     STORAGE_WRITE_FAILED:
@@ -1228,12 +1114,9 @@ export const es: Messages = {
     urlImportFailed: 'No se pudo importar el documento. Inténtalo de nuevo.',
     urlImportSuccess: 'Documento importado',
     urlImporting: 'Importando…',
-    importedFrom: 'Importado de {hostname}',
     pageTitle: 'Documentos · KnowledgeHub AI',
     pageDescription:
       'Sube y administra los documentos que sustentan las respuestas de tu organización.',
-    description: 'Sube documentos y haz preguntas sustentadas en su contenido.',
-    refresh: 'Actualizar documentos',
     uploadDocument: 'Subir documento',
     searchPlaceholder: 'Buscar documentos…',
     searchLabel: 'Buscar documentos',
@@ -1263,14 +1146,12 @@ export const es: Messages = {
     rename: 'Renombrar',
     delete: 'Eliminar',
     uploadTitle: 'Subir documentos',
-    uploadDescription:
-      'Agrega archivos PDF, Word, PowerPoint, Excel, HTML, de texto plano o Markdown de hasta {size} cada uno. Los títulos se toman de los nombres de archivo y se pueden cambiar después.',
+    uploadDescription: 'Añade archivos o importa un documento desde una URL.',
     uploadCollections: 'Agregar a colecciones',
     uploadNoCollection: 'Sin colección',
     removeFile: 'Quitar {name}',
     uploadingFile: 'Subiendo {name}',
     uploadingPercent: 'Subiendo… {percent}%',
-    queued: 'En cola',
     cancelUpload: 'Cancelar subida',
     close: 'Cerrar',
     uploading: 'Subiendo…',
@@ -1299,26 +1180,38 @@ export const es: Messages = {
     deleteDescription:
       'Esto elimina de forma permanente “{title}” y todo lo derivado de él. No se puede deshacer.',
     deleting: 'Eliminando…',
+    uploadSource: 'Subir desde',
   },
   collections: {
     manage: 'Administrar colecciones',
-    manageDescription: 'Crea y organiza colecciones para tus documentos.',
+    manageDescription: 'Crea, renombra y elimina colecciones.',
     name: 'Nombre de la colección',
     color: 'Color',
     save: 'Guardar colección',
     create: 'Crear colección',
-    edit: 'Editar',
     delete: 'Eliminar',
     confirmDelete: '¿Eliminar “{name}”?',
+    colors: {
+      red: 'Rojo',
+      orange: 'Naranja',
+      yellow: 'Amarillo',
+      green: 'Verde',
+      cyan: 'Cian',
+      blue: 'Azul',
+      violet: 'Violeta',
+      pink: 'Rosa',
+    },
+    editNamed: 'Editar {name}',
+    deleteNamed: 'Eliminar {name}',
   },
   dropzone: {
     choose: 'Elige archivos para subir',
     drop: 'Suelta los archivos para subirlos',
     filesReady_one: '{count} archivo listo',
     filesReady_other: '{count} archivos listos',
-    chooseMore: 'elige más',
+    chooseMore: 'Elegir más archivos',
     accepted:
-      'PDF, Word, PowerPoint, Excel, HTML, texto plano o Markdown · hasta {size} cada uno',
+      'PDF, Word, PowerPoint, Excel, HTML, texto o Markdown, hasta {size} cada uno',
   },
   viewer: {
     preview: 'Vista previa del documento',
@@ -1339,7 +1232,7 @@ export const es: Messages = {
   },
   multiSelect: {
     documents: 'Documentos',
-    allReady: 'Todos los documentos listos',
+    allReady: 'Todos los documentos',
     search: 'Buscar {label}',
     noMatches: 'No hay coincidencias.',
     selected_one: '{count} documento seleccionado',
@@ -1362,23 +1255,16 @@ export const es: Messages = {
   },
   contract: {
     title: 'Totales de contratos',
-    intro:
-      'Suma los totales de contratos extraídos de este documento. Cada monto proviene de la fila del documento, no del modelo.',
+    intro: 'Suma los importes de los contratos de este documento.',
     calculate: 'Calcular total',
-    partialBadge: 'Cobertura parcial',
-    completeBadge: 'Cobertura completa',
-    coverage: '{extracted} de {documents} documentos extraídos',
-    coverageFailed: ' · {count} con error',
-    coveragePending: ' · {count} pendientes',
-    partialTitle: 'Cobertura parcial',
+    partialTitle: 'Faltan contratos en este total',
     partialDescription:
-      'El total omite al menos un documento cuyos datos no pudieron extraerse. Tómalo como un mínimo, no como el total de la organización.',
+      'No se pudo leer parte de este documento, así que el total real puede ser mayor.',
     none: 'No se encontraron totales de contratos en este documento.',
     contractsIn_one: '{count} contrato en {currency}',
     contractsIn_other: '{count} contratos en {currency}',
-    duplicates_one: 'Se combinó {count} dato duplicado por ID de contrato.',
-    duplicates_other:
-      'Se combinaron {count} datos duplicados por ID de contrato.',
+    duplicates_one: '{count} contrato duplicado se contó una sola vez.',
+    duplicates_other: '{count} contratos duplicados se contaron una sola vez.',
     tableCaption: 'Totales de contratos con su página de origen',
     contract: 'Contrato',
     client: 'Cliente',
@@ -1386,30 +1272,27 @@ export const es: Messages = {
     page: 'Página',
     showing:
       'Mostrando {shown} de {total} contratos. Los totales de arriba incluyen todos.',
-    perCurrency:
-      'Los totales se muestran por moneda. Los montos nunca se convierten.',
     recalculating: 'Recalculando…',
     recalculate: 'Recalcular',
   },
   knowledgeGaps: {
-    title: 'Tareas de conocimiento pendiente',
-    create: 'Crear tarea',
-    tracked: 'En seguimiento',
+    title: 'Tareas de seguimiento',
+    create: 'Crear tarea de seguimiento',
+    tracked: 'Tarea creada',
     empty:
-      'Crea una tarea a partir de una pregunta sin respuesta o una valoración negativa.',
+      'Crea una tarea desde una pregunta de arriba para asignarla a alguien.',
     status: 'Estado',
     open: 'Abierta',
     inProgress: 'En curso',
     resolved: 'Resuelta',
     assignee: 'Responsable',
     unassigned: 'Sin asignar',
-    document: 'Documento de resolución',
+    document: 'Documento con la respuesta',
     noDocument: 'Selecciona un documento',
-    viewDocument: 'Ver documento de resolución',
+    viewDocument: 'Ver documento',
   },
   insights: {
-    title: 'Análisis del conocimiento',
-    description: 'Explora preguntas y comentarios de toda tu organización.',
+    title: 'Análisis',
     timeWindow: 'Periodo',
     last7: 'Últimos 7 días',
     last30: 'Últimos 30 días',
@@ -1417,53 +1300,43 @@ export const es: Messages = {
     loadError: 'No se pudieron cargar los análisis',
     totals: {
       questionsAsked: 'Preguntas realizadas',
-      answered: 'Respondidas',
-      insufficientEvidence: 'Evidencia insuficiente',
       helpful: 'Útiles',
       unhelpful: 'No útiles',
+      unanswered: 'Sin respuesta',
     },
     unanswered: 'Preguntas sin respuesta',
     noUnanswered: 'No hay preguntas sin respuesta',
-    noUnansweredDescription: 'No hay preguntas sin respuesta en este periodo.',
     askAgain: 'Preguntar de nuevo',
     negative: 'Comentarios negativos',
     noNegative: 'No hay comentarios negativos',
-    noNegativeDescription: 'No hay comentarios negativos en este periodo.',
   },
   search: {
     pageTitle: 'Buscar · KnowledgeHub AI',
-    pageDescription:
-      'Busca en los documentos de tu organización con recuperación semántica.',
-    description:
-      'Encuentra pasajes en los documentos listos de esta organización.',
+    pageDescription: 'Busca en los documentos de tu organización.',
     placeholder: 'Busca en tus documentos…',
     queryLabel: 'Consulta de búsqueda',
     searching: 'Buscando…',
     scopeSelected: 'los documentos seleccionados',
-    scopeAll: 'todos los documentos listos',
+    scopeAll: 'todos los documentos',
     scopeOne: 'el documento seleccionado',
-    createdAfter: 'Creado después de',
-    createdBefore: 'Creado antes de',
+    createdAfter: 'Subido después del',
+    createdBefore: 'Subido antes del',
     collections: 'Colecciones',
     clearFilters: 'Borrar filtros',
     recent: 'Búsquedas recientes',
     clear: 'Borrar',
-    emptyTitle: 'Busca en tus documentos',
-    emptyDescription:
-      'Escribe una consulta para encontrar pasajes en todo lo que ha incorporado esta organización.',
     loadError: 'No se pudieron buscar los documentos',
     noResults: 'Sin resultados',
     noResultsDescription:
       'Nada coincide con “{query}” en {scope}. Prueba con otras palabras o amplía el alcance.',
     resultsFor_one: '{count} resultado para “{query}” en {scope}',
     resultsFor_other: '{count} resultados para “{query}” en {scope}',
-    askInstead: 'Preguntar en su lugar',
+    askInstead: 'Hacer esta pregunta',
     openDocument: 'Abrir {title}',
-    match: '{percent}% de coincidencia',
     page: 'Página {page}',
     showFewer: 'Mostrar menos coincidencias',
-    moreMatches_one: '+{count} coincidencia más',
-    moreMatches_other: '+{count} coincidencias más',
+    moreMatches_one: 'Mostrar {count} coincidencia más',
+    moreMatches_other: 'Mostrar {count} coincidencias más',
     askAboutDocument: 'Preguntar sobre este documento',
   },
   ask: {
@@ -1489,15 +1362,10 @@ export const es: Messages = {
     scopeCollection: 'la colección seleccionada',
     scopeAllDocuments: 'todos los documentos',
     newConversation: 'Nueva conversación',
-    subtitleNew:
-      'Las respuestas se basan en tus documentos y citan sus fuentes.',
-    subtitleFollowUp:
-      'Las preguntas de seguimiento conservan el contexto de esta conversación.',
     conversationLoadError: 'No se pudo cargar la conversación',
     conversations: 'Conversaciones',
     exportConversation: 'Exportar',
     exportError: 'No se pudo exportar la conversación',
-    readOnly: 'Esta conversación es de solo lectura',
     yourQuestion: 'Tu pregunta',
     onlyCreator: 'Solo {name} puede continuar esta conversación.',
     theCreator: 'quien la creó',
@@ -1508,14 +1376,13 @@ export const es: Messages = {
     deleteTitle: 'Eliminar conversación',
     deleteDescription:
       'Esto elimina de forma permanente la conversación y todas sus respuestas. No se puede deshacer.',
-    emptyTitle: 'Pregunta lo que quieras sobre tus documentos',
     emptySearch_one:
-      'Busca en {count} documento listo y obtén una respuesta con las páginas de origen.',
+      'Las respuestas salen de {count} documento y enlazan a la página usada.',
     emptySearch_other:
-      'Busca en {count} documentos listos y obtén una respuesta con las páginas de origen.',
+      'Las respuestas salen de {count} documentos y enlazan a las páginas usadas.',
     emptyUpload:
-      'Sube un documento y obtén respuestas fundamentadas en su contenido, con citas.',
-    uploadFirst: 'Sube primero un documento',
+      'Sube un documento para recibir respuestas que enlazan a la página usada.',
+    uploadFirst: 'Subir un documento',
     sharedAnswer: 'Respuesta compartida',
     answerLoadError: 'No se pudo cargar la respuesta',
   },
@@ -1532,7 +1399,6 @@ export const es: Messages = {
     unassigned: 'Sin asignar',
     dueDate: 'Fecha de revisión (UTC)',
     reviewed: 'Última revisión: {date}',
-    never: 'Este documento todavía no se ha marcado como revisado.',
     markReviewed: 'Marcar como revisado',
     overdue: 'Revisión vencida',
   },
@@ -1543,24 +1409,20 @@ export const es: Messages = {
     version: 'Versión {generation}',
     outdated:
       'Esta respuesta cita la versión {generation}. Hay una versión más reciente.',
-    retention:
-      'Los archivos verificados se conservan hasta eliminar el documento. Reprocesar también crea una nueva versión.',
   },
   documentDetail: {
     pageTitle: 'Documento · KnowledgeHub AI',
     pageDescription:
       'Revisa un documento, su estado de procesamiento y el archivo del que se subió.',
-    noCollections: 'Sin colecciones',
     downloadOriginal: 'Descargar original',
     originalUnavailable:
       'El archivo original no está disponible en este momento.',
     reprocess: 'Volver a procesar',
     uploadAgain: 'Subir de nuevo',
-    refreshing:
-      'Esta página se actualiza automáticamente mientras el documento se procesa.',
+    refreshing: 'Puedes salir de esta página. El procesamiento continúa.',
     details: 'Detalles',
     originalFile: 'Archivo original',
-    contentType: 'Tipo de contenido',
+    contentType: 'Tipo',
     size: 'Tamaño',
     uploaded: 'Subido',
     lastUpdated: 'Última actualización',
@@ -1569,7 +1431,6 @@ export const es: Messages = {
       'Esta página se actualizará cuando el documento avance.',
     deletedDescription: 'Se eliminaron el documento y todo lo derivado de él.',
     moreActions: 'Más acciones',
-    failureCode: 'Código de error: {code}',
     processingTitle: 'Procesando este documento',
     viewCurrent: 'Ver versión actual',
     noPreview: 'La vista previa no está disponible para archivos {type}',
@@ -1579,7 +1440,7 @@ export const es: Messages = {
     versions: 'Versiones',
     source: 'Fuente',
     currentVersion: 'Actual',
-    noVersions: 'Todavía no hay versiones anteriores.',
+    noCollections: 'Sin colecciones',
   },
   askMessages: {
     followUps: 'Preguntas de seguimiento sugeridas',
@@ -1591,45 +1452,32 @@ export const es: Messages = {
     loadEarlier: 'Cargar preguntas anteriores',
     noQuestions: 'Esta conversación aún no tiene preguntas.',
     jumpToLatest: 'Ir a lo más reciente',
-    answeredFrom: 'Respondida a partir de {scope}',
     noAnswer: 'No se devolvió una respuesta. Intenta reformular la pregunta.',
     writing: 'Escribiendo…',
-    wasHelpful: '¿Te fue útil?',
     searchingScope: 'Buscando en {scope}…',
   },
   answerThread: {
     removedFromHistory: 'Pregunta eliminada del historial',
     emptyHint:
       'Las preguntas que hagas aparecerán aquí para que puedas revisar sus respuestas.',
-    yourQuestionsDescription: 'Preguntas que hiciste en esta organización.',
-    everyoneDescription: 'Preguntas hechas por todos en esta organización.',
     historyScope: 'Alcance del historial',
     yourQuestions: 'Tus preguntas',
     everyone: 'Todos',
-    earlierQuestions: 'Preguntas anteriores',
-    history: 'Historial',
-    removeTitle: 'Quitar del historial',
-    removeDescription:
-      'Esto elimina de forma permanente esta pregunta y su respuesta de tu historial. No se puede deshacer.',
     removing: 'Quitando…',
     remove: 'Quitar',
-    question: 'Pregunta',
-    answeredFrom: 'Respondida a partir de {scope}',
     removeAria: 'Quitar “{question}” del historial',
-    partialAnswer: ' · Respuesta parcial',
-    notAnswered: ' · Sin respuesta',
+    partialAnswer: 'Respuesta parcial',
+    notAnswered: 'Sin respuesta',
+    confirmRemove: '¿Eliminar definitivamente esta pregunta y su respuesta?',
   },
   answer: {
     goToSource: 'Ir a la fuente {marker}',
-    copied: 'Copiada',
-    copyAnswer: 'Copiar respuesta',
-    copy: 'Copiar',
-    notEnough: 'Evidencia insuficiente',
+    notEnough: 'No hay respuesta en tus documentos',
     notEnoughDescription:
-      'Los documentos subidos no contienen suficiente información para responder esta pregunta.',
+      'Los documentos subidos no cubren esta pregunta. Prueba a reformularla.',
     sources: 'Fuentes',
     openAt: 'Abrir {title} en la página {page}',
-    partialTitle: 'Respuesta parcial: falta información',
+    partialTitle: 'Tus documentos solo responden una parte. Falta:',
     missingInfo: 'Falta información',
     markdownNotEnough:
       'Los documentos disponibles no contenían evidencia suficiente para responder esta pregunta.',
@@ -1665,7 +1513,6 @@ export const es: Messages = {
     noDocumentsReady: 'No hay documentos listos.',
     uploadOne: 'Sube uno',
     toAsk: 'para hacer preguntas.',
-    hint: 'Enter para enviar · Shift+Enter para un salto de línea',
     voice: {
       start: 'Dictar pregunta',
       stop: 'Detener dictado',
@@ -1677,6 +1524,8 @@ export const es: Messages = {
       noSpeech: 'No se detectó tu voz. Intenta hablar de nuevo.',
       failed: 'El dictado falló. Intenta de nuevo.',
     },
+    charactersLeft_one: 'Queda {count} carácter',
+    charactersLeft_other: 'Quedan {count} caracteres',
   },
   share: {
     shared: 'Compartida',

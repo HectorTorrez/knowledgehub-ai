@@ -1,6 +1,6 @@
 import type { SearchResult } from '@knowledgehub/shared-types';
 import { Link } from '@tanstack/react-router';
-import { History, Search as SearchIcon, Sparkles } from 'lucide-react';
+import { MessageSquareText, Search as SearchIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { EmptyState } from '~/components/empty-state';
 import { RouteError } from '~/components/route-states';
@@ -19,6 +19,7 @@ export interface SearchPageResultsProps {
   isSearching: boolean;
   isError: boolean;
   isSuccess: boolean;
+  hasFilters: boolean;
   onRetry: () => void;
   onClearRecent: () => void;
   onSelectRecent: (query: string) => void;
@@ -35,6 +36,7 @@ export function SearchPageResults({
   isSearching,
   isError,
   isSuccess,
+  hasFilters,
   onRetry,
   onClearRecent,
   onSelectRecent,
@@ -48,10 +50,7 @@ export function SearchPageResults({
         {recent.length > 0 ? (
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-                <History className="size-4 text-muted-foreground" />
-                {t('search.recent')}
-              </h2>
+              <h2 className="text-sm font-semibold">{t('search.recent')}</h2>
               <Button variant="ghost" size="sm" onClick={onClearRecent}>
                 {t('search.clear')}
               </Button>
@@ -71,12 +70,6 @@ export function SearchPageResults({
             </div>
           </div>
         ) : null}
-
-        <EmptyState
-          icon={SearchIcon}
-          title={t('search.emptyTitle')}
-          description={t('search.emptyDescription')}
-        />
       </div>
     );
   }
@@ -105,7 +98,11 @@ export function SearchPageResults({
           scope: scopeLabel,
         })}
         action={
-          <Button onClick={onClearFilters}>{t('search.clearFilters')}</Button>
+          hasFilters ? (
+            <Button variant="outline" onClick={onClearFilters}>
+              {t('search.clearFilters')}
+            </Button>
+          ) : undefined
         }
       />
     );
@@ -131,7 +128,7 @@ export function SearchPageResults({
             params={{ organizationId }}
             search={{ q: submitted, documentId }}
           >
-            <Sparkles />
+            <MessageSquareText />
             {t('search.askInstead')}
           </Link>
         </Button>
@@ -152,7 +149,6 @@ function SearchResultCard({
   result,
 }: Readonly<{ organizationId: string; result: SearchResult }>) {
   const t = useT();
-  const match = Math.max(0, Math.min(100, Math.round(result.score * 100)));
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -166,17 +162,14 @@ function SearchResultCard({
               page: result.matches[0]?.pageNumber,
               quote: result.matches[0]?.excerpt,
             }}
-            className="min-w-0 truncate text-sm font-medium hover:underline"
+            className="min-w-0 truncate text-sm font-medium underline-offset-4 hover:underline"
             title={t('search.openDocument', { title: result.documentTitle })}
           >
             {result.documentTitle}
           </Link>
-          <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
-            <span>{t('search.match', { percent: match })}</span>
-            <span>
-              {t('search.page', { page: result.matches[0]?.pageNumber ?? '' })}
-            </span>
-          </div>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {t('search.page', { page: result.matches[0]?.pageNumber ?? '' })}
+          </span>
         </div>
         <p className="mt-2 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
           {result.matches[0] ? (

@@ -9,9 +9,8 @@ import {
   Minus,
   Plus,
   Search,
-  Sparkles,
 } from 'lucide-react';
-import { usePrefersReducedMotion } from '~/hooks/use-in-view';
+import { usePrefersReducedMotion } from '~/hooks/use-prefers-reduced-motion';
 import { useT } from '~/lib/i18n/hooks';
 import { cn } from '~/lib/utils';
 
@@ -24,11 +23,11 @@ const NEXT_SEARCH_MS = 750;
 const WORD_STAGGER_MS = 28;
 
 const FILES = [
-  { key: 'onboarding', type: 'PDF', size: '2.4 MB', ready: true },
-  { key: 'handbook', type: 'DOCX', size: '860 KB', ready: true },
-  { key: 'contract', type: 'PDF', size: '1.1 MB', ready: true },
-  { key: 'kickoff', type: 'MD', size: '12 KB', ready: true },
-  { key: 'pricing', type: 'TXT', size: '8 KB', ready: false },
+  { key: 'onboarding', ready: true },
+  { key: 'handbook', ready: true },
+  { key: 'contract', ready: true },
+  { key: 'kickoff', ready: true },
+  { key: 'pricing', ready: false },
 ] as const;
 
 const NAV = [
@@ -99,11 +98,11 @@ function CitationButton({
       onClick={() => onSelect(number)}
       style={animated ? delay(appearAt) : undefined}
       className={cn(
-        'mx-0.5 inline-flex size-5 cursor-pointer items-center justify-center align-text-top font-geist-mono text-[0.68rem] font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        'mx-0.5 inline-flex size-5 cursor-pointer items-center justify-center align-text-top text-[0.68rem] font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
         animated && 'kh-pop',
         active
           ? 'bg-primary text-primary-foreground'
-          : 'bg-muted text-foreground ring-1 ring-border hover:bg-accent',
+          : 'bg-muted text-foreground hover:bg-accent',
       )}
     >
       {number}
@@ -159,7 +158,7 @@ export function ProductWindow() {
   return (
     <figure
       aria-label={t('landing.sample.label')}
-      className="overflow-hidden border border-foreground/20 bg-card text-left shadow-[0_32px_80px_-40px_oklch(0_0_0/0.45)]"
+      className="overflow-hidden rounded-lg border bg-card text-left"
     >
       <WindowChrome />
       <div className="grid lg:grid-cols-[13.5rem_minmax(0,1fr)_23rem]">
@@ -214,7 +213,7 @@ function WindowChrome() {
       <span className="ml-auto hidden items-center gap-2 rounded-md border bg-background px-2.5 py-1 sm:flex">
         <Search className="size-3.5" />
         <span className="w-40 truncate">{t('landing.sample.navSearch')}</span>
-        <kbd className="font-geist-mono text-[0.65rem]">⌘K</kbd>
+        <kbd className="text-[0.65rem]">⌘K</kbd>
       </span>
     </div>
   );
@@ -240,7 +239,7 @@ function WindowSidebar({
             className={cn(
               'flex items-center gap-2 rounded-md px-2 py-1.5',
               key === 'navAsk'
-                ? 'bg-background font-medium text-foreground shadow-xs ring-1 ring-border'
+                ? 'bg-accent text-foreground'
                 : 'text-muted-foreground',
             )}
           >
@@ -263,31 +262,15 @@ function WindowSidebar({
               className={cn(
                 'rounded-md px-2 py-1.5 transition-[background-color,box-shadow] duration-300',
                 searching && 'kh-scan',
-                isOpen && 'bg-background ring-1 ring-border',
+                isOpen && 'bg-accent',
               )}
             >
-              <p
-                className={cn(
-                  'truncate',
-                  isOpen ? 'font-medium' : 'text-foreground/80',
-                )}
-              >
-                {name}
-              </p>
-              <p className="mt-0.5 flex items-center gap-1.5 text-[0.68rem] text-muted-foreground">
-                <span className="font-geist-mono">{file.type}</span>
-                <span aria-hidden="true">·</span>
-                <span>{file.size}</span>
-                <span aria-hidden="true">·</span>
-                {file.ready ? (
-                  t('landing.sample.ready')
-                ) : (
-                  <span className="flex items-center gap-1">
-                    <span className="size-1.5 rounded-full bg-brand" />
-                    {t('landing.sample.processing')}
-                  </span>
-                )}
-              </p>
+              <p className="truncate">{name}</p>
+              {file.ready ? null : (
+                <p className="mt-0.5 text-[0.68rem] text-muted-foreground">
+                  {t('landing.sample.processing')}
+                </p>
+              )}
             </li>
           );
         })}
@@ -344,24 +327,24 @@ function DocumentPreviewPane({
           )}
         >
           <Minus className="size-3.5" />
-          <span className="font-geist-mono text-[0.68rem]">100%</span>
+          <span className="text-[0.68rem]">100%</span>
           <Plus className="size-3.5" />
         </span>
       </div>
       <div className="px-6 py-7 xl:px-10">
         {searching ? (
           <div className="mx-auto flex min-h-[23rem] max-w-md flex-col gap-3 rounded-sm bg-background/60 px-7 py-8 ring-1 ring-border">
-            <span className="kh-shimmer h-4 w-2/3 rounded" />
-            <span className="kh-shimmer mt-3 h-2.5 w-full rounded" />
-            <span className="kh-shimmer h-2.5 w-11/12 rounded" />
-            <span className="kh-shimmer h-2.5 w-4/5 rounded" />
+            <span className="bg-muted h-4 w-2/3 rounded" />
+            <span className="bg-muted mt-3 h-2.5 w-full rounded" />
+            <span className="bg-muted h-2.5 w-11/12 rounded" />
+            <span className="bg-muted h-2.5 w-4/5 rounded" />
           </div>
         ) : (
           <article
             key={`${question}-${activeNote}`}
             style={animated ? delay(pageAt) : undefined}
             className={cn(
-              'mx-auto flex min-h-[23rem] max-w-md flex-col rounded-sm bg-background px-7 py-8 text-[0.82rem] leading-relaxed shadow-[0_1px_3px_oklch(0_0_0/0.08),0_8px_24px_-12px_oklch(0_0_0/0.18)] ring-1 ring-border',
+              'mx-auto flex min-h-[23rem] max-w-md flex-col rounded-sm bg-background px-7 py-8 text-[0.82rem] leading-relaxed ring-1 ring-border',
               animated && 'kh-page',
             )}
           >
@@ -384,7 +367,7 @@ function DocumentPreviewPane({
                 {t(`${base}.note${activeNote}Quote`)}
               </mark>
             </p>
-            <p className="mt-auto pt-6 text-right font-geist-mono text-[0.65rem] text-muted-foreground">
+            <p className="mt-auto pt-6 text-right text-[0.65rem] text-muted-foreground">
               {t(`${base}.note${activeNote}Page`)}
             </p>
           </article>
@@ -438,31 +421,18 @@ function AnswerPane({
       >
         {t(`${base}.question`)}
       </p>
-      <p className="mt-5 flex items-center gap-2 text-xs font-medium">
-        {searching ? (
-          <LoaderCircle className="size-3.5 animate-spin text-brand" />
-        ) : (
-          <Sparkles className="size-3.5 text-brand" />
-        )}
-        {searching ? t('landing.sample.searching') : t('landing.sample.answer')}
-        {!searching && (
-          <span
-            className={cn(
-              'ml-auto font-normal text-muted-foreground',
-              animated && 'kh-fade',
-            )}
-            style={animated ? delay(sourcesAt) : undefined}
-          >
-            {t('landing.sample.grounded')}
-          </span>
-        )}
-      </p>
+      {searching ? (
+        <p className="mt-5 flex items-center gap-2 text-xs text-muted-foreground">
+          <LoaderCircle className="size-3.5 animate-spin" />
+          {t('landing.sample.searching')}
+        </p>
+      ) : null}
       <div aria-live="polite" className="min-h-[7.5rem]">
         {searching ? (
           <div className="mt-3 space-y-2">
-            <span className="kh-shimmer block h-2.5 w-full rounded" />
-            <span className="kh-shimmer block h-2.5 w-10/12 rounded" />
-            <span className="kh-shimmer block h-2.5 w-7/12 rounded" />
+            <span className="bg-muted block h-2.5 w-full rounded" />
+            <span className="bg-muted block h-2.5 w-10/12 rounded" />
+            <span className="bg-muted block h-2.5 w-7/12 rounded" />
           </div>
         ) : (
           <p key={question} className="mt-2.5 text-[0.9rem] leading-relaxed">
@@ -504,7 +474,7 @@ function AnswerPane({
             }
           >
             {searching ? (
-              <span className="kh-shimmer block h-9 rounded-lg" />
+              <span className="bg-muted block h-9 rounded-lg" />
             ) : (
               <button
                 type="button"
@@ -520,7 +490,7 @@ function AnswerPane({
               >
                 <span
                   className={cn(
-                    'flex size-5 shrink-0 items-center justify-center font-geist-mono text-[0.68rem] transition-colors duration-200',
+                    'flex size-5 shrink-0 items-center justify-center text-[0.68rem] transition-colors duration-200',
                     activeNote === number
                       ? 'bg-primary text-primary-foreground'
                       : 'bg-muted ring-1 ring-border',
@@ -557,7 +527,7 @@ function AnswerPane({
           </button>
         ))}
       </div>
-      <div className="mt-5 flex items-center gap-2 border bg-background py-1.5 pr-1.5 pl-3.5 text-[0.8rem] text-muted-foreground lg:mt-auto">
+      <div className="mt-5 flex items-center gap-2 border bg-background py-1.5 pr-1.5 pl-3.5 text-[0.8rem] text-muted-foreground">
         <span className="flex-1 truncate">
           {t('landing.sample.placeholder')}
         </span>

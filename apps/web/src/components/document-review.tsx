@@ -76,13 +76,13 @@ export function DocumentReviewEditor({
 
   return (
     <DocumentDetailSection title={t('documentDetail.review')}>
-      <p className="text-xs text-muted-foreground">
-        {review?.lastReviewedAt
-          ? t('documentReview.reviewed', {
-              date: formatDateTime(review.lastReviewedAt, locale),
-            })
-          : t('documentReview.never')}
-      </p>
+      {review?.lastReviewedAt ? (
+        <p className="text-xs text-muted-foreground">
+          {t('documentReview.reviewed', {
+            date: formatDateTime(review.lastReviewedAt, locale),
+          })}
+        </p>
+      ) : null}
       {canWrite ? (
         <form
           className="space-y-3"
@@ -114,13 +114,18 @@ export function DocumentReviewEditor({
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" type="submit" disabled={update.isPending}>
+            <Button
+              size="sm"
+              type="submit"
+              variant="outline"
+              disabled={update.isPending}
+            >
               {t('common.save')}
             </Button>
             <Button
               size="sm"
               type="button"
-              variant="outline"
+              variant="ghost"
               disabled={update.isPending || document.status !== 'READY'}
               onClick={() => update.mutate(true)}
             >

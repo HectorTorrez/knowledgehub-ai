@@ -11,7 +11,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { Copy, Mail, Trash2, UserPlus } from 'lucide-react';
+import { Copy, Trash2, UserPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { EmptyState } from '~/components/empty-state';
 import { RouteError } from '~/components/route-states';
@@ -25,16 +25,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '~/components/ui/alert-dialog';
-import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { buttonVariants } from '~/components/ui/button-variants';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '~/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -191,13 +184,10 @@ export function OrganizationMembers({
   return (
     <>
       <Card>
-        <CardHeader className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
-          <div className="space-y-1.5">
-            <CardTitle>
-              <h2>{t('members.membersTitle')}</h2>
-            </CardTitle>
-            <CardDescription>{t('members.membersDescription')}</CardDescription>
-          </div>
+        <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
+          <CardTitle>
+            <h2>{t('members.membersTitle')}</h2>
+          </CardTitle>
           {canManageMembers ? (
             <AddMemberDialog
               organizationId={organizationId}
@@ -424,7 +414,9 @@ function MemberRow({
             <RoleOptions canManageOwners={canManageOwners} />
           </Select>
         ) : (
-          <Badge variant="secondary">{formatRole(member.role, t)}</Badge>
+          <span className="text-sm text-muted-foreground">
+            {formatRole(member.role, t)}
+          </span>
         )}
         {manageable ? (
           <Button
@@ -433,7 +425,7 @@ function MemberRow({
             aria-label={t('members.removeMemberLabel', {
               email: member.email,
             })}
-            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            className="text-muted-foreground hover:text-destructive"
             onClick={() => onRequestRemove({ userId: member.userId, name })}
           >
             <Trash2 />
@@ -576,7 +568,7 @@ function AddMemberDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button size="sm" className="min-h-11 sm:min-h-0">
+        <Button variant="outline" size="sm" className="min-h-11 sm:min-h-0">
           <UserPlus />
           {t('members.addMember')}
         </Button>
@@ -630,7 +622,7 @@ function InviteResultView({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-md border border-success/40 bg-success/5 p-3 text-sm">
+      <div className="text-sm">
         <p className="font-medium">
           {inviteResult.emailDelivered
             ? t('members.inviteEmailed', {
@@ -727,16 +719,11 @@ function AddMemberForm({
           value={inviteRole}
           onValueChange={(value) => onRoleChange(value as OrganizationRole)}
         >
-          <SelectTrigger id="member-role" aria-describedby="member-role-hint">
+          <SelectTrigger id="member-role">
             <SelectValue>{formatRole(inviteRole, t)}</SelectValue>
           </SelectTrigger>
           <RoleOptions canManageOwners={canManageOwners} />
         </Select>
-        <p id="member-role-hint" className="text-sm text-muted-foreground">
-          {inviteRole === 'MEMBER'
-            ? t('members.roleHintMember')
-            : t('members.roleHintInvite')}
-        </p>
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
@@ -776,6 +763,8 @@ function PendingInvitationsCard({
   const invitationRows =
     invitations.data?.pages.flatMap((page) => page.invitations) ?? [];
 
+  const hasInvitations = invitationRows.length > 0 || invitations.isError;
+
   const revokeInvitation = useMutation({
     mutationFn: (invitationId: string) =>
       invitationsApi.revoke(organizationId, invitationId),
@@ -797,37 +786,21 @@ function PendingInvitationsCard({
     }
   }
 
+  if (!hasInvitations) return null;
+
   return (
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Mail className="size-4 text-muted-foreground" />
+          <CardTitle>
             <h2>{t('members.pendingInvitations')}</h2>
           </CardTitle>
-          <CardDescription>{t('members.pendingDescription')}</CardDescription>
         </CardHeader>
         <CardContent>
-          {invitations.isPending ? (
-            <div className="space-y-3">
-              {Array.from({ length: 2 }).map((_, index) => (
-                <Skeleton key={index} className="h-12 w-full" />
-              ))}
-            </div>
-          ) : null}
-
           {invitations.isError ? (
             <RouteError
               title={t('members.invitationsLoadError')}
               onRetry={() => void invitations.refetch()}
-            />
-          ) : null}
-
-          {invitations.data && invitationRows.length === 0 ? (
-            <EmptyState
-              icon={Mail}
-              title={t('members.noInvitations')}
-              description={t('members.noInvitationsDescription')}
             />
           ) : null}
 
@@ -852,14 +825,13 @@ function PendingInvitationsCard({
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <Badge variant="secondary">
+                    <span className="text-sm text-muted-foreground">
                       {formatRole(invitation.role, t)}
-                    </Badge>
+                    </span>
                     {invitation.role !== 'OWNER' || canManageOwners ? (
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                         onClick={() =>
                           setInvitationToRevoke({
                             id: invitation.id,

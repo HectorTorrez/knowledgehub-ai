@@ -8,9 +8,10 @@ test('owners see organization usage', async ({ page }) => {
   await expect(
     page.getByRole('progressbar', { name: 'Daily answers' }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('progressbar', { name: 'Documents' }),
-  ).toBeVisible();
+  await expect(page.getByText('Storage', { exact: true })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: 'Storage' })).toHaveCount(
+    0,
+  );
   await expect(page.getByRole('link', { name: 'Upgrade' })).toHaveAttribute(
     'href',
     '/#pricing',

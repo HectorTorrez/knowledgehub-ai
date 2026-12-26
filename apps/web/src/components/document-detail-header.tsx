@@ -19,12 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
 import type { documentsApi } from '~/lib/api/documents';
-import {
-  documentContentTypeIcon,
-  documentContentTypeLabel,
-} from '~/lib/document-display';
-import { formatBytes } from '~/lib/format';
-import { useLocale, useT } from '~/lib/i18n/hooks';
+import { useT } from '~/lib/i18n/hooks';
 
 export type DocumentDetailEntry = Awaited<
   ReturnType<typeof documentsApi.detail>
@@ -79,40 +74,15 @@ export function DocumentDetailHeader({
   onOpenDelete,
 }: Readonly<DocumentDetailHeaderProps>) {
   const t = useT();
-  const locale = useLocale();
-  const TypeIcon = documentContentTypeIcon(entry.contentType);
-  const metadata = [
-    documentContentTypeLabel(entry.contentType, t),
-    entry.sizeBytes === null ? null : formatBytes(entry.sizeBytes, locale),
-    entry.generation === undefined
-      ? null
-      : t('documentVersions.version', { generation: entry.generation }),
-  ].filter((item): item is string => item !== null);
-
   return (
     <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-      <div className="flex min-w-0 items-start gap-4">
-        <div className="hidden size-12 shrink-0 items-center justify-center rounded-lg border bg-muted/40 sm:flex">
-          <TypeIcon className="size-5 text-muted-foreground" />
-        </div>
-        <div className="min-w-0 space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight break-words">
-            {entry.title}
-          </h1>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
-            <DocumentStatusBadge status={entry.status} />
-            <DocumentReviewBadge review={entry.review} />
-            {metadata.map((item, index) => (
-              <span key={item} className="flex items-center gap-3">
-                {index > 0 ? (
-                  <span aria-hidden className="text-border">
-                    •
-                  </span>
-                ) : null}
-                {item}
-              </span>
-            ))}
-          </div>
+      <div className="min-w-0 space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight break-words">
+          {entry.title}
+        </h1>
+        <div className="flex flex-wrap items-center gap-2 empty:hidden">
+          <DocumentStatusBadge status={entry.status} />
+          <DocumentReviewBadge review={entry.review} />
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">

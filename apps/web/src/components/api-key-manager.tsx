@@ -11,7 +11,7 @@ import {
   type InfiniteData,
   type QueryKey,
 } from '@tanstack/react-query';
-import { Check, Copy, KeyRound, Trash2 } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
   AlertDialog,
@@ -220,10 +220,7 @@ export function ApiKeyManager({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <KeyRound className="size-4 text-muted-foreground" />
-          {title}
-        </CardTitle>
+        <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -235,13 +232,6 @@ export function ApiKeyManager({
             onDismiss={() => setCreatedKey(null)}
           />
         ) : null}
-
-        <McpClientSetup
-          mcpEndpoint={mcpEndpoint}
-          apiKey={createdKey}
-          copiedTarget={copiedTarget}
-          onCopy={(value, target) => void handleCopy(value, target)}
-        />
 
         <CreateApiKeyForm
           name={name}
@@ -260,6 +250,13 @@ export function ApiKeyManager({
           onLoadMore={() => void apiKeys.fetchNextPage()}
           emptyText={emptyText}
           onRevoke={setRevokeTarget}
+        />
+
+        <McpClientSetup
+          mcpEndpoint={mcpEndpoint}
+          apiKey={createdKey}
+          copiedTarget={copiedTarget}
+          onCopy={(value, target) => void handleCopy(value, target)}
         />
       </CardContent>
 
@@ -299,7 +296,7 @@ function McpClientSetup({
   const config = buildMcpClientConfig(client, mcpEndpoint, apiKey);
 
   return (
-    <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
+    <div className="space-y-3">
       <div className="space-y-1">
         <p className="text-sm font-medium">{t('apiKeys.setupTitle')}</p>
         <p className="text-xs text-muted-foreground">
@@ -333,18 +330,18 @@ function McpClientSetup({
           <Button
             type="button"
             size="sm"
-            variant={apiKey ? 'default' : 'outline'}
+            variant="outline"
             onClick={() => onCopy(config.snippet, 'config')}
           >
             {copiedTarget === 'config' ? (
-              <Check className="mr-2 size-4" />
+              <Check className="size-4" />
             ) : (
-              <Copy className="mr-2 size-4" />
+              <Copy className="size-4" />
             )}
             {t('apiKeys.copyConfig')}
           </Button>
         </div>
-        <pre className="max-h-72 overflow-auto rounded-md border bg-background p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all">
+        <pre className="max-h-72 overflow-auto rounded-md bg-muted p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all">
           <code>{config.snippet}</code>
         </pre>
         {client === 'claude-desktop' ? (
@@ -354,7 +351,7 @@ function McpClientSetup({
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-1 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-muted-foreground">
           {t('apiKeys.otherClients')}{' '}
           <code className="font-mono">{mcpEndpoint}</code>
@@ -366,9 +363,9 @@ function McpClientSetup({
           onClick={() => onCopy(mcpEndpoint, 'endpoint')}
         >
           {copiedTarget === 'endpoint' ? (
-            <Check className="mr-2 size-4" />
+            <Check className="size-4" />
           ) : (
-            <Copy className="mr-2 size-4" />
+            <Copy className="size-4" />
           )}
           {t('apiKeys.copyEndpoint')}
         </Button>
@@ -390,7 +387,7 @@ function CreatedApiKeyBanner({
 }>) {
   const t = useT();
   return (
-    <div className="space-y-2 rounded-lg border border-primary/40 bg-primary/5 p-4">
+    <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium">{t('apiKeys.createdTitle')}</p>
         <Button type="button" variant="ghost" size="sm" onClick={onDismiss}>
@@ -403,11 +400,7 @@ function CreatedApiKeyBanner({
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input readOnly value={createdKey} className="font-mono text-xs" />
         <Button type="button" onClick={onCopy}>
-          {copied ? (
-            <Check className="mr-2 size-4" />
-          ) : (
-            <Copy className="mr-2 size-4" />
-          )}
+          {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
           {t('apiKeys.copyKey')}
         </Button>
       </div>
@@ -472,7 +465,11 @@ function CreateApiKeyForm({
           </SelectContent>
         </Select>
       </div>
-      <Button type="submit" disabled={isPending || name.trim().length === 0}>
+      <Button
+        type="submit"
+        variant="outline"
+        disabled={isPending || name.trim().length === 0}
+      >
         {isPending ? t('apiKeys.creating') : t('apiKeys.createButton')}
       </Button>
     </form>
@@ -514,13 +511,13 @@ function ApiKeysList({
 
   return (
     <div>
-      <ul className="divide-y rounded-lg border">
+      <ul className="divide-y">
         {apiKeys.map((key) => {
           const status = resolveKeyStatus(key);
           return (
             <li
               key={key.id}
-              className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -533,28 +530,29 @@ function ApiKeysList({
                   <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                     {key.keyPrefix}…
                   </code>
-                  <Badge
-                    variant={status === 'active' ? 'default' : 'secondary'}
-                  >
-                    {status === 'active'
-                      ? t('apiKeys.statusActive')
-                      : status === 'expired'
+                  {status === 'active' ? null : (
+                    <Badge variant="secondary">
+                      {status === 'expired'
                         ? t('apiKeys.statusExpired')
                         : t('apiKeys.statusRevoked')}
-                  </Badge>
+                    </Badge>
+                  )}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {key.lastUsedAt
-                    ? t('apiKeys.lastUsed', {
-                        date: formatDateTime(key.lastUsedAt, locale),
-                      })
-                    : t('apiKeys.neverUsed')}
-                  {' · '}
-                  {key.expiresAt
-                    ? t('apiKeys.expiresOn', {
-                        date: formatDateTime(key.expiresAt, locale),
-                      })
-                    : t('apiKeys.noExpiration')}
+                <p className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
+                  <span>
+                    {key.lastUsedAt
+                      ? t('apiKeys.lastUsed', {
+                          date: formatDateTime(key.lastUsedAt, locale),
+                        })
+                      : t('apiKeys.neverUsed')}
+                  </span>
+                  <span>
+                    {key.expiresAt
+                      ? t('apiKeys.expiresOn', {
+                          date: formatDateTime(key.expiresAt, locale),
+                        })
+                      : t('apiKeys.noExpiration')}
+                  </span>
                 </p>
               </div>
 
@@ -565,7 +563,6 @@ function ApiKeysList({
                   size="sm"
                   onClick={() => onRevoke(key)}
                 >
-                  <Trash2 className="mr-2 size-3.5" />
                   {t('apiKeys.revoke')}
                 </Button>
               ) : null}

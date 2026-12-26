@@ -14,8 +14,6 @@ const SIDEBAR_SKELETON_ITEMS = [
   { id: 'settings', width: 'w-16' },
 ] as const;
 
-const PAGE_SKELETON_CARDS = ['card-1', 'card-2', 'card-3'] as const;
-
 export function RoutePending() {
   const t = useT();
 
@@ -41,7 +39,6 @@ export function AppShellPending() {
           <Skeleton className="h-4 w-32" />
         </div>
         <div className="flex flex-col gap-1 p-2">
-          <Skeleton className="mb-2 h-3 w-20" />
           {SIDEBAR_SKELETON_ITEMS.map(({ id, width }) => (
             <div key={id} className="flex h-8 items-center gap-2 px-2">
               <Skeleton className="size-4" />
@@ -73,15 +70,8 @@ export function AppShellPending() {
 function PageSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-4 w-72 max-w-full" />
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {PAGE_SKELETON_CARDS.map((cardId) => (
-          <Skeleton key={cardId} className="h-32 rounded-xl" />
-        ))}
-      </div>
+      <Skeleton className="h-9 w-48" />
+      <Skeleton className="h-64 rounded-xl" />
     </div>
   );
 }

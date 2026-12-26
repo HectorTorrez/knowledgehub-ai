@@ -12,7 +12,6 @@ import { Button } from '~/components/ui/button';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -112,38 +111,8 @@ function LoginPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-xl">{t('auth.login.title')}</CardTitle>
-          <CardDescription>{t('auth.login.description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="mb-4 rounded-lg border border-dashed bg-muted/40 p-3">
-            <p className="text-sm font-medium">
-              {t('auth.login.exploringTitle')}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t('auth.login.exploringDescription')}
-            </p>
-            <dl className="mt-2 space-y-1 font-mono text-xs">
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted-foreground">{t('fields.email')}</dt>
-                <dd className="truncate">{DEMO_ACCOUNT.email}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted-foreground">
-                  {t('fields.password')}
-                </dt>
-                <dd className="truncate">{DEMO_ACCOUNT.password}</dd>
-              </div>
-            </dl>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="mt-3 w-full"
-              onClick={fillDemoCredentials}
-            >
-              {t('auth.login.useDemoCredentials')}
-            </Button>
-          </div>
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div className="space-y-2">
               <Label htmlFor="email">{t('fields.email')}</Label>
@@ -186,6 +155,14 @@ function LoginPage() {
               {login.isPending
                 ? t('auth.login.submitting')
                 : t('auth.login.submit')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={fillDemoCredentials}
+            >
+              {t('auth.login.useDemoCredentials')}
             </Button>
           </form>
         </CardContent>

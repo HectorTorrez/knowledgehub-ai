@@ -8,7 +8,6 @@ import {
   SecurityFiles,
   SecurityHero,
   SecurityIsolation,
-  SecurityReport,
   SecurityRoles,
 } from '~/components/security/security-sections';
 import { createTranslator } from '~/lib/i18n/translate';
@@ -38,7 +37,6 @@ function SecurityPage() {
         <SecurityAccounts />
         <SecurityAudit />
         <SecurityAi />
-        <SecurityReport />
       </main>
       <LandingFooter />
     </div>

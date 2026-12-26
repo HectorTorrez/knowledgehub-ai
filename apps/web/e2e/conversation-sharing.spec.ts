@@ -39,12 +39,12 @@ test('scopes and teammate read-only handoff', async ({ page, isMobile }) => {
     ? page.getByRole('dialog', { name: 'Conversations' })
     : page.locator('aside');
   await expect(rail.getByTitle('Team conversation')).toBeVisible();
-  await page.getByRole('button', { name: 'Mine', exact: true }).click();
+  await page.getByRole('radio', { name: 'Mine', exact: true }).click();
   await expect(rail.getByTitle('Team conversation')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Shared', exact: true }).click();
+  await page.getByRole('radio', { name: 'Shared', exact: true }).click();
   await expect(rail.getByTitle('How much leave do I get?')).toHaveCount(0);
   await rail.getByTitle('Team conversation').click();
-  await expect(page.getByLabel('Your question')).toBeDisabled();
+  await expect(page.getByLabel('Your question')).toHaveCount(0);
   await expect(
     page.getByText('Only Grace can continue this conversation.'),
   ).toBeVisible();

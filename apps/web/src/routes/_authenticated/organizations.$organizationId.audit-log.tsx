@@ -9,7 +9,6 @@ import { useState } from 'react';
 import { History } from 'lucide-react';
 import { EmptyState } from '~/components/empty-state';
 import { MemberPicker, type MemberOption } from '~/components/member-picker';
-import { QueryRefreshIndicator } from '~/components/query-refresh-indicator';
 import { RouteError } from '~/components/route-states';
 import { useQueryErrorToast } from '~/hooks/use-error-toast';
 import { DatePicker } from '~/components/date-picker';
@@ -24,19 +23,36 @@ import {
   SelectValue,
 } from '~/components/ui/select';
 import { Skeleton } from '~/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '~/components/ui/table';
 import { activityApi } from '~/lib/api/activity';
 import { organizationsApi } from '~/lib/api/organizations';
 import { queryKeys } from '~/lib/api/query-keys';
 import { activityActionLabel, formatActivity } from '~/lib/activity-format';
 import { auditCsv } from '~/lib/audit-csv';
+import { memberDisplayName } from '~/lib/member-name';
 import { formatDateTime } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
 
 export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationId/audit-log',
 )({
+  validateSearch: parseAuditSearch,
   component: AuditLogPage,
 });
+
+interface AuditSearch {
+  action?: OrganizationActivityItem['action'];
+  actor?: string;
+  from?: string;
+  to?: string;
+}
 
 const actions: OrganizationActivityItem['action'][] = [
   'MEMBER_ADDED',
@@ -56,15 +72,47 @@ const actions: OrganizationActivityItem['action'][] = [
   'DOCUMENT_REVIEW_UPDATED',
 ];
 
+function parseDate(value: unknown): string | undefined {
+  return typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !Number.isNaN(Date.parse(value))
+    ? value
+    : undefined;
+}
+
+function parseAuditSearch(search: Record<string, unknown>): AuditSearch {
+  const action = actions.find((value) => value === search.action);
+  const from = parseDate(search.from);
+  const to = parseDate(search.to);
+  return {
+    ...(action ? { action } : {}),
+    ...(typeof search.actor === 'string' && search.actor
+      ? { actor: search.actor }
+      : {}),
+    ...(from ? { from } : {}),
+    ...(to ? { to } : {}),
+  };
+}
+
 function AuditLogPage() {
   const t = useT();
   const locale = useLocale();
   const { organizationId } = Route.useParams();
-  const [action, setAction] = useState('');
-  const [actor, setActor] = useState<MemberOption | null>(null);
-  const actorId = actor?.userId ?? '';
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const {
+    action = '',
+    actor: actorId = '',
+    from = '',
+    to = '',
+  } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const [pickedActor, setPickedActor] = useState<MemberOption | null>(null);
+  const hasFilters = Boolean(action || actorId || from || to);
+  function setFilters(change: AuditSearch) {
+    void navigate({
+      search: (current) => ({ ...current, ...change }),
+      replace: true,
+    });
+  }
   const organization = useQuery({
     queryKey: queryKeys.organizations.detail(organizationId),
     queryFn: () => organizationsApi.detail(organizationId),
@@ -95,6 +143,21 @@ function AuditLogPage() {
   useQueryErrorToast(organization.error, () => void organization.refetch());
   useQueryErrorToast(activity.error, () => void activity.refetch());
   const rows = activity.data?.pages.flatMap((page) => page.activities) ?? [];
+  const listedActor = rows.find((row) => row.actor?.id === actorId)?.actor;
+  const actor = resolveActor();
+  function resolveActor(): MemberOption | null {
+    if (!actorId) return null;
+    if (pickedActor?.userId === actorId) return pickedActor;
+    return {
+      userId: actorId,
+      name: listedActor
+        ? memberDisplayName(listedActor)
+        : t('auditLog.selectedMember'),
+    };
+  }
+  function clearFilters() {
+    void navigate({ search: {}, replace: true });
+  }
   function download() {
     const url = URL.createObjectURL(
       new Blob([auditCsv(rows, t, locale)], {
@@ -126,14 +189,20 @@ function AuditLogPage() {
     <div className="space-y-6">
       <PageHeader
         title={t('nav.auditLog')}
-        description={t('auditLog.description')}
+        action={
+          <Button variant="outline" onClick={download} disabled={!rows.length}>
+            {t('auditLog.exportCsv')}
+          </Button>
+        }
       />
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="audit-action">{t('auditLog.action')}</Label>
           <Select
             value={action || 'all'}
-            onValueChange={(value) => setAction(value === 'all' ? '' : value)}
+            onValueChange={(value) =>
+              setFilters({ action: actions.find((item) => item === value) })
+            }
           >
             <SelectTrigger id="audit-action" className="w-full sm:w-48">
               <SelectValue />
@@ -154,7 +223,10 @@ function AuditLogPage() {
             id="audit-actor"
             organizationId={organizationId}
             value={actor}
-            onChange={setActor}
+            onChange={(member) => {
+              setPickedActor(member);
+              setFilters({ actor: member?.userId });
+            }}
             noneLabel={t('auditLog.allActors')}
             className="sm:w-64"
           />
@@ -165,7 +237,7 @@ function AuditLogPage() {
             id="audit-from"
             ariaLabel={t('auditLog.fromDate')}
             value={from}
-            onChange={setFrom}
+            onChange={(value) => setFilters({ from: value || undefined })}
           />
         </div>
         <div className="flex flex-col gap-1.5">
@@ -174,17 +246,14 @@ function AuditLogPage() {
             id="audit-to"
             ariaLabel={t('auditLog.toDate')}
             value={to}
-            onChange={setTo}
+            onChange={(value) => setFilters({ to: value || undefined })}
           />
         </div>
-        <Button variant="outline" onClick={download} disabled={!rows.length}>
-          {t('auditLog.exportCsv')}
-        </Button>
-        <QueryRefreshIndicator
-          isFetching={activity.isFetching}
-          isPending={activity.isPending}
-          isPlaceholderData={activity.isPlaceholderData}
-        />
+        {hasFilters ? (
+          <Button variant="ghost" onClick={clearFilters}>
+            {t('auditLog.clearFilters')}
+          </Button>
+        ) : null}
       </div>
       {activity.isPending ? (
         <Skeleton className="h-32 w-full" />
@@ -197,61 +266,31 @@ function AuditLogPage() {
         <EmptyState
           icon={History}
           title={t('auditLog.noActivityTitle')}
-          description={t('auditLog.noActivityDescription')}
-          action={
-            <Button
-              onClick={() => {
-                setAction('');
-                setActor(null);
-                setFrom('');
-                setTo('');
-              }}
-            >
-              {t('auditLog.clearFilters')}
-            </Button>
+          description={
+            hasFilters ? t('auditLog.noActivityDescription') : undefined
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr>
-                {[
-                  t('auditLog.time'),
-                  t('auditLog.actor'),
-                  t('auditLog.action'),
-                  t('auditLog.target'),
-                  t('auditLog.details'),
-                ].map((heading) => (
-                  <th className="p-3" key={heading}>
-                    {heading}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr className="border-t" key={row.id}>
-                  <td className="p-3">
-                    {formatDateTime(row.createdAt, locale)}
-                  </td>
-                  <td className="p-3">
-                    {row.actor
-                      ? `${row.actor.firstName} ${row.actor.lastName}`.trim() ||
-                        row.actor.email
-                      : t('activity.someone')}
-                  </td>
-                  <td className="p-3">{activityActionLabel(row.action, t)}</td>
-                  <td className="p-3">
-                    {row.targetType}
-                    {row.targetId ? `: ${row.targetId}` : ''}
-                  </td>
-                  <td className="p-3">{formatActivity(row, t)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-48">{t('auditLog.time')}</TableHead>
+              <TableHead>{t('auditLog.activity')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.id}>
+                <TableCell className="align-top text-muted-foreground">
+                  {formatDateTime(row.createdAt, locale)}
+                </TableCell>
+                <TableCell className="wrap-anywhere whitespace-normal">
+                  {formatActivity(row, t)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
       {activity.hasNextPage ? (
         <Button

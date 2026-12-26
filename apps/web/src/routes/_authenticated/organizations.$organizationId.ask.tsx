@@ -173,10 +173,6 @@ function AskPage() {
   const streaming = actions.stream.status === 'streaming';
   const heading =
     activeConversationId === null ? t('ask.title') : queries.conversationTitle;
-  const subtitle =
-    activeConversationId === null
-      ? t('ask.subtitleNew')
-      : t('ask.subtitleFollowUp');
   const activeConversation =
     queries.activeConversationDetail.data?.conversation;
 
@@ -235,7 +231,6 @@ function AskPage() {
           <AskPageHeader
             organizationId={organizationId}
             heading={heading}
-            subtitle={subtitle}
             activeConversationId={activeConversationId}
             activeConversation={activeConversation}
             preparingPrint={conversationPrint.preparing}

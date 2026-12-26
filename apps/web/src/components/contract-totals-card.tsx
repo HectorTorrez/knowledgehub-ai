@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { Calculator, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { ContractTotalsResponse } from '@knowledgehub/shared-types';
-import { Badge } from '~/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
@@ -48,10 +47,7 @@ export function ContractTotalsCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Calculator className="size-4 text-muted-foreground" />
-          {t('contract.title')}
-        </CardTitle>
+        <CardTitle>{t('contract.title')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {!requested ? (
@@ -99,26 +95,6 @@ function TotalsResult({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant={incomplete ? 'outline' : 'secondary'}>
-          {incomplete
-            ? t('contract.partialBadge')
-            : t('contract.completeBadge')}
-        </Badge>
-        <p className="text-xs text-muted-foreground">
-          {t('contract.coverage', {
-            extracted: data.coverage.extracted,
-            documents: data.coverage.documents,
-          })}
-          {data.coverage.failed > 0
-            ? t('contract.coverageFailed', { count: data.coverage.failed })
-            : ''}
-          {data.coverage.pending > 0
-            ? t('contract.coveragePending', { count: data.coverage.pending })
-            : ''}
-        </p>
-      </div>
-
       {incomplete ? (
         <Alert variant="warning">
           <TriangleAlert />
@@ -161,48 +137,44 @@ function TotalsResult({
       ) : null}
 
       {data.breakdown.length > 0 ? (
-        <div className="rounded-md border">
-          <Table>
-            <TableCaption className="sr-only">
-              {t('contract.tableCaption')}
-            </TableCaption>
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead>{t('contract.contract')}</TableHead>
-                <TableHead>{t('contract.client')}</TableHead>
-                <TableHead className="text-right">
-                  {t('contract.total')}
-                </TableHead>
-                <TableHead className="text-right">
-                  {t('contract.page')}
-                </TableHead>
+        <Table>
+          <TableCaption className="sr-only">
+            {t('contract.tableCaption')}
+          </TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('contract.contract')}</TableHead>
+              <TableHead>{t('contract.client')}</TableHead>
+              <TableHead className="text-right">
+                {t('contract.total')}
+              </TableHead>
+              <TableHead className="text-right">{t('contract.page')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data.breakdown.map((fact) => (
+              <TableRow key={`${fact.documentId}:${fact.contractId}`}>
+                <TableCell className="font-mono text-xs">
+                  {fact.contractId}
+                </TableCell>
+                <TableCell className="max-w-72 truncate" title={fact.label}>
+                  {fact.label}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatMinorAmount(
+                    fact.amountMinor,
+                    fact.currency,
+                    fact.scale,
+                    locale,
+                  )}
+                </TableCell>
+                <TableCell className="text-right text-muted-foreground">
+                  {fact.pageNumber}
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.breakdown.map((fact) => (
-                <TableRow key={`${fact.documentId}:${fact.contractId}`}>
-                  <TableCell className="font-mono text-xs">
-                    {fact.contractId}
-                  </TableCell>
-                  <TableCell className="max-w-72 truncate" title={fact.label}>
-                    {fact.label}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatMinorAmount(
-                      fact.amountMinor,
-                      fact.currency,
-                      fact.scale,
-                      locale,
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
-                    {fact.pageNumber}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </Table>
       ) : null}
 
       {data.totalFacts > data.breakdown.length ? (
@@ -214,21 +186,16 @@ function TotalsResult({
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
-          {t('contract.perCurrency')}
-        </p>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={recalculating}
-          onClick={onRecalculate}
-        >
-          {recalculating
-            ? t('contract.recalculating')
-            : t('contract.recalculate')}
-        </Button>
-      </div>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={recalculating}
+        onClick={onRecalculate}
+      >
+        {recalculating
+          ? t('contract.recalculating')
+          : t('contract.recalculate')}
+      </Button>
     </div>
   );
 }

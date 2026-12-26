@@ -17,9 +17,7 @@ export function PrintableConversationView({
   return (
     <article className="mx-auto max-w-[44rem] space-y-8 p-8 font-sans text-[11pt] leading-relaxed">
       <header className="space-y-1 border-b pb-4">
-        <p className="text-xs tracking-wide text-neutral-500 uppercase">
-          KnowledgeHub AI
-        </p>
+        <p className="text-xs text-neutral-500">KnowledgeHub AI</p>
         <h1 className="text-2xl font-semibold">{conversation.title}</h1>
         <p className="text-xs text-neutral-500">
           {t('ask.exportedOn', {
@@ -31,14 +29,14 @@ export function PrintableConversationView({
       {conversation.turns.map((turn, index) => (
         <section key={turn.id} className="space-y-3">
           <div className="print-avoid-break space-y-1">
-            <h2 className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+            <h2 className="text-xs font-semibold text-neutral-500">
               {t('ask.printQuestion')} {index + 1}
             </h2>
             <p className="font-medium whitespace-pre-wrap">{turn.question}</p>
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+            <h3 className="text-xs font-semibold text-neutral-500">
               {t('ask.printAnswer')}
             </h3>
             {turn.status === 'insufficient_evidence' ? (
@@ -47,7 +45,7 @@ export function PrintableConversationView({
               <p className="whitespace-pre-wrap">{turn.answer}</p>
             )}
             {turn.status === 'partial' && (turn.missing ?? []).length > 0 ? (
-              <div className="print-avoid-break rounded border p-3">
+              <div className="print-avoid-break">
                 <p className="text-sm font-medium">
                   {t('answer.partialTitle')}
                 </p>
@@ -62,7 +60,7 @@ export function PrintableConversationView({
 
           {turn.citations.length > 0 ? (
             <div className="space-y-2">
-              <h3 className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+              <h3 className="text-xs font-semibold text-neutral-500">
                 {t('answer.sources')}
               </h3>
               <ol className="space-y-2">
@@ -72,12 +70,12 @@ export function PrintableConversationView({
                     className="print-avoid-break text-sm"
                   >
                     <p className="font-medium">
-                      [{citation.marker}] {citation.documentTitle} ·{' '}
-                      {t('search.page', { page: citation.pageNumber })}
+                      [{citation.marker}] {citation.documentTitle}{' '}
+                      <span className="ml-2 font-normal text-neutral-500">
+                        {t('search.page', { page: citation.pageNumber })}
+                      </span>
                     </p>
-                    <p className="border-l-2 pl-2 text-neutral-600">
-                      {citation.excerpt}
-                    </p>
+                    <p className="text-neutral-600">{citation.excerpt}</p>
                   </li>
                 ))}
               </ol>

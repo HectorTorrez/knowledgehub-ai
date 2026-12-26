@@ -1,7 +1,7 @@
 import type { AnswerCitation } from '@knowledgehub/shared-types';
 import { Link } from '@tanstack/react-router';
-import { Check, ChevronDown, Copy, Layers, SearchX } from 'lucide-react';
-import { useState, type ComponentProps } from 'react';
+import { ChevronDown, SearchX } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
 import {
@@ -177,7 +177,7 @@ function CitationPreview({ citation }: Readonly<{ citation: AnswerCitation }>) {
           {t('search.page', { page: citation.pageNumber })}
         </span>
       </div>
-      <blockquote className="line-clamp-6 border-l-2 border-brand/40 pl-2.5 text-xs leading-relaxed text-muted-foreground">
+      <blockquote className="line-clamp-6 text-xs leading-relaxed text-muted-foreground">
         {citation.excerpt}
       </blockquote>
     </>
@@ -221,34 +221,6 @@ function CitationLink({
   );
 }
 
-export function CopyButton({ text }: Readonly<{ text: string }>) {
-  const t = useT();
-  const [copied, setCopied] = useState(false);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      return;
-    }
-  }
-
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      onClick={copy}
-      aria-label={copied ? t('answer.copied') : t('answer.copyAnswer')}
-    >
-      {copied ? <Check /> : <Copy />}
-      {copied ? t('answer.copied') : t('answer.copy')}
-    </Button>
-  );
-}
-
 export function InsufficientEvidence() {
   const t = useT();
 
@@ -280,7 +252,7 @@ export function SourcesList({
           <li
             key={`${citation.marker}-${citation.documentId}-${citation.chunkIndex}`}
             id={sourceId(sourceIdPrefix, citation.marker)}
-            className="scroll-mt-[calc(5rem+env(safe-area-inset-top))] rounded-lg border p-4"
+            className="scroll-mt-[calc(5rem+env(safe-area-inset-top))] border-t pt-3 first:border-t-0 first:pt-0"
           >
             <div className="flex items-center gap-2">
               <span className="flex size-5 shrink-0 items-center justify-center rounded bg-brand/10 text-[11px] font-semibold text-brand">
@@ -343,7 +315,7 @@ export function AnswerSources({
     <Collapsible
       open={open}
       onOpenChange={onOpenChange}
-      className="overflow-hidden rounded-xl border bg-card/60"
+      className="overflow-hidden rounded-lg border"
     >
       <CollapsibleTrigger asChild>
         <Button
@@ -353,11 +325,8 @@ export function AnswerSources({
           className="h-auto sm:h-auto w-full justify-between gap-2 rounded-none px-3 py-2.5 text-left font-normal whitespace-normal hover:bg-muted/50"
         >
           <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground">
-            <Layers className="size-3.5 shrink-0" />
             <span>{t('answer.sources')}</span>
-            <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
-              {citations.length}
-            </span>
+            <span className="tabular-nums">{citations.length}</span>
           </span>
           <ChevronDown
             className={cn(
@@ -372,7 +341,7 @@ export function AnswerSources({
         <ol
           id={`${sourceIdPrefix}-sources`}
           className={cn(
-            'grid gap-2 border-t p-2',
+            'grid gap-x-6 gap-y-4 border-t p-3',
             citations.length > 1 && 'sm:grid-cols-2',
           )}
         >
@@ -380,7 +349,7 @@ export function AnswerSources({
             <li
               key={`${citation.marker}-${citation.documentId}-${citation.chunkIndex}`}
               id={sourceId(sourceIdPrefix, citation.marker)}
-              className="scroll-mt-4 rounded-lg border bg-background p-3"
+              className="scroll-mt-4"
             >
               <div className="flex items-center gap-2">
                 <span className="flex size-5 shrink-0 items-center justify-center rounded bg-brand/10 text-[11px] font-semibold text-brand">

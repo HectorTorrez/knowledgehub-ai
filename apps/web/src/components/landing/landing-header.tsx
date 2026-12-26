@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Menu } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Brand } from '~/components/brand';
 import { LanguageSwitcher } from '~/components/language-switcher';
 import { primaryAction } from '~/components/landing/frame';
@@ -20,20 +20,19 @@ import { useT } from '~/lib/i18n/hooks';
 import { cn } from '~/lib/utils';
 
 const sectionLinks = [
-  { href: '/#features', id: 'features', index: '01', key: 'features' },
+  { href: '/#features', id: 'features', key: 'features' },
   {
     href: '/#how-it-works',
     id: 'how-it-works',
-    index: '02',
+
     key: 'howItWorks',
   },
-  { href: '/#security', id: 'security', index: '03', key: 'security' },
-  { href: '/#pricing', id: 'pricing', index: '04', key: 'pricing' },
-  { href: '/#faq', id: 'faq', index: '05', key: 'faq' },
+  { href: '/#security', id: 'security', key: 'security' },
+  { href: '/#pricing', id: 'pricing', key: 'pricing' },
+  { href: '/#faq', id: 'faq', key: 'faq' },
 ] as const;
 
-function useLandingScrollState() {
-  const progressRef = useRef<HTMLDivElement>(null);
+function useActiveSection() {
   const [activeSection, setActiveSection] = useState<string>('');
 
   useEffect(() => {
@@ -41,15 +40,6 @@ function useLandingScrollState() {
 
     function update() {
       frameId = 0;
-      const maxScroll = Math.max(
-        1,
-        document.documentElement.scrollHeight - window.innerHeight,
-      );
-      const nextProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-      if (progressRef.current) {
-        progressRef.current.style.transform = `scaleX(${nextProgress})`;
-      }
-
       let current = '';
       for (const { id } of sectionLinks) {
         const element = document.getElementById(id);
@@ -76,23 +66,23 @@ function useLandingScrollState() {
     };
   }, []);
 
-  return { progressRef, activeSection };
+  return activeSection;
 }
 
 export function LandingHeader() {
   const t = useT();
-  const { progressRef, activeSection } = useLandingScrollState();
+  const activeSection = useActiveSection();
   return (
-    <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b bg-background">
       <nav
         aria-label={t('common.mainNavigation')}
-        className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 border-x px-5 sm:px-8 lg:px-10"
+        className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10"
       >
         <Link to="/" className="focus-visible:ring-2 focus-visible:ring-ring">
           <Brand compact className="whitespace-nowrap" />
         </Link>
         <div className="hidden items-center gap-6 text-sm lg:flex">
-          {sectionLinks.map(({ href, id, index, key }) => {
+          {sectionLinks.map(({ href, id, key }) => {
             const active = activeSection === id;
             return (
               <a
@@ -100,24 +90,11 @@ export function LandingHeader() {
                 href={href}
                 aria-current={active ? 'location' : undefined}
                 className={cn(
-                  'relative flex items-center gap-1.5 py-2 transition-colors hover:text-foreground',
+                  'py-2 transition-colors hover:text-foreground',
                   active ? 'text-foreground' : 'text-muted-foreground',
                 )}
               >
-                <span
-                  aria-hidden="true"
-                  className="font-geist-mono text-[0.68rem] font-medium text-brand"
-                >
-                  {index}
-                </span>
-                <span>{t(`landing.nav.${key}`)}</span>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'absolute inset-x-0 -bottom-px h-0.5 origin-left bg-brand transition-transform duration-200 ease-[var(--ease-out)]',
-                    active ? 'scale-x-100' : 'scale-x-0',
-                  )}
-                />
+                {t(`landing.nav.${key}`)}
               </a>
             );
           })}
@@ -137,12 +114,6 @@ export function LandingHeader() {
           <MobileMenu />
         </div>
       </nav>
-      <div
-        ref={progressRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute right-0 -bottom-px left-0 h-0.5 origin-left bg-brand"
-        style={{ transform: 'scaleX(0)' }}
-      />
     </header>
   );
 }

@@ -217,7 +217,7 @@ function NavigationGroup({
     : [];
 
   return (
-    <CommandGroup heading={t('nav.navigation')}>
+    <CommandGroup heading={t('shortcuts.groups.navigation')}>
       {orgItems.map((item) => (
         <CommandItem
           key={item.path}

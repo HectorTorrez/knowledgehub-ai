@@ -1,6 +1,5 @@
 import type { DocumentStatus } from '@knowledgehub/shared-types';
 import {
-  CircleCheck,
   CircleDashed,
   LoaderCircle,
   TriangleAlert,
@@ -11,7 +10,7 @@ import { useT } from '~/lib/i18n/hooks';
 import { cn } from '~/lib/utils';
 
 const STATUS_CONFIG: Record<
-  DocumentStatus,
+  Exclude<DocumentStatus, 'READY'>,
   { className: string; icon: LucideIcon }
 > = {
   PENDING: {
@@ -21,10 +20,6 @@ const STATUS_CONFIG: Record<
   PROCESSING: {
     className: 'border-transparent bg-info/15 text-info',
     icon: LoaderCircle,
-  },
-  READY: {
-    className: 'border-transparent bg-success/15 text-success',
-    icon: CircleCheck,
   },
   FAILED: {
     className: 'border-transparent bg-destructive/10 text-destructive',
@@ -36,6 +31,8 @@ export function DocumentStatusBadge({
   status,
 }: Readonly<{ status: DocumentStatus }>) {
   const t = useT();
+  if (status === 'READY') return null;
+
   const config = STATUS_CONFIG[status];
   const Icon = config.icon;
 
