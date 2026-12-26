@@ -4,13 +4,7 @@ import type {
   AnswerSummary,
 } from '@knowledgehub/shared-types';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import {
-  ArrowDown,
-  CornerDownRight,
-  Pencil,
-  RefreshCw,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowDown, CornerDownRight, Pencil, RefreshCw } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -27,16 +21,13 @@ import {
   PartialAnswerNotice,
 } from '~/components/answer-content';
 import { Button } from '~/components/ui/button';
-import { Card, CardContent } from '~/components/ui/card';
-import { Separator } from '~/components/ui/separator';
 import { Skeleton } from '~/components/ui/skeleton';
 import { Spinner } from '~/components/ui/spinner';
 import { useQueryErrorToast } from '~/hooks/use-error-toast';
 import { answersApi } from '~/lib/api/answers';
 import { queryKeys } from '~/lib/api/query-keys';
 import { sourceId } from '~/lib/answer-source';
-import { formatDateTime } from '~/lib/format';
-import { useLocale, useT } from '~/lib/i18n/hooks';
+import { useT } from '~/lib/i18n/hooks';
 
 export interface AskedQuestion {
   question: string;
@@ -336,7 +327,7 @@ function MessageList({
       {isPending && rows.length === 0 && !pendingVisible ? (
         <div className="space-y-3">
           <Skeleton className="ml-auto h-12 w-2/3 rounded-2xl" />
-          <AssistantFrame heading="KnowledgeHub">
+          <AssistantFrame>
             <Skeleton className="h-24 w-full rounded-2xl" />
           </AssistantFrame>
         </div>
@@ -398,7 +389,6 @@ function PersistedTurn({
 }>) {
   'use memo';
 
-  const locale = useLocale();
   const detail = useQuery({
     queryKey: queryKeys.organizations.answers.detail(organizationId, answer.id),
     queryFn: () => answersApi.detail(organizationId, answer.id),
@@ -412,10 +402,7 @@ function PersistedTurn({
       <QuestionBubble question={answer.question} />
 
       {detail.isPending ? (
-        <AssistantFrame
-          heading="KnowledgeHub"
-          meta={formatDateTime(answer.createdAt, locale)}
-        >
+        <AssistantFrame>
           <Skeleton className="h-24 w-full rounded-2xl" />
         </AssistantFrame>
       ) : null}
@@ -429,7 +416,6 @@ function PersistedTurn({
           missing={detail.data.answer.missing ?? []}
           status={detail.data.answer.status}
           citations={detail.data.answer.citations}
-          createdAt={detail.data.answer.createdAt}
           feedback={detail.data.answer.feedback}
           sourceIdPrefix={`answer-${detail.data.answer.id}`}
           revise={
@@ -491,48 +477,39 @@ function PendingTurn({
     <article className="space-y-3">
       <QuestionBubble question={pending.question} />
 
-      <AssistantFrame
-        heading="KnowledgeHub"
-        meta={t('askMessages.answeredFrom', { scope: pending.scopeLabel })}
-      >
-        <Card className="rounded-2xl shadow-none">
-          <CardContent
-            role="status"
-            aria-live="polite"
-            className="space-y-3 p-4 sm:p-5"
-          >
-            {insufficient ? (
-              <InsufficientEvidence />
-            ) : hasText ? (
-              <AnswerBody
-                text={stream.text}
-                citations={stream.citations}
-                sourceIdPrefix="pending-answer"
-                onCitationSelect={(marker) => {
-                  setSourcesOpen(true);
-                  setPendingSource(marker);
-                }}
-              />
-            ) : stream.status === 'streaming' ? (
-              <ThinkingIndicator scopeLabel={pending.scopeLabel} />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {t('askMessages.noAnswer')}
-              </p>
-            )}
+      <AssistantFrame>
+        <div role="status" aria-live="polite" className="space-y-3">
+          {insufficient ? (
+            <InsufficientEvidence />
+          ) : hasText ? (
+            <AnswerBody
+              text={stream.text}
+              citations={stream.citations}
+              sourceIdPrefix="pending-answer"
+              onCitationSelect={(marker) => {
+                setSourcesOpen(true);
+                setPendingSource(marker);
+              }}
+            />
+          ) : stream.status === 'streaming' ? (
+            <ThinkingIndicator scopeLabel={pending.scopeLabel} />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {t('askMessages.noAnswer')}
+            </p>
+          )}
 
-            {stream.answerStatus === 'partial' ? (
-              <PartialAnswerNotice missing={stream.missing} />
-            ) : null}
+          {stream.answerStatus === 'partial' ? (
+            <PartialAnswerNotice missing={stream.missing} />
+          ) : null}
 
-            {stream.status === 'streaming' && hasText ? (
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Spinner className="size-3.5" />
-                {t('askMessages.writing')}
-              </p>
-            ) : null}
-          </CardContent>
-        </Card>
+          {stream.status === 'streaming' && hasText ? (
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Spinner className="size-3.5" />
+              {t('askMessages.writing')}
+            </p>
+          ) : null}
+        </div>
 
         {stream.citations.length > 0 ? (
           <AnswerSources
@@ -555,7 +532,6 @@ function AssistantAnswer({
   status,
   citations,
   missing,
-  createdAt,
   feedback,
   sourceIdPrefix,
   revise,
@@ -568,14 +544,11 @@ function AssistantAnswer({
   status: AnswerResponse['status'];
   missing: string[];
   citations: AnswerResponse['citations'];
-  createdAt: string;
   feedback: AnswerFeedbackSummary | null;
   sourceIdPrefix: string;
 }>) {
   'use memo';
 
-  const t = useT();
-  const locale = useLocale();
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [pendingSource, setPendingSource] = useState<number | null>(null);
 
@@ -603,30 +576,21 @@ function AssistantAnswer({
   }, [pendingSource, sourcesOpen, sourceIdPrefix]);
 
   return (
-    <AssistantFrame
-      heading="KnowledgeHub"
-      meta={formatDateTime(createdAt, locale)}
-    >
-      <Card className="rounded-2xl shadow-none">
-        <CardContent className="space-y-3 p-4 sm:p-5">
-          {status !== 'insufficient_evidence' ? (
-            <AnswerBody
-              text={answer ?? ''}
-              citations={citations}
-              sourceIdPrefix={sourceIdPrefix}
-              onCitationSelect={(marker) => {
-                setSourcesOpen(true);
-                setPendingSource(marker);
-              }}
-            />
-          ) : (
-            <InsufficientEvidence />
-          )}
-          {status === 'partial' ? (
-            <PartialAnswerNotice missing={missing} />
-          ) : null}
-        </CardContent>
-      </Card>
+    <AssistantFrame>
+      {status !== 'insufficient_evidence' ? (
+        <AnswerBody
+          text={answer ?? ''}
+          citations={citations}
+          sourceIdPrefix={sourceIdPrefix}
+          onCitationSelect={(marker) => {
+            setSourcesOpen(true);
+            setPendingSource(marker);
+          }}
+        />
+      ) : (
+        <InsufficientEvidence />
+      )}
+      {status === 'partial' ? <PartialAnswerNotice missing={missing} /> : null}
 
       {citations.length > 0 ? (
         <AnswerSources
@@ -638,16 +602,12 @@ function AssistantAnswer({
         />
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-1">
-        <span className="mr-1 hidden text-[11px] text-muted-foreground sm:inline">
-          {t('askMessages.wasHelpful')}
-        </span>
+      <div className="-ml-2 flex flex-wrap items-center gap-1">
         <AnswerFeedback
           organizationId={organizationId}
           answerId={answerId}
           initial={feedback}
         />
-        <Separator orientation="vertical" className="mx-1 h-4" />
         <AnswerActions
           organizationId={organizationId}
           answerId={answerId}
@@ -657,12 +617,7 @@ function AssistantAnswer({
           citations={citations}
           missing={missing}
         />
-        {revise === undefined ? null : (
-          <>
-            <Separator orientation="vertical" className="mx-1 h-4" />
-            {revise}
-          </>
-        )}
+        {revise}
       </div>
     </AssistantFrame>
   );
@@ -692,7 +647,7 @@ function FollowUpSuggestions({
 
   if (followUps.isPending) {
     return (
-      <div className="flex flex-wrap gap-2 pl-9 sm:pl-10" aria-hidden="true">
+      <div className="flex flex-wrap gap-2" aria-hidden="true">
         <Skeleton className="h-8 w-48 rounded-full" />
         <Skeleton className="h-8 w-40 rounded-full" />
       </div>
@@ -708,7 +663,7 @@ function FollowUpSuggestions({
   return (
     <nav
       aria-label={t('askMessages.followUps')}
-      className="flex flex-wrap gap-2 pl-9 sm:pl-10"
+      className="flex flex-wrap gap-2"
     >
       {questions.map((question) => (
         <Button
@@ -765,30 +720,10 @@ function ReviseActions({
   );
 }
 
-function AssistantFrame({
-  heading,
-  meta,
-  children,
-}: Readonly<{
-  heading: string;
-  meta?: string;
-  children: ReactNode;
-}>) {
+function AssistantFrame({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <div className="flex gap-2.5 sm:gap-3">
-      <span
-        aria-hidden="true"
-        className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border bg-muted/40"
-      >
-        <Sparkles className="size-3.5 text-muted-foreground" />
-      </span>
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
-          <span className="font-medium text-foreground">{heading}</span>
-          {meta !== undefined ? <span>{meta}</span> : null}
-        </div>
-        {children}
-      </div>
+    <div data-slot="answer" className="min-w-0 space-y-3">
+      {children}
     </div>
   );
 }
@@ -810,15 +745,7 @@ function ThinkingIndicator({ scopeLabel }: Readonly<{ scopeLabel: string }>) {
 
   return (
     <div className="flex items-center gap-2.5 py-0.5 text-sm text-muted-foreground">
-      <span aria-hidden="true" className="flex items-center gap-1">
-        {[0, 1, 2].map((index) => (
-          <span
-            key={index}
-            className="size-1.5 animate-pulse rounded-full bg-muted-foreground/70 motion-reduce:animate-none"
-            style={{ animationDelay: `${index * 200}ms` }}
-          />
-        ))}
-      </span>
+      <Spinner className="size-4" />
       {t('askMessages.searchingScope', { scope: scopeLabel })}
     </div>
   );

@@ -4,7 +4,6 @@ import type { FormEvent, RefObject } from 'react';
 import { DatePicker } from '~/components/date-picker';
 import { DocumentMultiSelect } from '~/components/document-multi-select';
 import { Button } from '~/components/ui/button';
-import { Card, CardContent } from '~/components/ui/card';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { Spinner } from '~/components/ui/spinner';
@@ -103,63 +102,59 @@ export function SearchPageFilters({
   endOfToday.setHours(23, 59, 59, 999);
 
   return (
-    <Card>
-      <CardContent className="grid gap-3 p-4 sm:grid-cols-2 sm:items-end xl:grid-cols-4">
-        <DocumentMultiSelect
+    <div className="grid gap-3 sm:grid-cols-2 sm:items-end xl:grid-cols-4">
+      <DocumentMultiSelect
+        className="sm:w-full"
+        documents={documents}
+        selectedIds={filters.documentIds}
+        onChange={(documentIds) => onFiltersChange({ documentIds })}
+      />
+      <DocumentMultiSelect
+        className="sm:w-full"
+        label={t('search.collections')}
+        emptyLabel={t('documents.allCollections')}
+        documents={collections.map((item) => ({
+          id: item.id,
+          title: item.name,
+        }))}
+        selectedIds={filters.collectionIds}
+        onChange={(collectionIds) => onFiltersChange({ collectionIds })}
+      />
+      <div className="space-y-1.5">
+        <Label htmlFor="search-created-after">{t('search.createdAfter')}</Label>
+        <DatePicker
+          id="search-created-after"
+          ariaLabel={t('search.createdAfter')}
           className="sm:w-full"
-          documents={documents}
-          selectedIds={filters.documentIds}
-          onChange={(documentIds) => onFiltersChange({ documentIds })}
+          value={filters.createdAfter}
+          max={createdBefore ?? endOfToday}
+          onChange={(value) => onFiltersChange({ createdAfter: value })}
         />
-        <DocumentMultiSelect
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="search-created-before">
+          {t('search.createdBefore')}
+        </Label>
+        <DatePicker
+          id="search-created-before"
+          ariaLabel={t('search.createdBefore')}
           className="sm:w-full"
-          label={t('search.collections')}
-          emptyLabel={t('documents.allCollections')}
-          documents={collections.map((item) => ({
-            id: item.id,
-            title: item.name,
-          }))}
-          selectedIds={filters.collectionIds}
-          onChange={(collectionIds) => onFiltersChange({ collectionIds })}
+          value={filters.createdBefore}
+          min={createdAfter}
+          max={endOfToday}
+          onChange={(value) => onFiltersChange({ createdBefore: value })}
         />
-        <div className="space-y-1.5">
-          <Label htmlFor="search-created-after">
-            {t('search.createdAfter')}
-          </Label>
-          <DatePicker
-            id="search-created-after"
-            ariaLabel={t('search.createdAfter')}
-            className="sm:w-full"
-            value={filters.createdAfter}
-            max={createdBefore ?? endOfToday}
-            onChange={(value) => onFiltersChange({ createdAfter: value })}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="search-created-before">
-            {t('search.createdBefore')}
-          </Label>
-          <DatePicker
-            id="search-created-before"
-            ariaLabel={t('search.createdBefore')}
-            className="sm:w-full"
-            value={filters.createdBefore}
-            min={createdAfter}
-            max={endOfToday}
-            onChange={(value) => onFiltersChange({ createdBefore: value })}
-          />
-        </div>
-        {showClearFilters ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="sm:col-span-2 sm:justify-self-start xl:col-span-4"
-            onClick={onClearFilters}
-          >
-            {t('search.clearFilters')}
-          </Button>
-        ) : null}
-      </CardContent>
-    </Card>
+      </div>
+      {showClearFilters ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className="sm:col-span-2 sm:justify-self-start xl:col-span-4"
+          onClick={onClearFilters}
+        >
+          {t('search.clearFilters')}
+        </Button>
+      ) : null}
+    </div>
   );
 }

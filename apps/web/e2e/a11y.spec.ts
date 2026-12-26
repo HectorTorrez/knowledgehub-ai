@@ -86,7 +86,7 @@ test('skip link and popover support keyboard focus', async ({ page }) => {
   await expect(skip).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#main-content')).toBeFocused();
-  const trigger = page.getByLabel('Created after');
+  const trigger = page.getByLabel('Uploaded after');
   await trigger.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();

@@ -41,21 +41,23 @@ test('track, assign, and resolve an unanswered question', async ({ page }) => {
     } else await route.fulfill({ json: { tasks } });
   });
   await page.goto('/organizations/org-1/insights');
-  await page.getByRole('button', { name: 'Track knowledge gap' }).click();
-  await expect(page.getByRole('button', { name: 'Tracked' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Create follow-up task' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Task created' }),
+  ).toBeDisabled();
   await page.getByLabel('Status', { exact: true }).click();
   await page.getByRole('option', { name: 'Resolved' }).click();
   await page.getByLabel('Owner', { exact: true }).click();
   await page.getByRole('option', { name: 'Ada Lovelace' }).click();
-  await page.getByLabel('Resolving document', { exact: true }).click();
+  await page.getByLabel('Document with the answer', { exact: true }).click();
   await page.getByRole('option', { name: 'Handbook' }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(
-    page.getByRole('link', { name: 'View resolving document' }),
-  ).toBeVisible();
-  expect(tasks[0]).toMatchObject({
-    status: 'RESOLVED',
-    assigneeId: 'user-1',
-    documentId: 'doc-1',
-  });
+  await expect(page.getByRole('link', { name: 'View document' })).toBeVisible();
+  await expect
+    .poll(() => tasks[0])
+    .toMatchObject({
+      status: 'RESOLVED',
+      assigneeId: 'user-1',
+      documentId: 'doc-1',
+    });
 });

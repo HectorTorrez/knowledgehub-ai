@@ -6,12 +6,7 @@ import {
   useHydrated,
   useNavigate,
 } from '@tanstack/react-router';
-import {
-  CircleAlert,
-  CircleCheck,
-  LoaderCircle,
-  UserRoundPlus,
-} from 'lucide-react';
+import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { AuthLayout } from '~/components/auth-layout';
 import { Brand } from '~/components/brand';
@@ -184,23 +179,7 @@ function CreateAccountAndJoin({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        <div
-          role="note"
-          className="flex gap-3 rounded-md border border-info/30 bg-info/5 p-3 text-sm"
-        >
-          <UserRoundPlus className="mt-0.5 size-4 shrink-0 text-info" />
-          <div>
-            <p className="font-medium">
-              {t('invitations.signup.autoAccountTitle')}
-            </p>
-            <p className="mt-1 text-muted-foreground">
-              {t('invitations.signup.autoAccountDescription', {
-                email: invitation.email,
-                organization,
-              })}
-            </p>
-          </div>
-        </div>
+        <p className="text-sm">{t('invitations.signup.autoAccountTitle')}</p>
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="space-y-2">
@@ -210,12 +189,8 @@ function CreateAccountAndJoin({
               type="email"
               value={invitation.email}
               readOnly
-              aria-describedby="email-hint"
               className="bg-muted text-muted-foreground"
             />
-            <p id="email-hint" className="text-xs text-muted-foreground">
-              {t('invitations.signup.emailHint')}
-            </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <NameField

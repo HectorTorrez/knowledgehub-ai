@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { Mail } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Brand } from '~/components/brand';
 import { Button } from '~/components/ui/button';
@@ -97,12 +96,9 @@ function AcceptInvitationPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Mail className="size-5 text-muted-foreground" />
-            {t('invitations.title')}
-          </CardTitle>
+          <CardTitle>{t('invitations.title')}</CardTitle>
           <CardDescription>
-            {accepted ? t('invitations.opening') : t('invitations.description')}
+            {accepted ? t('invitations.opening') : t('invitations.expiry')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -121,10 +117,6 @@ function AcceptInvitationPage() {
           )}
         </CardContent>
       </Card>
-
-      <p className="text-center text-xs text-muted-foreground">
-        {t('invitations.expiry')}
-      </p>
     </div>
   );
 }
@@ -135,7 +127,7 @@ function VerifyEmailFirst({ email }: Readonly<{ email: string }>) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
+      <div className="text-sm">
         <p className="font-medium">{t('invitations.verifyFirst')}</p>
         <p className="mt-1 text-muted-foreground">
           {t('invitations.verifyFirstDescription', { email })}

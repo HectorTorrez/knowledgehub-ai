@@ -1,4 +1,4 @@
-import type { AnswerResponse, AnswerSummary } from '@knowledgehub/shared-types';
+import type { AnswerSummary } from '@knowledgehub/shared-types';
 import {
   useInfiniteQuery,
   useMutation,
@@ -20,19 +20,7 @@ import {
   PartialAnswerNotice,
   SourcesList,
 } from './answer-content';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from './ui/alert-dialog';
 import { Button } from './ui/button';
-import { buttonVariants } from './ui/button-variants';
-import { Card, CardContent } from './ui/card';
 import {
   Collapsible,
   CollapsibleContent,
@@ -43,22 +31,15 @@ import { Spinner } from './ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
 import { useToast } from './ui/toast';
 
-export interface LatestAnswer {
-  question: string;
-  response: AnswerResponse;
-  scopeLabel: string;
-}
-
 export function AnswerThread({
   organizationId,
-  latest,
-}: Readonly<{ organizationId: string; latest?: LatestAnswer }>) {
+}: Readonly<{ organizationId: string }>) {
   const t = useT();
   const client = useQueryClient();
   const { toast } = useToast();
   const reportError = useReportError();
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<AnswerSummary | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [scope, setScope] = useState<'me' | 'organization'>('me');
 
   const history = useInfiniteQuery({
@@ -90,73 +71,51 @@ export function AnswerThread({
     onError: (error) => reportError(error),
   });
 
-  async function handleDelete() {
-    if (deleteTarget === null) {
-      return;
-    }
-
+  async function handleDelete(answerId: string) {
     try {
-      await remove.mutateAsync(deleteTarget.id);
-      if (expandedId === deleteTarget.id) {
-        setExpandedId(null);
-      }
-      setDeleteTarget(null);
+      await remove.mutateAsync(answerId);
+      setConfirmingId(null);
     } catch {
       return;
     }
   }
 
   const rows = history.data?.pages.flatMap((page) => page.answers) ?? [];
-  const newestMatch = latest
-    ? rows.find((row) => row.question === latest.question)
-    : undefined;
-  const earlier = newestMatch
-    ? rows.filter((row) => row.id !== newestMatch.id)
-    : rows;
 
   return (
     <section className="space-y-4">
-      {latest ? (
-        <LatestAnswerCard
-          organizationId={organizationId}
-          answerId={newestMatch?.id}
-          latest={latest}
-          onRequestDelete={
-            newestMatch
-              ? () => {
-                  remove.reset();
-                  setDeleteTarget(newestMatch);
-                }
-              : undefined
-          }
-        />
-      ) : null}
+      <HistoryScopeBar scope={scope} onScopeChange={setScope} />
 
       {history.isPending ? (
         <Skeleton className="h-24 w-full rounded-xl" />
       ) : null}
 
-      {!history.isPending && !latest && rows.length === 0 ? (
+      {history.isSuccess && rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {t('answerThread.emptyHint')}
         </p>
       ) : null}
 
-      <HistoryScopeBar scope={scope} onScopeChange={setScope} />
-
-      {earlier.length > 0 ? (
-        <EarlierAnswersList
-          organizationId={organizationId}
-          answers={earlier}
-          hasLatest={latest !== undefined}
-          expandedId={expandedId}
-          canDelete={scope === 'me'}
-          onToggle={(id) => setExpandedId(expandedId === id ? null : id)}
-          onRequestDelete={(answer) => {
-            remove.reset();
-            setDeleteTarget(answer);
-          }}
-        />
+      {rows.length > 0 ? (
+        <ul className="divide-y">
+          {rows.map((answer) => (
+            <HistoryRow
+              key={answer.id}
+              organizationId={organizationId}
+              answer={answer}
+              expanded={expandedId === answer.id}
+              onToggle={() =>
+                setExpandedId(expandedId === answer.id ? null : answer.id)
+              }
+              canDelete={scope === 'me'}
+              confirmingDelete={confirmingId === answer.id}
+              deleting={remove.isPending}
+              onRequestDelete={() => setConfirmingId(answer.id)}
+              onCancelDelete={() => setConfirmingId(null)}
+              onConfirmDelete={() => void handleDelete(answer.id)}
+            />
+          ))}
+        </ul>
       ) : null}
 
       {history.hasNextPage ? (
@@ -171,13 +130,6 @@ export function AnswerThread({
           </Button>
         </div>
       ) : null}
-
-      <DeleteAnswerDialog
-        open={deleteTarget !== null}
-        isPending={remove.isPending}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={() => void handleDelete()}
-      />
     </section>
   );
 }
@@ -192,234 +144,25 @@ function HistoryScopeBar({
   const t = useT();
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-sm text-muted-foreground">
-        {scope === 'me'
-          ? t('answerThread.yourQuestionsDescription')
-          : t('answerThread.everyoneDescription')}
-      </p>
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        size="sm"
-        aria-label={t('answerThread.historyScope')}
-        value={scope}
-        onValueChange={(value) => {
-          if (value === 'me' || value === 'organization') {
-            onScopeChange(value);
-          }
-        }}
-      >
-        <ToggleGroupItem value="me">
-          {t('answerThread.yourQuestions')}
-        </ToggleGroupItem>
-        <ToggleGroupItem value="organization">
-          {t('answerThread.everyone')}
-        </ToggleGroupItem>
-      </ToggleGroup>
-    </div>
-  );
-}
-
-function EarlierAnswersList({
-  organizationId,
-  answers,
-  hasLatest,
-  expandedId,
-  canDelete,
-  onToggle,
-  onRequestDelete,
-}: Readonly<{
-  organizationId: string;
-  answers: AnswerSummary[];
-  hasLatest: boolean;
-  expandedId: string | null;
-  canDelete: boolean;
-  onToggle: (answerId: string) => void;
-  onRequestDelete: (answer: AnswerSummary) => void;
-}>) {
-  const t = useT();
-
-  return (
-    <div className="space-y-3">
-      <h2 className="text-lg font-semibold">
-        {hasLatest
-          ? t('answerThread.earlierQuestions')
-          : t('answerThread.history')}
-      </h2>
-      <Card>
-        <CardContent className="p-0">
-          <ul className="divide-y">
-            {answers.map((answer) => (
-              <HistoryRow
-                key={answer.id}
-                organizationId={organizationId}
-                answer={answer}
-                expanded={expandedId === answer.id}
-                onToggle={() => onToggle(answer.id)}
-                onRequestDelete={
-                  canDelete ? () => onRequestDelete(answer) : undefined
-                }
-              />
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function DeleteAnswerDialog({
-  open,
-  isPending,
-  onClose,
-  onConfirm,
-}: Readonly<{
-  open: boolean;
-  isPending: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-}>) {
-  const t = useT();
-
-  return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) {
-          onClose();
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      size="sm"
+      aria-label={t('answerThread.historyScope')}
+      value={scope}
+      onValueChange={(value) => {
+        if (value === 'me' || value === 'organization') {
+          onScopeChange(value);
         }
       }}
     >
-      <AlertDialogContent className="sm:max-w-md">
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('answerThread.removeTitle')}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {t('answerThread.removeDescription')}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <DeleteAnswerFooter isPending={isPending} onConfirm={onConfirm} />
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
-
-function DeleteAnswerFooter({
-  isPending,
-  onConfirm,
-}: Readonly<{
-  isPending: boolean;
-  onConfirm: () => void;
-}>) {
-  const t = useT();
-
-  return (
-    <AlertDialogFooter>
-      <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-      <AlertDialogAction
-        className={buttonVariants({ variant: 'destructive' })}
-        disabled={isPending}
-        onClick={(event) => {
-          event.preventDefault();
-          onConfirm();
-        }}
-      >
-        {isPending ? t('answerThread.removing') : t('answerThread.remove')}
-      </AlertDialogAction>
-    </AlertDialogFooter>
-  );
-}
-
-function LatestAnswerCard({
-  organizationId,
-  answerId,
-  latest,
-  onRequestDelete,
-}: Readonly<{
-  organizationId: string;
-  answerId?: string;
-  latest: LatestAnswer;
-  onRequestDelete?: () => void;
-}>) {
-  const t = useT();
-
-  return (
-    <div className="space-y-3">
-      <Card>
-        <CardContent className="space-y-4">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 space-y-1">
-              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                {t('answerThread.question')}
-              </p>
-              <p className="text-sm font-medium">{latest.question}</p>
-              <p className="text-xs text-muted-foreground">
-                {t('answerThread.answeredFrom', { scope: latest.scopeLabel })}
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              {answerId !== undefined ? (
-                <AnswerFeedback
-                  organizationId={organizationId}
-                  answerId={answerId}
-                />
-              ) : null}
-              <AnswerActions
-                organizationId={organizationId}
-                answerId={answerId}
-                question={latest.question}
-                answer={
-                  latest.response.status !== 'insufficient_evidence'
-                    ? latest.response.answer
-                    : null
-                }
-                status={latest.response.status}
-                missing={
-                  latest.response.status === 'partial'
-                    ? latest.response.missing
-                    : []
-                }
-                citations={latest.response.citations}
-              />
-              {onRequestDelete ? (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={onRequestDelete}
-                  aria-label={t('answerThread.removeAria', {
-                    question: latest.question,
-                  })}
-                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                >
-                  <Trash2 className="size-4" />
-                </Button>
-              ) : null}
-            </div>
-          </div>
-
-          {latest.response.status !== 'insufficient_evidence' ? (
-            <AnswerBody
-              text={latest.response.answer}
-              citations={latest.response.citations}
-              sourceIdPrefix="latest-answer"
-            />
-          ) : (
-            <InsufficientEvidence />
-          )}
-          {latest.response.status === 'partial' ? (
-            <PartialAnswerNotice missing={latest.response.missing} />
-          ) : null}
-        </CardContent>
-      </Card>
-
-      {latest.response.citations.length > 0 ? (
-        <SourcesList
-          citations={latest.response.citations}
-          organizationId={organizationId}
-          sourceIdPrefix="latest-answer"
-        />
-      ) : null}
-    </div>
+      <ToggleGroupItem value="me">
+        {t('answerThread.yourQuestions')}
+      </ToggleGroupItem>
+      <ToggleGroupItem value="organization">
+        {t('answerThread.everyone')}
+      </ToggleGroupItem>
+    </ToggleGroup>
   );
 }
 
@@ -428,13 +171,23 @@ function HistoryRow({
   answer,
   expanded,
   onToggle,
+  canDelete,
+  confirmingDelete,
+  deleting,
   onRequestDelete,
+  onCancelDelete,
+  onConfirmDelete,
 }: Readonly<{
   organizationId: string;
   answer: AnswerSummary;
   expanded: boolean;
   onToggle: () => void;
-  onRequestDelete?: () => void;
+  canDelete: boolean;
+  confirmingDelete: boolean;
+  deleting: boolean;
+  onRequestDelete: () => void;
+  onCancelDelete: () => void;
+  onConfirmDelete: () => void;
 }>) {
   const t = useT();
   const locale = useLocale();
@@ -442,32 +195,25 @@ function HistoryRow({
   return (
     <Collapsible asChild open={expanded} onOpenChange={() => onToggle()}>
       <li>
-        <div className="flex items-center gap-2 px-4 py-4 sm:px-6">
+        <div className="flex items-center gap-2 py-4">
           <CollapsibleTrigger asChild>
             <Button
               type="button"
               variant="ghost"
               className="h-auto sm:h-auto min-w-0 flex-1 justify-start gap-3 p-0 text-left font-normal whitespace-normal hover:bg-transparent"
             >
-              <span
-                className={cn(
-                  'size-2 shrink-0 rounded-full',
-                  answer.status === 'answered'
-                    ? 'bg-success'
-                    : 'bg-muted-foreground/40',
-                )}
-              />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">
                   {answer.question}
                 </span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">
-                  {formatDateTime(answer.createdAt, locale)}
-                  {answer.status === 'partial'
-                    ? t('answerThread.partialAnswer')
-                    : answer.status === 'answered'
-                      ? ''
-                      : t('answerThread.notAnswered')}
+                <span className="mt-0.5 flex gap-3 text-xs text-muted-foreground">
+                  <span>{formatDateTime(answer.createdAt, locale)}</span>
+                  {answer.status === 'partial' ? (
+                    <span>{t('answerThread.partialAnswer')}</span>
+                  ) : null}
+                  {answer.status === 'insufficient_evidence' ? (
+                    <span>{t('answerThread.notAnswered')}</span>
+                  ) : null}
                 </span>
               </span>
               <ChevronDown
@@ -478,7 +224,7 @@ function HistoryRow({
               />
             </Button>
           </CollapsibleTrigger>
-          {onRequestDelete ? (
+          {canDelete ? (
             <Button
               variant="ghost"
               size="icon"
@@ -486,12 +232,37 @@ function HistoryRow({
               aria-label={t('answerThread.removeAria', {
                 question: answer.question,
               })}
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+              className="text-muted-foreground hover:text-destructive"
             >
               <Trash2 className="size-4" />
             </Button>
           ) : null}
         </div>
+
+        {confirmingDelete ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-end gap-2 pb-4 text-sm"
+          >
+            <p className="mr-auto">{t('answerThread.confirmRemove')}</p>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={deleting}
+              onClick={onCancelDelete}
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={deleting}
+              onClick={onConfirmDelete}
+            >
+              {deleting ? t('answerThread.removing') : t('answerThread.remove')}
+            </Button>
+          </div>
+        ) : null}
 
         <CollapsibleContent>
           <ExpandedAnswer
@@ -516,7 +287,7 @@ function ExpandedAnswer({
 
   if (detail.isPending) {
     return (
-      <div className="border-t px-4 py-4 sm:px-6">
+      <div className="pb-5">
         <Skeleton className="h-16 w-full" />
       </div>
     );
@@ -529,7 +300,7 @@ function ExpandedAnswer({
   const answer = detail.data.answer;
 
   return (
-    <div className="border-t px-4 py-4 sm:px-6">
+    <div className="pb-5">
       {answer.status !== 'insufficient_evidence' ? (
         <AnswerBody
           text={answer.answer ?? ''}

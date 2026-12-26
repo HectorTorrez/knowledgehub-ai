@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ArrowUpRight, MessageSquareText } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
 import { AnswerActions, AnswerFeedback } from '~/components/answer-actions';
 import {
   AnswerBody,
@@ -56,14 +56,8 @@ export function AskEmptyConversation({
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-4 py-8 sm:px-6">
-        <div className="my-auto max-w-xl">
-          <div className="flex size-10 items-center justify-center rounded-xl border border-brand/20 bg-brand/10">
-            <MessageSquareText className="size-5 text-brand" />
-          </div>
-          <h2 className="mt-4 text-lg font-semibold tracking-tight sm:text-xl">
-            {t('ask.emptyTitle')}
-          </h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+        <div className="my-auto">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             {documentsCount > 0
               ? t('ask.emptySearch', { count: documentsCount })
               : t('ask.emptyUpload')}
@@ -80,7 +74,7 @@ export function AskEmptyConversation({
             </div>
           ) : documentsCount > 0 ? (
             <div className="mt-6 space-y-2">
-              <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+              <p className="text-sm text-muted-foreground">
                 {generated.length > 0
                   ? t('ask.basedOnDocuments')
                   : t('ask.tryAsking')}
@@ -92,16 +86,19 @@ export function AskEmptyConversation({
                     type="button"
                     variant="outline"
                     onClick={() => onSuggestion(suggestion)}
-                    className="group h-auto sm:h-auto justify-between gap-3 rounded-lg px-3.5 py-3 text-left text-sm font-normal whitespace-normal"
+                    className="h-auto sm:h-auto justify-between gap-3 rounded-lg px-3.5 py-3 text-left text-sm font-normal whitespace-normal"
                   >
                     <span className="min-w-0 wrap-anywhere">{suggestion}</span>
-                    <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                    <ArrowUp
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-muted-foreground"
+                    />
                   </Button>
                 ))}
               </div>
             </div>
           ) : (
-            <Button asChild variant="outline" className="mt-5">
+            <Button asChild className="mt-5">
               <Link
                 to="/organizations/$organizationId/documents"
                 params={{ organizationId }}
@@ -129,12 +126,10 @@ export function AskPermalinkAnswer({
   useQueryErrorToast(detail.error, () => void detail.refetch());
 
   return (
-    <Card className="border-primary/30">
+    <Card>
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            {t('ask.sharedAnswer')}
-          </p>
+          <h2 className="text-sm font-semibold">{t('ask.sharedAnswer')}</h2>
           <Button variant="ghost" size="sm" asChild>
             <Link
               to="/organizations/$organizationId/ask"

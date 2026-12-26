@@ -9,7 +9,6 @@ import {
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '~/components/ui/dialog';
@@ -124,10 +123,12 @@ export function KeyboardShortcuts({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg"
+      >
         <DialogHeader>
           <DialogTitle>{t('shortcuts.title')}</DialogTitle>
-          <DialogDescription>{t('shortcuts.description')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-5">
           <ShortcutGroup
@@ -155,14 +156,12 @@ function ShortcutGroup({
 
   return (
     <section className="space-y-2">
-      <h3 className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-        {title}
-      </h3>
-      <dl className="divide-y rounded-lg border">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      <dl>
         {rows.map((row) => (
           <div
             key={row.label}
-            className="flex items-center justify-between gap-4 px-3 py-2 text-sm"
+            className="flex items-center justify-between gap-4 py-1.5 text-sm"
           >
             <dt>{t(row.label)}</dt>
             <dd className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">

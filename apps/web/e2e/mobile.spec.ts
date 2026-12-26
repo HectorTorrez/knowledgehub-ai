@@ -132,7 +132,7 @@ test('keeps the ask composer and answer inside the mobile viewport', async ({
   );
   expect(fontSize).toBe('16px');
 
-  const answer = page.locator('article [data-slot="card"]').first();
+  const answer = page.locator('article [data-slot="answer"]').first();
   const answerBox = await answer.boundingBox();
 
   expect(answerBox).not.toBeNull();

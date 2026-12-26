@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Eye, History, RotateCcw, TriangleAlert } from 'lucide-react';
+import { EyeOff, History, RotateCcw, TriangleAlert } from 'lucide-react';
 import { ContractTotalsCard } from '~/components/contract-totals-card';
 import type { DocumentDetailEntry } from '~/components/document-detail-header';
 import { DocumentProgress } from '~/components/document-progress';
@@ -111,13 +111,13 @@ export function DocumentDetailViewerPane({
       {originalAvailable && downloadError ? (
         <p className="rounded-xl border p-4 text-sm text-muted-foreground">
           {t('documentDetail.originalUnavailable')}{' '}
-          <button
-            type="button"
-            className="font-medium text-foreground underline underline-offset-4"
+          <Button
+            variant="link"
+            className="h-auto p-0"
             onClick={onRetryDownload}
           >
             {t('common.tryAgain')}
-          </button>
+          </Button>
         </p>
       ) : null}
 
@@ -133,10 +133,8 @@ export function DocumentDetailViewerPane({
       ) : null}
 
       {downloadUrl && !previewable ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-14 text-center">
-          <div className="flex size-12 items-center justify-center rounded-full bg-muted">
-            <Eye className="size-5 text-muted-foreground" />
-          </div>
+        <div className="flex flex-col items-center gap-3 rounded-xl border px-6 py-14 text-center">
+          <EyeOff aria-hidden="true" className="size-6 text-muted-foreground" />
           <div className="space-y-1">
             <p className="font-medium">
               {t('documentDetail.noPreview', {
@@ -189,11 +187,6 @@ function DocumentFailureAlert({
       <div className="min-w-0 flex-1 space-y-1">
         <p className="font-medium text-destructive">{failure.title}</p>
         <p className="text-sm text-muted-foreground">{failure.description}</p>
-        {failureReason ? (
-          <p className="font-mono text-xs text-muted-foreground">
-            {t('documentDetail.failureCode', { code: failureReason })}
-          </p>
-        ) : null}
         {canWrite || canDelete ? (
           <div className="flex flex-wrap gap-2 pt-2">
             {canWrite ? (

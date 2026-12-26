@@ -1,7 +1,6 @@
 import type { OrganizationRole } from '@knowledgehub/shared-types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { LogOut, Settings, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { OrganizationActivity } from '~/components/organization-activity';
 import { OrganizationApiKeys } from '~/components/organization-api-keys';
@@ -75,7 +74,6 @@ function OrganizationSettingsPage() {
     return (
       <div className="space-y-6">
         <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-4 w-80 max-w-full" />
         <Skeleton className="h-64 w-full rounded-xl" />
       </div>
     );
@@ -98,10 +96,7 @@ function OrganizationSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={t('orgSettings.title')}
-        description={t('orgSettings.description')}
-      />
+      <PageHeader title={t('orgSettings.title')} />
 
       <OrganizationDetailsCard
         organizationId={organizationId}
@@ -202,17 +197,12 @@ function OrganizationDetailsCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Settings className="size-4 text-muted-foreground" />
-          {t('orgSettings.details')}
-        </CardTitle>
-        <CardDescription>
-          {canManage
-            ? t('orgSettings.renameHintManage')
-            : t('orgSettings.renameHintMember', {
-                role: formatRole(role, t),
-              })}
-        </CardDescription>
+        <CardTitle>{t('orgSettings.details')}</CardTitle>
+        {canManage ? null : (
+          <CardDescription>
+            {t('orgSettings.renameHintMember', { role: formatRole(role, t) })}
+          </CardDescription>
+        )}
       </CardHeader>
       <CardContent>
         {canManage ? (
@@ -295,23 +285,28 @@ function OrganizationUsagePlanCard({
                   <div className="flex justify-between text-sm">
                     <span>{label}</span>
                     <span className="tabular-nums">
-                      {format(counter.used, locale)} /{' '}
                       {counter.limit === null
-                        ? t('orgSettings.unlimited')
-                        : format(counter.limit, locale)}
+                        ? format(counter.used, locale)
+                        : t('orgSettings.usedOfLimit', {
+                            used: format(counter.used, locale),
+                            limit: format(counter.limit, locale),
+                          })}
                     </span>
                   </div>
-                  <Progress
-                    aria-label={label}
-                    value={progress.value}
-                    indicatorClassName={
-                      progress.tone === 'destructive'
-                        ? 'bg-destructive'
-                        : progress.tone === 'warning'
-                          ? 'bg-amber-500'
-                          : undefined
-                    }
-                  />
+                  {counter.limit === null ? null : (
+                    <Progress
+                      aria-label={label}
+                      className="h-1.5"
+                      value={progress.value}
+                      indicatorClassName={
+                        progress.tone === 'destructive'
+                          ? 'bg-destructive'
+                          : progress.tone === 'warning'
+                            ? 'bg-amber-500'
+                            : undefined
+                      }
+                    />
+                  )}
                 </div>
               );
             })}
@@ -382,12 +377,9 @@ function OrganizationDangerZoneCard({
 
   return (
     <>
-      <Card className="border-destructive/40">
+      <Card>
         <CardHeader>
           <CardTitle>{t('orgSettings.dangerZone')}</CardTitle>
-          <CardDescription>
-            {t('orgSettings.dangerDescription')}
-          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
@@ -399,13 +391,12 @@ function OrganizationDangerZoneCard({
             </p>
           </div>
           <Button variant="outline" onClick={() => setLeaveOpen(true)}>
-            <LogOut />
             {t('orgSettings.leave')}
           </Button>
         </CardContent>
 
         {canDeleteOrganization ? (
-          <CardContent className="flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between sm:pt-6">
+          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
               <p className="text-sm font-medium">
                 {t('orgSettings.deleteTitle')}
@@ -415,7 +406,6 @@ function OrganizationDangerZoneCard({
               </p>
             </div>
             <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
-              <Trash2 />
               {t('orgSettings.delete')}
             </Button>
           </CardContent>

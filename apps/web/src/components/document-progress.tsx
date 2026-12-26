@@ -68,9 +68,6 @@ export function DocumentProgress({
                     : 'text-muted-foreground'
               }
             >
-              <span className="mr-1">
-                {stepIndex < index ? '✓' : `${stepIndex + 1}.`}
-              </span>
               {t(`progress.${step}`)}
             </li>
           ))}

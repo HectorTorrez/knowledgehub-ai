@@ -1,8 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PageHeader } from '~/components/page-header';
-import { QueryRefreshIndicator } from '~/components/query-refresh-indicator';
 import { RouteError } from '~/components/route-states';
 import {
   SearchPageFilters,
@@ -30,7 +29,7 @@ export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationId/search',
 )({
   validateSearch: (search: Record<string, unknown>) => ({
-    q: typeof search.q === 'string' ? search.q : undefined,
+    q: typeof search.q === 'string' && search.q ? search.q : undefined,
     collectionIds: Array.isArray(search.collectionIds)
       ? search.collectionIds
           .filter((id): id is string => typeof id === 'string')
@@ -52,6 +51,16 @@ export const Route = createFileRoute(
         ? search.createdBefore
         : '',
   }),
+  search: {
+    middlewares: [
+      stripSearchParams({
+        collectionIds: [],
+        documentIds: [],
+        createdAfter: '',
+        createdBefore: '',
+      }),
+    ],
+  },
   head: ({ match }) => {
     const t = createTranslator(match.context.locale);
     return pageHead({
@@ -94,9 +103,9 @@ function SearchPage() {
   const { organizationId } = Route.useParams();
   const inputRef = useRef<HTMLInputElement>(null);
   useSlashFocus(inputRef);
-  const [draft, setDraft] = useState('');
-  const [submitted, setSubmitted] = useState<string | null>(null);
   const filters = Route.useSearch();
+  const submitted = filters.q ?? null;
+  const [draft, setDraft] = useState(submitted ?? '');
   const navigate = Route.useNavigate();
   const reportError = useReportError();
   const [recent, setRecent] = useState(() =>
@@ -106,7 +115,6 @@ function SearchPage() {
   useEffect(() => {
     if (filters.q) {
       setDraft(filters.q);
-      setSubmitted(filters.q);
     }
   }, [filters.q]);
 
@@ -149,7 +157,7 @@ function SearchPage() {
   }
 
   function runSearch(query: string) {
-    setSubmitted(query);
+    void navigate({ search: { ...filters, q: query }, replace: true });
     setRecent(rememberSearch(organizationId, query));
   }
 
@@ -169,7 +177,7 @@ function SearchPage() {
 
   function handleClearSearch() {
     setDraft('');
-    setSubmitted(null);
+    void navigate({ search: { ...filters, q: undefined }, replace: true });
   }
 
   const documentId =
@@ -200,10 +208,7 @@ function SearchPage() {
           onRetry={() => void ready.query.refetch()}
         />
       ) : null}
-      <PageHeader
-        title={t('nav.search')}
-        description={t('search.description')}
-      />
+      <PageHeader title={t('nav.search')} />
 
       <SearchPageForm
         inputRef={inputRef}
@@ -214,24 +219,14 @@ function SearchPage() {
         onSubmit={handleSubmit}
       />
 
-      <div className="space-y-2">
-        <SearchPageFilters
-          documents={ready.documents}
-          collections={collections.data ?? []}
-          filters={filters}
-          showClearFilters={showClearFilters}
-          onFiltersChange={handleFiltersChange}
-          onClearFilters={handleClearFilters}
-        />
-
-        {submitted !== null ? (
-          <QueryRefreshIndicator
-            isFetching={results.isFetching}
-            isPending={results.isPending}
-            isPlaceholderData={results.isPlaceholderData}
-          />
-        ) : null}
-      </div>
+      <SearchPageFilters
+        documents={ready.documents}
+        collections={collections.data ?? []}
+        filters={filters}
+        showClearFilters={showClearFilters}
+        onFiltersChange={handleFiltersChange}
+        onClearFilters={handleClearFilters}
+      />
 
       <SearchPageResults
         organizationId={organizationId}
@@ -243,6 +238,7 @@ function SearchPage() {
         isSearching={isSearching}
         isError={results.isError}
         isSuccess={results.isSuccess}
+        hasFilters={hasActiveSearchFilters(filters)}
         onRetry={() => void results.refetch()}
         onClearRecent={() => {
           clearRecentSearches(organizationId);

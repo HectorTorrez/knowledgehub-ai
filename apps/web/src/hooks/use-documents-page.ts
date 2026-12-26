@@ -1,5 +1,6 @@
 import type {
   DocumentListResponse,
+  DocumentStatus,
   DocumentSummary,
 } from '@knowledgehub/shared-types';
 import {
@@ -10,7 +11,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useEffectEvent, useState, type FormEvent } from 'react';
 import {
   ALL_STATUSES,
   type DocumentOrder,
@@ -32,13 +33,48 @@ import { documentTitleSchema } from '~/lib/validation';
 const SEARCH_DEBOUNCE_MS = 300;
 const EMPTY_SELECTION: ReadonlySet<string> = new Set();
 
-export function useDocumentsQueries(organizationId: string) {
+export interface DocumentsPageSearch {
+  q?: string;
+  status?: DocumentStatus;
+  collection?: string;
+  order?: 'createdAt_asc';
+}
+
+const DOCUMENT_STATUSES: readonly DocumentStatus[] = [
+  'READY',
+  'PROCESSING',
+  'PENDING',
+  'FAILED',
+];
+
+export function parseDocumentsPageSearch(
+  search: Record<string, unknown>,
+): DocumentsPageSearch {
+  const status = DOCUMENT_STATUSES.find((value) => value === search.status);
+  return {
+    ...(typeof search.q === 'string' && search.q ? { q: search.q } : {}),
+    ...(status ? { status } : {}),
+    ...(typeof search.collection === 'string' && search.collection
+      ? { collection: search.collection }
+      : {}),
+    ...(search.order === 'createdAt_asc' ? { order: search.order } : {}),
+  };
+}
+
+export function useDocumentsQueries(
+  organizationId: string,
+  search: DocumentsPageSearch,
+  onSearchChange: (change: DocumentsPageSearch) => void,
+) {
   const trackDocument = useTrackDocument();
-  const [queryDraft, setQueryDraft] = useState('');
-  const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>(ALL_STATUSES);
-  const [collectionId, setCollectionId] = useState('all');
-  const [order, setOrder] = useState<DocumentOrder>('createdAt_desc');
+  const query = search.q ?? '';
+  const statusFilter: StatusFilter = search.status ?? ALL_STATUSES;
+  const collectionId = search.collection ?? 'all';
+  const order: DocumentOrder = search.order ?? 'createdAt_desc';
+  const [queryDraft, setQueryDraft] = useState(query);
+  const applyQuery = useEffectEvent((q: string) => {
+    if (q !== query) onSearchChange({ q: q || undefined });
+  });
   const selectionKey = JSON.stringify([
     organizationId,
     query,
@@ -55,7 +91,7 @@ export function useDocumentsQueries(organizationId: string) {
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
-      setQuery(queryDraft.trim());
+      applyQuery(queryDraft.trim());
     }, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timeout);
   }, [queryDraft]);
@@ -136,17 +172,31 @@ export function useDocumentsQueries(organizationId: string) {
     setSelectionState({ key: selectionKey, ids: EMPTY_SELECTION });
   }
 
+  function setStatusFilter(value: StatusFilter) {
+    onSearchChange({ status: value === ALL_STATUSES ? undefined : value });
+  }
+
+  function setCollectionId(value: string) {
+    onSearchChange({ collection: value === 'all' ? undefined : value });
+  }
+
+  function setOrder(value: DocumentOrder) {
+    onSearchChange({ order: value === 'createdAt_asc' ? value : undefined });
+  }
+
   function resetFilters() {
     setQueryDraft('');
-    setQuery('');
-    setStatusFilter(ALL_STATUSES);
-    setOrder('createdAt_desc');
-    setCollectionId('all');
+    onSearchChange({
+      q: undefined,
+      status: undefined,
+      collection: undefined,
+      order: undefined,
+    });
   }
 
   function clearSearch() {
     setQueryDraft('');
-    setQuery('');
+    onSearchChange({ q: undefined });
   }
 
   return {

@@ -12,6 +12,8 @@ import { QUESTION_MAX_LENGTH } from '~/lib/validation';
 
 import { useT } from '~/lib/i18n/hooks';
 
+const REMAINING_WARNING = 100;
+
 export function AskComposer({
   organizationId,
   documents,
@@ -54,6 +56,7 @@ export function AskComposer({
     onQuestionChange,
   );
   const busy = streaming || submitting;
+  const remaining = QUESTION_MAX_LENGTH - question.length;
   const canSubmit =
     !busy &&
     dictation.status !== 'listening' &&
@@ -131,7 +134,6 @@ export function AskComposer({
 
           <div className="flex items-center justify-between gap-2 px-2 pb-2">
             <DocumentScopeSelect
-              variant="compact"
               documents={documents}
               collections={collections}
               value={selection}
@@ -140,9 +142,11 @@ export function AskComposer({
             />
 
             <div className="flex shrink-0 items-center gap-1.5">
-              <span className="hidden text-[11px] text-muted-foreground sm:inline">
-                {question.length}/{QUESTION_MAX_LENGTH}
-              </span>
+              {remaining <= REMAINING_WARNING ? (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {t('composer.charactersLeft', { count: remaining })}
+                </span>
+              ) : null}
               <DictationButton dictation={dictation} disabled={busy} />
               {streaming ? (
                 <Button
@@ -195,11 +199,7 @@ export function AskComposer({
             </Link>{' '}
             {t('composer.toAsk')}
           </p>
-        ) : (
-          <p className="hidden px-1 text-[11px] text-muted-foreground md:block">
-            {t('composer.hint')}
-          </p>
-        )}
+        ) : null}
       </form>
     </div>
   );

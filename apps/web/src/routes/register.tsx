@@ -13,7 +13,6 @@ import { Button } from '~/components/ui/button';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -102,7 +101,6 @@ function RegisterPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-xl">{t('auth.register.title')}</CardTitle>
-          <CardDescription>{t('auth.register.description')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>

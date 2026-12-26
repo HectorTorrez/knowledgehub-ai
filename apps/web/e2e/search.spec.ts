@@ -47,7 +47,7 @@ test('filters grouped search results and expands matches', async ({ page }) => {
   await page.keyboard.press('Escape');
   const today = new Date();
   const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  await page.getByLabel('Created after').click();
+  await page.getByLabel('Uploaded after').click();
   await page.locator(`td[data-day="${todayIso}"] button`).click();
   await page.getByLabel('Search query').fill('leave');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
@@ -61,10 +61,10 @@ test('filters grouped search results and expands matches', async ({ page }) => {
   );
   expect(new URL(query).searchParams.get('documentIds')).toBe('doc-1');
   expect(new URL(query).searchParams.get('createdAfter')).toBe(todayIso);
-  await page.getByRole('button', { name: '+1 more match' }).click();
+  await page.getByRole('button', { name: 'Show 1 more match' }).click();
   await expect(page.getByText('More leave')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(documentFilter).toHaveText(/All ready documents/);
+  await expect(documentFilter).toHaveText(/All documents/);
   await documentFilter.click();
   await expect(page.getByRole('option', { name: 'Handbook' })).toHaveAttribute(
     'data-checked',

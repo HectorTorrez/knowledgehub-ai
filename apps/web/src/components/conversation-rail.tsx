@@ -6,9 +6,9 @@ import { EmptyState } from '~/components/empty-state';
 import { RouteError } from '~/components/route-states';
 import { Skeleton } from '~/components/ui/skeleton';
 import { Spinner } from '~/components/ui/spinner';
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { formatDate } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
-import { initials } from '~/lib/initials';
 import { useSession } from '~/hooks/use-auth';
 import { cn } from '~/lib/utils';
 
@@ -16,6 +16,8 @@ interface ConversationGroup {
   label: (typeof GROUP_ORDER)[number];
   conversations: ConversationSummary[];
 }
+
+const SCOPES = ['all', 'mine', 'shared'] as const;
 
 const GROUP_ORDER = ['today', 'yesterday', 'previous7', 'older'] as const;
 
@@ -81,18 +83,23 @@ export function ConversationRail({
         </Button>
       </div>
 
-      <div className="flex gap-1 px-2" aria-label={t('rail.scopeLabel')}>
-        {(['all', 'mine', 'shared'] as const).map((value) => (
-          <Button
-            key={value}
-            size="sm"
-            variant={scope === value ? 'secondary' : 'ghost'}
-            onClick={() => onScopeChange(value)}
-          >
+      <ToggleGroup
+        type="single"
+        size="sm"
+        aria-label={t('rail.scopeLabel')}
+        value={scope}
+        onValueChange={(value) => {
+          const next = SCOPES.find((item) => item === value);
+          if (next) onScopeChange(next);
+        }}
+        className="gap-1 px-2"
+      >
+        {SCOPES.map((value) => (
+          <ToggleGroupItem key={value} value={value}>
             {t(`rail.scopes.${value}`)}
-          </Button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
 
       <div
         id={listId}
@@ -114,13 +121,12 @@ export function ConversationRail({
             icon={MessageSquarePlus}
             title={t('rail.emptyTitle')}
             description={t('rail.emptyDescription')}
-            action={<Button onClick={onNew}>{t('ask.newConversation')}</Button>}
           />
         ) : null}
 
         {groups.map((group) => (
           <section key={group.label} className="pt-2">
-            <h3 className="px-2 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+            <h3 className="px-2 pb-1 text-xs text-muted-foreground">
               {t(`rail.groups.${group.label}`)}
             </h3>
             <ul className="space-y-0.5">
@@ -192,7 +198,7 @@ function ConversationRailItem({
     <div
       className={cn(
         'group flex items-center gap-1 rounded-lg pr-1 transition-colors',
-        active ? 'bg-brand/10' : 'hover:bg-muted/60',
+        active ? 'bg-accent' : 'hover:bg-muted/60',
       )}
     >
       <button
@@ -201,13 +207,7 @@ function ConversationRailItem({
         aria-current={active ? 'true' : undefined}
         className="flex min-w-0 flex-1 flex-col items-stretch rounded-lg px-2.5 py-2 text-left outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        <span
-          title={title}
-          className={cn(
-            'block w-full min-w-0 truncate text-sm',
-            active ? 'font-medium text-brand' : 'text-foreground/90',
-          )}
-        >
+        <span title={title} className="block w-full min-w-0 truncate text-sm">
           {title}
         </span>
         <span className="mt-0.5 flex w-full min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
@@ -222,9 +222,6 @@ function ConversationRailItem({
           ) : null}
           {showCreator ? (
             <>
-              <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[8px]">
-                {initials(creator.firstName, creator.lastName)}
-              </span>
               <span className="min-w-0 truncate">
                 {creator.firstName} {creator.lastName}
               </span>

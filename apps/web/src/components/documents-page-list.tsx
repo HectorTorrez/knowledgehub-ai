@@ -31,7 +31,7 @@ import {
   documentContentTypeIcon,
   documentFailureMessage,
 } from '~/lib/document-display';
-import { formatBytes, formatDate } from '~/lib/format';
+import { formatDate } from '~/lib/format';
 import { useIsDemoAccount } from '~/hooks/use-auth';
 import { useLocale, useT } from '~/lib/i18n/hooks';
 import { cn } from '~/lib/utils';
@@ -85,7 +85,7 @@ export function DocumentsList({
   return (
     <div className="space-y-4">
       <Card>
-        <CardContent className="p-0">
+        <CardContent className="p-0 sm:p-0">
           {canWrite ? (
             <div className="flex items-center gap-3 border-b px-4 py-2.5 sm:px-6">
               <SelectionCheckbox
@@ -173,8 +173,8 @@ function DocumentRow({
   return (
     <li
       className={cn(
-        'flex items-start gap-2 px-4 py-4 sm:items-center sm:gap-4 sm:px-6',
-        selected && 'bg-brand/5',
+        'flex items-center gap-2 px-4 py-4 sm:gap-4 sm:px-6',
+        selected ? 'bg-brand/5' : 'hover:bg-muted/40',
       )}
     >
       {canWrite ? (
@@ -182,24 +182,17 @@ function DocumentRow({
           checked={selected}
           label={t('bulkDocuments.selectDocument', { title: document.title })}
           onChange={onToggleSelected}
-          className="mt-3 sm:mt-0"
         />
       ) : null}
       <Link
         to="/organizations/$organizationId/documents/$documentId"
         params={{ organizationId, documentId: document.id }}
-        className="flex min-w-0 flex-1 items-start gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring sm:items-center sm:gap-4"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-4"
       >
-        <span
-          className={cn(
-            'flex size-10 shrink-0 items-center justify-center rounded-md',
-            document.status === 'READY'
-              ? 'bg-brand/10 text-brand'
-              : 'bg-muted text-muted-foreground',
-          )}
-        >
-          <DocumentIcon className="size-5" />
-        </span>
+        <DocumentIcon
+          aria-hidden="true"
+          className="size-5 shrink-0 text-muted-foreground"
+        />
         <div className="min-w-0 flex-1">
           <span
             className="block text-sm font-medium break-words line-clamp-2 sm:line-clamp-1"
@@ -207,22 +200,16 @@ function DocumentRow({
           >
             {document.title}
           </span>
-          <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <DocumentStatusBadge status={document.status} />
+          <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 not-empty:mt-1">
+            {document.status === 'FAILED' ? (
+              <DocumentStatusBadge status={document.status} />
+            ) : null}
             <DocumentReviewBadge review={document.review} />
-            <span
-              className="min-w-0 truncate text-xs text-muted-foreground"
-              title={document.originalFileName ?? undefined}
-            >
-              {document.originalFileName ?? t('documents.uploadPending')}
-              {document.sizeBytes !== null
-                ? ` · ${formatBytes(document.sizeBytes, locale)}`
-                : ''}
-              {` · ${formatDate(document.createdAt, locale)}`}
-            </span>
+            <CollectionBadges collections={document.collections ?? []} />
           </span>
-          <CollectionBadges collections={document.collections ?? []} />
-          <DocumentProgress document={document} />
+          {document.status === 'PENDING' || document.status === 'PROCESSING' ? (
+            <DocumentProgress document={document} />
+          ) : null}
           {document.status === 'FAILED' ? (
             <span className="mt-1 block text-xs break-words text-destructive">
               {document.failureKind === 'VERIFICATION'
@@ -234,6 +221,9 @@ function DocumentRow({
             </span>
           ) : null}
         </div>
+        <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">
+          {formatDate(document.createdAt, locale)}
+        </span>
       </Link>
       {canWrite ? (
         <DropdownMenu>
@@ -276,20 +266,18 @@ function SelectionCheckbox({
   indeterminate = false,
   label,
   onChange,
-  className,
 }: Readonly<{
   checked: boolean;
   indeterminate?: boolean;
   label: string;
   onChange: () => void;
-  className?: string;
 }>) {
   return (
     <Checkbox
       checked={indeterminate ? 'indeterminate' : checked}
       aria-label={label}
       onCheckedChange={() => onChange()}
-      className={cn('size-5 sm:size-4', className)}
+      className="size-5 sm:size-4"
     />
   );
 }

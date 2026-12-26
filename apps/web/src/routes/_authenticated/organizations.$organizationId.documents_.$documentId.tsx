@@ -375,13 +375,7 @@ function DocumentDetailSkeleton() {
   return (
     <div className="space-y-6">
       <Skeleton className="h-5 w-32" />
-      <div className="flex items-start gap-4">
-        <Skeleton className="size-12 rounded-lg" />
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-72" />
-          <Skeleton className="h-4 w-56" />
-        </div>
-      </div>
+      <Skeleton className="h-9 w-72" />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Skeleton className="h-[32rem] w-full rounded-xl" />
         <Skeleton className="h-80 w-full rounded-xl" />

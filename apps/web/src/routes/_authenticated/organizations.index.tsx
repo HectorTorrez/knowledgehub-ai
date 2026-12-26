@@ -5,20 +5,13 @@ import {
   useRouter,
   useRouterState,
 } from '@tanstack/react-router';
-import { ArrowRight, Building2, Plus } from 'lucide-react';
+import { ChevronRight, Building2, Plus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { EmptyState } from '~/components/empty-state';
 import { RouteError } from '~/components/route-states';
 import { PageHeader } from '~/components/page-header';
-import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '~/components/ui/card';
+import { Card, CardContent } from '~/components/ui/card';
 import {
   Dialog,
   DialogClose,
@@ -37,8 +30,8 @@ import { useIsDemoAccount } from '~/hooks/use-auth';
 import { useQueryErrorToast, useReportError } from '~/hooks/use-error-toast';
 import { organizationsApi } from '~/lib/api/organizations';
 import { queryKeys } from '~/lib/api/query-keys';
-import { formatDate, formatRole } from '~/lib/format';
-import { useLocale, useT } from '~/lib/i18n/hooks';
+import { formatRole } from '~/lib/format';
+import { useT } from '~/lib/i18n/hooks';
 import { createTranslator } from '~/lib/i18n/translate';
 import { pageHead } from '~/lib/seo';
 import { organizationNameSchema } from '~/lib/validation';
@@ -56,7 +49,6 @@ export const Route = createFileRoute('/_authenticated/organizations/')({
 
 function OrganizationsPage() {
   const t = useT();
-  const locale = useLocale();
   const client = useQueryClient();
   const router = useRouter();
   const { toast } = useToast();
@@ -131,7 +123,6 @@ function OrganizationsPage() {
       <div className="space-y-8">
         <PageHeader
           title={t('orgs.title')}
-          description={t('orgs.description')}
           action={
             canCreateOrganization ? (
               <DialogTrigger asChild>
@@ -147,7 +138,7 @@ function OrganizationsPage() {
         {organizations.isPending ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 3 }).map((_, index) => (
-              <Skeleton key={index} className="h-32 rounded-xl" />
+              <Skeleton key={index} className="h-24 rounded-xl" />
             ))}
           </div>
         ) : null}
@@ -187,30 +178,22 @@ function OrganizationsPage() {
                 className="group outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
               >
                 <Card className="h-full transition-colors group-hover:border-foreground/20 group-hover:bg-accent/40">
-                  <CardHeader>
-                    <CardTitle className="flex min-w-0 items-center gap-2">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
-                        <Building2 className="size-4" />
-                      </span>
-                      <span className="truncate" title={organization.name}>
+                  <CardContent className="flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <h2
+                        className="truncate font-semibold tracking-tight"
+                        title={organization.name}
+                      >
                         {organization.name}
-                      </span>
-                    </CardTitle>
-                    <CardDescription>
-                      {t('orgs.createdOn', {
-                        date: formatDate(organization.createdAt, locale),
-                      })}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex items-center justify-between">
-                    <Badge
-                      variant={
-                        organization.role === 'OWNER' ? 'default' : 'secondary'
-                      }
-                    >
-                      {formatRole(organization.role, t)}
-                    </Badge>
-                    <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                      </h2>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {formatRole(organization.role, t)}
+                      </p>
+                    </div>
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-muted-foreground"
+                    />
                   </CardContent>
                 </Card>
               </Link>
@@ -222,7 +205,9 @@ function OrganizationsPage() {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('orgs.createTitle')}</DialogTitle>
-          <DialogDescription>{t('orgs.createDescription')}</DialogDescription>
+          <DialogDescription className="sr-only">
+            {t('orgs.createDescription')}
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleCreate} className="space-y-4" noValidate>
           <div className="space-y-2">

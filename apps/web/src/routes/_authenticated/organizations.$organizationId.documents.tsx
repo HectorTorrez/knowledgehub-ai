@@ -1,5 +1,5 @@
 import { createFileRoute, useRouterState } from '@tanstack/react-router';
-import { RefreshCw, Upload } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { useEffect } from 'react';
 import { CollectionsManager } from '~/components/collections-manager';
 import {
@@ -13,13 +13,13 @@ import {
 } from '~/components/documents-page-list';
 import { DocumentsUploadDialogContent } from '~/components/documents-page-upload-dialog';
 import { PageHeader } from '~/components/page-header';
-import { QueryRefreshIndicator } from '~/components/query-refresh-indicator';
 import { RouteError } from '~/components/route-states';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogTrigger } from '~/components/ui/dialog';
 import { Skeleton } from '~/components/ui/skeleton';
 import {
   useDocumentsMutations,
+  parseDocumentsPageSearch,
   useDocumentsQueries,
 } from '~/hooks/use-documents-page';
 import { useIsDemoAccount } from '~/hooks/use-auth';
@@ -27,7 +27,6 @@ import { useDocumentsUpload } from '~/hooks/use-documents-upload';
 import { useT } from '~/lib/i18n/hooks';
 import { createTranslator } from '~/lib/i18n/translate';
 import { pageHead } from '~/lib/seo';
-import { cn } from '~/lib/utils';
 
 export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationId/documents',
@@ -39,16 +38,23 @@ export const Route = createFileRoute(
       description: t('documents.pageDescription'),
     });
   },
+  validateSearch: parseDocumentsPageSearch,
   component: DocumentsPage,
 });
 
 function DocumentsPage() {
   const t = useT();
   const { organizationId } = Route.useParams();
+  const search = Route.useSearch();
   const hash = useRouterState({ select: (state) => state.location.hash });
   const navigate = Route.useNavigate();
 
-  const state = useDocumentsQueries(organizationId);
+  const state = useDocumentsQueries(organizationId, search, (change) => {
+    void navigate({
+      search: (current) => ({ ...current, ...change }),
+      replace: true,
+    });
+  });
   const mutations = useDocumentsMutations(organizationId);
   const upload = useDocumentsUpload(organizationId, state.collectionId);
   const { setUploadOpen } = upload;
@@ -56,7 +62,7 @@ function DocumentsPage() {
   useEffect(() => {
     if (hash === 'upload') {
       setUploadOpen(true);
-      void navigate({ hash: '', replace: true });
+      void navigate({ hash: '', search: true, replace: true });
     }
   }, [hash, navigate, setUploadOpen]);
 
@@ -69,10 +75,9 @@ function DocumentsPage() {
         open={upload.uploadOpen}
         onOpenChange={upload.handleUploadOpenChange}
       >
-        <div className="space-y-8">
+        <div className="space-y-6">
           <PageHeader
             title={t('nav.documents')}
-            description={t('documents.description')}
             action={
               <div className="flex flex-wrap items-center gap-2">
                 {state.canWrite && !isDemoAccount ? (
@@ -81,17 +86,6 @@ function DocumentsPage() {
                     collections={collections}
                   />
                 ) : null}
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label={t('documents.refresh')}
-                  onClick={() => void state.documents.refetch()}
-                  disabled={state.documents.isFetching}
-                >
-                  <RefreshCw
-                    className={cn(state.documents.isFetching && 'animate-spin')}
-                  />
-                </Button>
                 {state.canWrite ? (
                   <DialogTrigger asChild>
                     <Button>
@@ -104,28 +98,20 @@ function DocumentsPage() {
             }
           />
 
-          <div className="space-y-2">
-            <DocumentsFiltersBar
-              queryDraft={state.queryDraft}
-              onQueryDraftChange={state.setQueryDraft}
-              onClearSearch={state.clearSearch}
-              collectionId={state.collectionId}
-              onCollectionIdChange={state.setCollectionId}
-              collections={collections}
-              statusFilter={state.statusFilter}
-              onStatusFilterChange={state.setStatusFilter}
-              order={state.order}
-              onOrderChange={state.setOrder}
-              hasFilters={state.hasFilters}
-              onResetFilters={state.resetFilters}
-            />
-
-            <QueryRefreshIndicator
-              isFetching={state.documents.isFetching}
-              isPending={state.documents.isPending}
-              isPlaceholderData={state.documents.isPlaceholderData}
-            />
-          </div>
+          <DocumentsFiltersBar
+            queryDraft={state.queryDraft}
+            onQueryDraftChange={state.setQueryDraft}
+            onClearSearch={state.clearSearch}
+            collectionId={state.collectionId}
+            onCollectionIdChange={state.setCollectionId}
+            collections={collections}
+            statusFilter={state.statusFilter}
+            onStatusFilterChange={state.setStatusFilter}
+            order={state.order}
+            onOrderChange={state.setOrder}
+            hasFilters={state.hasFilters}
+            onResetFilters={state.resetFilters}
+          />
 
           {state.collections.isError ? (
             <RouteError
@@ -141,11 +127,8 @@ function DocumentsPage() {
                   key={index}
                   className="flex items-center gap-4 px-4 py-4 sm:px-6"
                 >
-                  <Skeleton className="size-10 shrink-0 rounded-md" />
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <Skeleton className="h-4 w-48 max-w-full" />
-                    <Skeleton className="h-3.5 w-64 max-w-full" />
-                  </div>
+                  <Skeleton className="size-5 shrink-0" />
+                  <Skeleton className="h-5 w-48 max-w-full" />
                 </div>
               ))}
             </div>

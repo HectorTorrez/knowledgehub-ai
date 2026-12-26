@@ -41,7 +41,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -353,9 +352,6 @@ function WorkspaceNav({
   return (
     <SidebarContent>
       <SidebarGroup>
-        <SidebarGroupLabel>
-          {organizationId ? t('nav.workspace') : t('nav.navigation')}
-        </SidebarGroupLabel>
         <SidebarMenu>
           {organizationId ? (
             visibleSections.map(({ icon: Icon, ...section }) => (

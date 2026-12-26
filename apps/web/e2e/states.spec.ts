@@ -37,11 +37,15 @@ test('search offers to clear filters when there are no results', async ({
   page,
 }) => {
   await mockApi(page, { authenticated: true, emptyResources: ['search'] });
-  await page.goto('/organizations/org-1/search');
-  await page.getByLabel('Search query').fill('nothing');
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.goto(
+    '/organizations/org-1/search?q=nothing&createdAfter=2026-01-01',
+  );
   await expect(page.getByRole('heading', { name: 'No results' })).toBeVisible();
-  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await page.getByRole('button', { name: 'Clear filters' }).first().click();
+  await expect(page).not.toHaveURL(/createdAfter/);
+  await expect(page.getByRole('button', { name: 'Clear filters' })).toHaveCount(
+    0,
+  );
 });
 
 test('empty conversations show example questions', async ({ page }) => {
@@ -58,9 +62,10 @@ test('empty conversations show example questions', async ({ page }) => {
 
 test('empty audit activity offers clear filters', async ({ page }) => {
   await mockApi(page, { authenticated: true, emptyResources: ['activity'] });
-  await page.goto('/organizations/org-1/audit-log');
+  await page.goto('/organizations/org-1/audit-log?action=DOCUMENT_UPLOADED');
   await expect(page.getByText('No activity found.')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).not.toHaveURL(/action=/);
 });
 
 test('a failed document request can be retried', async ({ page }) => {

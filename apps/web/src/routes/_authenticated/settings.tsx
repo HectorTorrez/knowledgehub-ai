@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
-import { Info, KeyRound, Laptop, UserRound } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { PageHeader } from '~/components/page-header';
 import { PersonalApiKeys } from '~/components/personal-api-keys';
@@ -16,7 +16,6 @@ import {
   AlertDialogTrigger,
 } from '~/components/ui/alert-dialog';
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
-import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import {
   Card,
@@ -41,6 +40,7 @@ import {
   browserNotificationsEnabled,
   setBrowserNotificationsEnabled,
 } from '~/lib/document-notifications';
+import { deviceName } from '~/lib/device-name';
 import { formatDateTime } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
 import { createTranslator } from '~/lib/i18n/translate';
@@ -83,19 +83,19 @@ function AccountSettingsPage() {
     session.data?.status === 'authenticated' ? session.data.user : undefined;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader
-        title={t('account.title')}
-        description={t('account.description')}
-      />
+    <div className="space-y-6">
+      <PageHeader title={t('account.title')} />
 
-      <BrowserNotificationsCard />
       {user?.isDemoAccount ? (
-        <DemoAccountNotice />
+        <>
+          <DemoAccountNotice />
+          <BrowserNotificationsCard />
+        </>
       ) : (
         <>
           <ProfileSettingsCard user={user} />
           <PasswordSettingsCard />
+          <BrowserNotificationsCard />
           <ActiveSessionsCard />
           <PersonalApiKeys />
           <ExportDataCard />
@@ -167,6 +167,10 @@ function ProfileSettingsCard({
   const firstName = firstNameDraft ?? user?.firstName ?? '';
   const lastName = lastNameDraft ?? user?.lastName ?? '';
 
+  const dirty =
+    firstName !== (user?.firstName ?? '') ||
+    lastName !== (user?.lastName ?? '');
+
   const updateProfile = useMutation({
     mutationFn: (input: { firstName: string; lastName: string }) =>
       accountApi.updateProfile(input),
@@ -206,11 +210,7 @@ function ProfileSettingsCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <UserRound className="size-4 text-muted-foreground" />
-          {t('account.profile')}
-        </CardTitle>
-        <CardDescription>{t('account.profileDescription')}</CardDescription>
+        <CardTitle>{t('account.profile')}</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleProfile} className="space-y-4" noValidate>
@@ -240,13 +240,11 @@ function ProfileSettingsCard({
               {user?.email ?? '—'}
             </p>
           </div>
-          <div className="flex justify-end">
-            <Button type="submit" disabled={updateProfile.isPending}>
-              {updateProfile.isPending
-                ? t('common.saving')
-                : t('account.saveProfile')}
-            </Button>
-          </div>
+          <Button type="submit" disabled={!dirty || updateProfile.isPending}>
+            {updateProfile.isPending
+              ? t('common.saving')
+              : t('account.saveProfile')}
+          </Button>
         </form>
       </CardContent>
     </Card>
@@ -313,10 +311,7 @@ function PasswordSettingsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <KeyRound className="size-4 text-muted-foreground" />
-          {t('account.passwordTitle')}
-        </CardTitle>
+        <CardTitle>{t('account.passwordTitle')}</CardTitle>
         <CardDescription>{t('account.passwordDescription')}</CardDescription>
       </CardHeader>
       <CardContent>
@@ -357,13 +352,15 @@ function PasswordSettingsCard() {
               />
             </div>
           </div>
-          <div className="flex justify-end">
-            <Button type="submit" disabled={changePassword.isPending}>
-              {changePassword.isPending
-                ? t('common.changing')
-                : t('account.changePassword')}
-            </Button>
-          </div>
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={changePassword.isPending}
+          >
+            {changePassword.isPending
+              ? t('common.changing')
+              : t('account.changePassword')}
+          </Button>
         </form>
       </CardContent>
     </Card>
@@ -392,11 +389,7 @@ function ActiveSessionsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Laptop className="size-4 text-muted-foreground" />
-          {t('account.devices')}
-        </CardTitle>
-        <CardDescription>{t('account.devicesDescription')}</CardDescription>
+        <CardTitle>{t('account.devices')}</CardTitle>
       </CardHeader>
       <CardContent>
         {sessions.isPending ? <Skeleton className="h-24 w-full" /> : null}
@@ -420,24 +413,23 @@ function ActiveSessionsCard() {
                         className="truncate"
                         title={entry.userAgent ?? undefined}
                       >
-                        {entry.userAgent ?? t('account.unknownDevice')}
+                        {deviceName(entry.userAgent) ??
+                          t('account.unknownDevice')}
                       </span>
                       {entry.current ? (
-                        <Badge variant="secondary">
+                        <span className="shrink-0 text-xs font-normal text-muted-foreground">
                           {t('account.thisDevice')}
-                        </Badge>
+                        </span>
                       ) : null}
                     </p>
-                    <p className="text-xs wrap-anywhere text-muted-foreground">
-                      {t('account.started', {
-                        date: formatDateTime(entry.createdAt, locale),
-                      })}
+                    <p className="text-xs text-muted-foreground">
                       {entry.lastUsedAt
-                        ? ` · ${t('account.lastUsed', {
+                        ? t('account.lastUsed', {
                             date: formatDateTime(entry.lastUsedAt, locale),
-                          })}`
-                        : ''}
-                      {entry.ipAddress ? ` · ${entry.ipAddress}` : ''}
+                          })
+                        : t('account.started', {
+                            date: formatDateTime(entry.createdAt, locale),
+                          })}
                     </p>
                   </div>
                   {!entry.current ? (
@@ -494,7 +486,6 @@ function ExportDataCard() {
     <Card>
       <CardHeader>
         <CardTitle>{t('account.yourData')}</CardTitle>
-        <CardDescription>{t('account.yourDataDescription')}</CardDescription>
       </CardHeader>
       <CardContent>
         <Button
@@ -555,13 +546,15 @@ function DeleteAccountCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('account.dangerZone')}</CardTitle>
-        <CardDescription>{t('account.dangerDescription')}</CardDescription>
+        <CardTitle>{t('account.deleteAccount')}</CardTitle>
+        <CardDescription>{t('account.deleteDescription')}</CardDescription>
       </CardHeader>
       <CardContent>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive">{t('account.deleteAccount')}</Button>
+            <Button variant="outline" className="text-destructive">
+              {t('account.deleteAccount')}
+            </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>

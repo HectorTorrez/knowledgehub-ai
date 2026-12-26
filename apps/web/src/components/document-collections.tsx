@@ -74,15 +74,11 @@ export function DocumentCollections({
   const assigned = document.collections ?? [];
 
   if (!canWrite) {
+    if (assigned.length === 0) return null;
+
     return (
       <DocumentDetailSection title={t('search.collections')}>
-        {assigned.length > 0 ? (
-          <CollectionBadges collections={assigned} />
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {t('documentDetail.noCollections')}
-          </p>
-        )}
+        <CollectionBadges collections={assigned} />
       </DocumentDetailSection>
     );
   }

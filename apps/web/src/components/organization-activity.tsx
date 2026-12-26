@@ -4,15 +4,8 @@ import { ChevronLeft, ChevronRight, History } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '~/components/empty-state';
 import { RouteError } from '~/components/route-states';
-import { QueryRefreshIndicator } from '~/components/query-refresh-indicator';
 import { Button } from '~/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '~/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useQueryErrorToast } from '~/hooks/use-error-toast';
 import { formatActivity } from '~/lib/activity-format';
@@ -62,17 +55,8 @@ export function OrganizationActivity({
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-2">
-        <div className="space-y-1.5">
-          <CardTitle>{t('orgSettings.activity')}</CardTitle>
-          <CardDescription>
-            {t('orgSettings.activityDescription')}
-          </CardDescription>
-        </div>
-        <QueryRefreshIndicator
-          isFetching={activity.isFetching}
-          isPending={activity.isPending}
-        />
+      <CardHeader>
+        <CardTitle>{t('orgSettings.activity')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <ActivityListBody

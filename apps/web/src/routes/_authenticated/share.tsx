@@ -203,19 +203,14 @@ function SharePage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
-      <PageHeader
-        title={t('shareTarget.title')}
-        description={t('shareTarget.description')}
-      />
+      <PageHeader title={t('shareTarget.title')} />
 
       <Card>
         <CardContent className="space-y-5 p-4 sm:p-6">
           {payload.url !== null ? (
             <section className="space-y-2">
-              <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                {t('shareTarget.link')}
-              </h2>
-              <p className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+              <h2 className="text-sm font-medium">{t('shareTarget.link')}</h2>
+              <p className="flex items-center gap-2 text-sm">
                 <Link2 className="size-4 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 truncate">{payload.url}</span>
               </p>
@@ -224,14 +219,12 @@ function SharePage() {
 
           {payload.files.length > 0 ? (
             <section className="space-y-2">
-              <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                {t('shareTarget.files')}
-              </h2>
-              <ul className="divide-y rounded-lg border">
+              <h2 className="text-sm font-medium">{t('shareTarget.files')}</h2>
+              <ul className="divide-y">
                 {payload.files.map((file) => (
                   <li
                     key={`${file.name}-${file.size}`}
-                    className="flex items-center gap-2 px-3 py-2 text-sm"
+                    className="flex items-center gap-2 py-2 text-sm"
                   >
                     <FileText className="size-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate">{file.name}</span>

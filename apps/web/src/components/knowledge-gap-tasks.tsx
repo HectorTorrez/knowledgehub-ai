@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { KnowledgeGapTask } from '@knowledgehub/shared-types';
 import { useState } from 'react';
-import { QueryRefreshIndicator } from '~/components/query-refresh-indicator';
 import { knowledgeGapsApi } from '~/lib/api/knowledge-gaps';
 import { documentsApi } from '~/lib/api/documents';
 import { queryKeys } from '~/lib/api/query-keys';
@@ -21,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from './ui/select';
+import { Skeleton } from './ui/skeleton';
 import { ShowMoreButton } from '~/components/show-more-button';
 import { useShowMore } from '~/hooks/use-show-more';
 
@@ -76,15 +76,11 @@ export function KnowledgeGapTasks({
   const page = useShowMore(tasks.data?.tasks);
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
+      <CardHeader>
         <CardTitle>{t('knowledgeGaps.title')}</CardTitle>
-        <QueryRefreshIndicator
-          isFetching={tasks.isFetching}
-          isPending={tasks.isPending}
-        />
       </CardHeader>
       <CardContent className="space-y-4">
-        {tasks.isPending ? <p role="status">{t('common.saving')}</p> : null}
+        {tasks.isPending ? <Skeleton className="h-24 w-full" /> : null}
         {tasks.isError ? (
           <Button variant="outline" onClick={() => void tasks.refetch()}>
             {t('common.tryAgain')}
@@ -177,7 +173,7 @@ function KnowledgeGapEditor({
   });
   return (
     <form
-      className="space-y-3 rounded-lg border p-4"
+      className="space-y-3 border-t pt-4 first:border-t-0 first:pt-0"
       onSubmit={(event) => {
         event.preventDefault();
         if (status === 'RESOLVED' && !documentId) {
@@ -266,6 +262,7 @@ function KnowledgeGapEditor({
       <div className="flex flex-wrap items-center gap-3">
         <Button
           size="sm"
+          variant="outline"
           disabled={
             mutation.isPending || documents.isPending || documents.isError
           }

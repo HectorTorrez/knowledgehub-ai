@@ -100,11 +100,7 @@ export function FileDropzone({
                 : t('dropzone.filesReady', { count: files.length })}
             </p>
             <p className="text-xs text-muted-foreground">
-              {formatBytes(
-                files.reduce((total, file) => total + file.size, 0),
-                locale,
-              )}{' '}
-              · {t('dropzone.chooseMore')}
+              {t('dropzone.chooseMore')}
             </p>
           </>
         ) : (

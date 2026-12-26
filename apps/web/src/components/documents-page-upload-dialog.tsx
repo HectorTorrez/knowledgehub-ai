@@ -14,10 +14,10 @@ import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { Progress } from '~/components/ui/progress';
 import { Spinner } from '~/components/ui/spinner';
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import type { UploadItem } from '~/hooks/use-documents-upload';
 import { formatBytes } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
-import { MAX_PROCESSABLE_UPLOAD_BYTES } from '~/lib/upload-validation';
 import { ALLOWED_UPLOAD_CONTENT_TYPES } from '~/lib/validation';
 
 const ACCEPTED_FILE_TYPES = [
@@ -80,36 +80,33 @@ export function DocumentsUploadDialogContent({
   onClose,
 }: Readonly<DocumentsUploadDialogContentProps>) {
   const t = useT();
-  const locale = useLocale();
 
   return (
     <DialogContent className="sm:max-w-lg">
       <DialogHeader>
         <DialogTitle>{t('documents.uploadTitle')}</DialogTitle>
-        <DialogDescription>
-          {t('documents.uploadDescription', {
-            size: formatBytes(MAX_PROCESSABLE_UPLOAD_BYTES, locale),
-          })}
+        <DialogDescription className="sr-only">
+          {t('documents.uploadDescription')}
         </DialogDescription>
       </DialogHeader>
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          variant={importMode ? 'outline' : 'default'}
-          disabled={uploading || importing}
-          onClick={() => onImportModeChange(false)}
-        >
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        aria-label={t('documents.uploadSource')}
+        value={importMode ? 'url' : 'files'}
+        disabled={uploading || importing}
+        onValueChange={(value) => {
+          if (value) onImportModeChange(value === 'url');
+        }}
+        className="w-full"
+      >
+        <ToggleGroupItem value="files" className="flex-1">
           {t('documents.uploadFile')}
-        </Button>
-        <Button
-          type="button"
-          variant={importMode ? 'default' : 'outline'}
-          disabled={uploading || importing}
-          onClick={() => onImportModeChange(true)}
-        >
+        </ToggleGroupItem>
+        <ToggleGroupItem value="url" className="flex-1">
           {t('documents.importUrl')}
-        </Button>
-      </div>
+        </ToggleGroupItem>
+      </ToggleGroup>
       {importMode ? (
         <ImportUrlForm
           canWrite={canWrite}
@@ -315,7 +312,7 @@ function UploadQueueItem({
   const percent = Math.round(item.progress * 100);
 
   return (
-    <li className="rounded-md border px-3 py-2 text-sm">
+    <li className="py-1 text-sm">
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate" title={item.file.name}>
           {item.file.name}
@@ -354,12 +351,6 @@ function UploadQueueItem({
             {t('documents.uploadingPercent', { percent })}
           </p>
         </div>
-      ) : null}
-
-      {item.status === 'queued' ? (
-        <p className="mt-1 text-xs text-muted-foreground">
-          {t('documents.queued')}
-        </p>
       ) : null}
 
       {item.status === 'failed' && item.error ? (

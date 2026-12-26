@@ -1,16 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import {
-  ArrowRight,
+  ChevronRight,
   Circle,
   CircleCheck,
   FileText,
   MessageSquareText,
-  Search,
-  Shield,
   Upload,
-  Users,
-  type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
 import { DocumentStatusBadge } from '~/components/document-status-badge';
@@ -18,30 +14,18 @@ import { EmptyState } from '~/components/empty-state';
 import { PageHeader } from '~/components/page-header';
 import { RouteError } from '~/components/route-states';
 import { Button } from '~/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '~/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
 import { Progress } from '~/components/ui/progress';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useSession } from '~/hooks/use-auth';
 import { useQueryErrorToast } from '~/hooks/use-error-toast';
-import { useReadyDocuments } from '~/hooks/use-ready-documents';
 import { conversationsApi } from '~/lib/api/conversations';
 import { documentsApi } from '~/lib/api/documents';
 import { invitationsApi } from '~/lib/api/invitations';
 import { organizationsApi } from '~/lib/api/organizations';
 import { organizationUsageQuery } from '~/lib/api/query-options';
 import { queryKeys } from '~/lib/api/query-keys';
-import {
-  formatCount,
-  formatDate,
-  formatDateTime,
-  formatRole,
-} from '~/lib/format';
+import { formatCount, formatDate, formatDateTime } from '~/lib/format';
 import { useLocale, useT } from '~/lib/i18n/hooks';
 import { createTranslator } from '~/lib/i18n/translate';
 import { onboardingSteps } from '~/lib/onboarding';
@@ -66,10 +50,8 @@ const RECENT_DOCUMENTS_LIMIT = 5;
 
 function OrganizationOverviewPage() {
   const t = useT();
-  const locale = useLocale();
   const { organizationId } = Route.useParams();
   const session = useSession();
-  const readyDocuments = useReadyDocuments(organizationId);
 
   const currentUserId =
     session.data?.status === 'authenticated' ? session.data.user.id : undefined;
@@ -92,7 +74,12 @@ function OrganizationOverviewPage() {
         title={
           organization.data?.organization.name ?? t('overview.defaultTitle')
         }
-        description={t('overview.description')}
+        action={
+          <OverviewActions
+            organizationId={organizationId}
+            canWrite={canWrite}
+          />
+        }
       />
 
       <OnboardingChecklistCard
@@ -104,47 +91,12 @@ function OrganizationOverviewPage() {
         canManageMembers={canManageMembers}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatTile
-          icon={FileText}
-          label={t('overview.statReadyDocuments')}
-          value={readyDocumentsLabel(
-            readyDocuments.documents.length,
-            readyDocuments.query.data?.nextCursor != null,
-          )}
-          pending={readyDocuments.query.isPending}
-        />
-        <StatTile
-          icon={Users}
-          label={t('overview.statMembers')}
-          value={
-            membersCount === undefined ? '—' : formatCount(membersCount, locale)
-          }
-          pending={usage.isPending}
-        />
-        <StatTile
-          icon={Shield}
-          label={t('overview.statYourRole')}
-          value={
-            organization.data
-              ? formatRole(organization.data.organization.role, t)
-              : '—'
-          }
-          pending={organization.isPending}
-        />
-      </div>
-
-      <OverviewQuickActions
+      <RecentDocumentsCard
         organizationId={organizationId}
         canWrite={canWrite}
       />
 
       <DailyUsageCard organizationId={organizationId} />
-
-      <RecentDocumentsCard
-        organizationId={organizationId}
-        canWrite={canWrite}
-      />
     </div>
   );
 }
@@ -229,13 +181,8 @@ function OnboardingChecklistCard({
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-4">
-        <div>
-          <CardTitle>{t('overview.getStarted')}</CardTitle>
-          <CardDescription>
-            {t('overview.getStartedDescription')}
-          </CardDescription>
-        </div>
+      <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
+        <CardTitle>{t('overview.getStarted')}</CardTitle>
         <Button
           variant="ghost"
           size="sm"
@@ -297,7 +244,7 @@ function OnboardingStepItem({
   );
 }
 
-function OverviewQuickActions({
+function OverviewActions({
   organizationId,
   canWrite,
 }: Readonly<{
@@ -327,22 +274,6 @@ function OverviewQuickActions({
           {t('overview.askQuestion')}
         </Link>
       </Button>
-      <Button asChild variant="outline" className="min-h-11 sm:min-h-0">
-        <Link
-          to="/organizations/$organizationId/search"
-          params={{ organizationId }}
-          search={{
-            q: undefined,
-            collectionIds: [],
-            documentIds: [],
-            createdAfter: '',
-            createdBefore: '',
-          }}
-        >
-          <Search />
-          {t('overview.searchDocuments')}
-        </Link>
-      </Button>
     </div>
   );
 }
@@ -359,7 +290,6 @@ function DailyUsageCard({
     <Card>
       <CardHeader>
         <CardTitle>{t('overview.dailyUsage')}</CardTitle>
-        <CardDescription>{t('overview.dailyUsageDescription')}</CardDescription>
       </CardHeader>
       <CardContent>
         {usage.isPending ? (
@@ -428,22 +358,16 @@ function RecentDocumentsCard({
 
   return (
     <Card>
-      <CardHeader className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
-        <div className="space-y-1.5">
-          <CardTitle>
-            <h2>{t('overview.recentDocuments')}</h2>
-          </CardTitle>
-          <CardDescription>
-            {t('overview.recentDocumentsDescription')}
-          </CardDescription>
-        </div>
+      <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
+        <CardTitle>
+          <h2>{t('overview.recentDocuments')}</h2>
+        </CardTitle>
         <Button asChild variant="ghost" size="sm">
           <Link
             to="/organizations/$organizationId/documents"
             params={{ organizationId }}
           >
             {t('overview.viewAllDocuments')}
-            <ArrowRight />
           </Link>
         </Button>
       </CardHeader>
@@ -451,8 +375,8 @@ function RecentDocumentsCard({
         {recentDocuments.isPending ? (
           <div className="divide-y">
             {Array.from({ length: RECENT_DOCUMENTS_LIMIT }).map((_, index) => (
-              <div key={index} className="py-3 first:pt-0 last:pb-0">
-                <Skeleton className="h-10 w-full" />
+              <div key={index} className="py-3">
+                <Skeleton className="h-5 w-full" />
               </div>
             ))}
           </div>
@@ -486,30 +410,31 @@ function RecentDocumentsCard({
         {recentDocuments.data && recentDocuments.data.documents.length > 0 ? (
           <ul className="divide-y">
             {recentDocuments.data.documents.map((document) => (
-              <li
-                key={document.id}
-                className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
-              >
-                <div className="flex min-w-0 items-center gap-3">
+              <li key={document.id}>
+                <Link
+                  to="/organizations/$organizationId/documents/$documentId"
+                  params={{ organizationId, documentId: document.id }}
+                  className="-mx-2 flex items-center gap-3 rounded-md px-2 py-3 text-sm outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+                >
                   <FileText
                     aria-hidden="true"
                     className="size-4 shrink-0 text-muted-foreground"
                   />
-                  <div className="min-w-0">
-                    <Link
-                      to="/organizations/$organizationId/documents/$documentId"
-                      params={{ organizationId, documentId: document.id }}
-                      className="block truncate text-sm font-medium hover:underline hover:underline-offset-4"
-                      title={document.title}
-                    >
-                      {document.title}
-                    </Link>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDate(document.createdAt, locale)}
-                    </p>
-                  </div>
-                </div>
-                <DocumentStatusBadge status={document.status} />
+                  <span
+                    className="min-w-0 flex-1 truncate font-medium"
+                    title={document.title}
+                  >
+                    {document.title}
+                  </span>
+                  <DocumentStatusBadge status={document.status} />
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {formatDate(document.createdAt, locale)}
+                  </span>
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
+                </Link>
               </li>
             ))}
           </ul>
@@ -561,40 +486,4 @@ function AnswerUsageBar({
       )}
     />
   );
-}
-
-function StatTile({
-  icon: Icon,
-  label,
-  value,
-  pending,
-}: Readonly<{
-  icon: LucideIcon;
-  label: string;
-  value: string | number;
-  pending: boolean;
-}>) {
-  return (
-    <Card>
-      <CardContent className="flex items-center gap-3">
-        <div className="shrink-0 rounded-lg bg-brand/10 p-2 text-brand">
-          <Icon className="size-5" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">{label}</p>
-          {pending ? (
-            <Skeleton className="h-8 w-16" />
-          ) : (
-            <p className="text-2xl font-semibold tracking-tight tabular-nums">
-              {value}
-            </p>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function readyDocumentsLabel(count: number, hasMore: boolean): string | number {
-  return hasMore ? `${count}+` : count;
 }
